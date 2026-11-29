@@ -523,16 +523,16 @@ is_extbanned(const struct Channel *channel, const struct Client *client, uint64_
 static int
 _can_join(struct Client *client, struct Channel *channel, const char *key)
 {
-  if (channel_has_mode(channel, MODE_SECUREONLY) && !user_mode_has_flag(client, USER_MODE_SECURE))
+  if (channel_has_mode(channel, CHANNEL_MODE_SECUREONLY) && !user_mode_has_flag(client, USER_MODE_SECURE))
     return ERR_SECUREONLYCHAN;
 
-  if (channel_has_mode(channel, MODE_REGONLY) && !user_mode_has_flag(client, USER_MODE_REGISTERED))
+  if (channel_has_mode(channel, CHANNEL_MODE_REGONLY) && !user_mode_has_flag(client, USER_MODE_REGISTERED))
     return ERR_NEEDREGGEDNICK;
 
-  if (channel_has_mode(channel, MODE_OPERONLY) && !client_is_oper(client))
+  if (channel_has_mode(channel, CHANNEL_MODE_OPERONLY) && !client_is_oper(client))
     return ERR_OPERONLYCHAN;
 
-  if (channel_has_mode(channel, MODE_INVITEONLY))
+  if (channel_has_mode(channel, CHANNEL_MODE_INVITEONLY))
     if (channel_invite_find(channel, client) == NULL)
       if (!find_bmask(client, channel, &channel->invite_exception_list, 0))
         return ERR_INVITEONLYCHAN;
@@ -596,13 +596,13 @@ channel_send_qualifies(struct Channel *channel, struct Client *client, struct Ch
     }
   }
 
-  if (channel_has_mode(channel, MODE_NOCTRL) && _msg_has_ctrls(message))
+  if (channel_has_mode(channel, CHANNEL_MODE_NOCTRL) && _msg_has_ctrls(message))
   {
     *error = "control codes are not permitted";
     return CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
-  if (channel_has_mode(channel, MODE_NOCTCP))
+  if (channel_has_mode(channel, CHANNEL_MODE_NOCTCP))
   {
     if (*message == '\001' && strncmp(message + 1, "ACTION ", 7))
     {
@@ -621,25 +621,25 @@ channel_send_qualifies(struct Channel *channel, struct Client *client, struct Ch
     return CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
-  if (member == NULL && channel_has_mode(channel, MODE_NOPRIVMSGS))
+  if (member == NULL && channel_has_mode(channel, CHANNEL_MODE_NOPRIVMSGS))
   {
     *error = "external messages are not permitted";
     return CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
-  if (channel_has_mode(channel, MODE_MODERATED))
+  if (channel_has_mode(channel, CHANNEL_MODE_MODERATED))
   {
     *error = "channel is moderated (+m)";
     return CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
-  if (channel_has_mode(channel, MODE_MODREG) && !user_mode_has_flag(client, USER_MODE_REGISTERED))
+  if (channel_has_mode(channel, CHANNEL_MODE_MODREG) && !user_mode_has_flag(client, USER_MODE_REGISTERED))
   {
     *error = "you need to identify to a registered nick";
     return CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
-  if (channel_has_mode(channel, MODE_NONOTICE) && notice)
+  if (channel_has_mode(channel, CHANNEL_MODE_NONOTICE) && notice)
   {
     *error = "NOTICEs are not permitted";
     return CHANNEL_SEND_PERM_FORBIDDEN;
@@ -836,7 +836,7 @@ channel_join(struct Client *client, const char *name, const char *key)
 
   if (is_new_channel)
   {
-    channel_set_mode(channel, MODE_TOPICLIMIT | MODE_NOPRIVMSGS);
+    channel_set_mode(channel, CHANNEL_MODE_TOPICLIMIT | CHANNEL_MODE_NOPRIVMSGS);
 
     sendto_servers(NULL, 0, 0, ":%s SJOIN %ju %s +nt :@%s",
                    me.id, channel->creation_time, channel->name, client->id);

@@ -13,8 +13,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "channel.h"
+#include "ircd_defs.h"
+#include "list.h"
 
+struct Channel;
+struct Client;
 
 enum { MODEBUFLEN = 200 };
 
@@ -85,26 +88,33 @@ enum
 /** Channel mode flags */
 enum
 {
-  MODE_PRIVATE      = 1 <<  0,  /**< */
-  MODE_SECRET       = 1 <<  1,  /**< Channel does not show up on NAMES or LIST */
-  MODE_MODERATED    = 1 <<  2,  /**< Users without +v or higher cannot send text to the channel */
-  MODE_TOPICLIMIT   = 1 <<  3,  /**< Only chanops or higher can change the topic */
-  MODE_INVITEONLY   = 1 <<  4,  /**< Only invited users may join this channel */
-  MODE_NOPRIVMSGS   = 1 <<  5,  /**< Users must be in the channel to send text to it */
-  MODE_SECUREONLY   = 1 <<  6,  /**< Prevents anyone who isn't connected via TLS from joining the channel */
-  MODE_OPERONLY     = 1 <<  7,  /**< Prevents anyone who hasn't obtained IRC operator status from joining the channel */
-  MODE_REGISTERED   = 1 <<  8,  /**< Channel has been registered with ChanServ */
-  MODE_REGONLY      = 1 <<  9,  /**< Only registered clients may join a channel with that mode set */
-  MODE_NOCTRL       = 1 << 10,  /**< Prevents users from sending messages containing control codes to the channel */
-  MODE_MODREG       = 1 << 11,  /**< Unregistered/unidentified clients cannot send text to the channel */
-  MODE_NOCTCP       = 1 << 12,  /**< Clients cannot send CTCP messages to the channel */
-  MODE_NONOTICE     = 1 << 13,  /**< Clients cannot send NOTICE to the channel */
-  MODE_EXTLIMIT     = 1 << 14,  /**< Channel can make use of the extended ban list limit */
-  MODE_NONICKCHANGE = 1 << 15,  /**< User is prevented from changing their nick while in this channel */
-  MODE_NOKNOCK      = 1 << 16,  /**< Clients may not use KNOCK on this channel */
-  MODE_NOKICK       = 1 << 17,  /**< Clients may not use KICK on this channel */
-  MODE_ISSECURE     = 1 << 18,
-  MODE_NOINVITE     = 1 << 19,  /**< Clients may not use INVITE on this channel */
+  CHANNEL_MODE_PRIVATE      = 1 <<  0,
+  CHANNEL_MODE_SECRET       = 1 <<  1,  /**< Channel does not show up on NAMES or LIST */
+  CHANNEL_MODE_MODERATED    = 1 <<  2,  /**< Users without +v or higher cannot send text to the channel */
+  CHANNEL_MODE_TOPICLIMIT   = 1 <<  3,  /**< Only chanops or higher can change the topic */
+  CHANNEL_MODE_INVITEONLY   = 1 <<  4,  /**< Only invited users may join this channel */
+  CHANNEL_MODE_NOPRIVMSGS   = 1 <<  5,  /**< Users must be in the channel to send text to it */
+  CHANNEL_MODE_SECUREONLY   = 1 <<  6,  /**< Prevents anyone who isn't connected via TLS from joining the channel */
+  CHANNEL_MODE_OPERONLY     = 1 <<  7,  /**< Prevents anyone who hasn't obtained IRC operator status from joining the channel */
+  CHANNEL_MODE_REGISTERED   = 1 <<  8,  /**< Channel has been registered with ChanServ */
+  CHANNEL_MODE_REGONLY      = 1 <<  9,  /**< Only registered clients may join a channel with that mode set */
+  CHANNEL_MODE_NOCTRL       = 1 << 10,  /**< Prevents users from sending messages containing control codes to the channel */
+  CHANNEL_MODE_MODREG       = 1 << 11,  /**< Unregistered/unidentified clients cannot send text to the channel */
+  CHANNEL_MODE_NOCTCP       = 1 << 12,  /**< Clients cannot send CTCP messages to the channel */
+  CHANNEL_MODE_NONOTICE     = 1 << 13,  /**< Clients cannot send NOTICE to the channel */
+  CHANNEL_MODE_EXTLIMIT     = 1 << 14,  /**< Channel can make use of the extended ban list limit */
+  CHANNEL_MODE_NONICKCHANGE = 1 << 15,  /**< User is prevented from changing their nick while in this channel */
+  CHANNEL_MODE_NOKNOCK      = 1 << 16,  /**< Clients may not use KNOCK on this channel */
+  CHANNEL_MODE_NOKICK       = 1 << 17,  /**< Clients may not use KICK on this channel */
+  CHANNEL_MODE_ISSECURE     = 1 << 18,
+  CHANNEL_MODE_NOINVITE     = 1 << 19,  /**< Clients may not use INVITE on this channel */
+};
+
+struct ChannelMode
+{
+  uint32_t flags;  /**< Simple modes */
+  uint32_t member_limit;  /**< +l user limit */
+  char key[KEYLEN + 1];  /**< +k key */
 };
 
 struct ChannelModeContext;
@@ -139,40 +149,4 @@ extern struct ChannelMode channel_mode_merge(const struct ChannelMode *, const s
 
 extern void clear_ban_cache_list(list_t *);
 extern const char *add_id(struct Client *, struct Channel *, const char *, list_t *, uint32_t);
-
-static inline bool
-channel_has_mode(const struct Channel *channel, uint32_t mode)
-{
-  return (channel->mode.flags & mode) != 0;
-}
-
-static inline void
-channel_set_mode(struct Channel *channel, uint32_t mode)
-{
-  channel->mode.flags |= mode;
-}
-
-static inline void
-channel_unset_mode(struct Channel *channel, uint32_t mode)
-{
-  channel->mode.flags &= ~mode;
-}
-
-static inline bool
-channel_is_public(const struct Channel *channel)
-{
-  return !channel_has_mode(channel, MODE_PRIVATE | MODE_SECRET);
-}
-
-static inline bool
-channel_is_secret(const struct Channel *channel)
-{
-  return channel_has_mode(channel, MODE_SECRET);
-}
-
-static inline bool
-channel_is_private(const struct Channel *channel)
-{
-  return channel_has_mode(channel, MODE_PRIVATE);
-}
 #endif  /* INCLUDED_channel_mode_h */

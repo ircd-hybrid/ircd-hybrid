@@ -9,12 +9,14 @@
 
 #ifndef INCLUDED_channel_h
 #define INCLUDED_channel_h
+#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "address.h"
-#include "ircd_defs.h"        /* KEYLEN, CHANNELLEN */
+#include "channel_mode.h"
+#include "ircd_defs.h"
 #include "list.h"
 
 /**
@@ -33,14 +35,6 @@ typedef enum
 
 struct ChannelMember;
 struct Client;
-
-/** Mode structure for channels */
-struct ChannelMode
-{
-  uint32_t flags;  /**< Simple modes */
-  uint32_t member_limit;  /**< +l userlimit */
-  char key[KEYLEN + 1];  /**< +k key */
-};
 
 /** Channel structure */
 struct Channel
@@ -141,5 +135,41 @@ channel_has_member_limit(const struct Channel *channel)
 {
   assert(channel);
   return channel->mode.member_limit != 0;
+}
+
+static inline bool
+channel_has_mode(const struct Channel *channel, uint32_t mode)
+{
+  return (channel->mode.flags & mode) != 0;
+}
+
+static inline void
+channel_set_mode(struct Channel *channel, uint32_t mode)
+{
+  channel->mode.flags |= mode;
+}
+
+static inline void
+channel_unset_mode(struct Channel *channel, uint32_t mode)
+{
+  channel->mode.flags &= ~mode;
+}
+
+static inline bool
+channel_is_public(const struct Channel *channel)
+{
+  return !channel_has_mode(channel, CHANNEL_MODE_PRIVATE | CHANNEL_MODE_SECRET);
+}
+
+static inline bool
+channel_is_secret(const struct Channel *channel)
+{
+  return channel_has_mode(channel, CHANNEL_MODE_SECRET);
+}
+
+static inline bool
+channel_is_private(const struct Channel *channel)
+{
+  return channel_has_mode(channel, CHANNEL_MODE_PRIVATE);
 }
 #endif  /* INCLUDED_channel_h */

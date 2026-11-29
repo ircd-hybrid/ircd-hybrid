@@ -116,7 +116,7 @@ m_topic(struct Client *source, size_t parc, char *parv[])
       return;
     }
 
-    if (channel_has_mode(channel, MODE_TOPICLIMIT) && channel_member_get_highest_rank(member) < CHACCESS_HALFOP)
+    if (channel_has_mode(channel, CHANNEL_MODE_TOPICLIMIT) && channel_member_get_highest_rank(member) < CHACCESS_HALFOP)
     {
       sendto_one_numeric(source, &me, ERR_CHANOPRIVSNEEDED, channel->name);
       return;

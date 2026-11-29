@@ -79,13 +79,13 @@ m_knock(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  if (!channel_has_mode(channel, MODE_INVITEONLY))
+  if (!channel_has_mode(channel, CHANNEL_MODE_INVITEONLY))
   {
     sendto_one_numeric(source, &me, ERR_CHANOPEN, channel->name);
     return;
   }
 
-  if (channel_has_mode(channel, MODE_NOKNOCK))
+  if (channel_has_mode(channel, CHANNEL_MODE_NOKNOCK))
   {
     sendto_one_numeric(source, &me, ERR_CANNOTKNOCK, channel->name, "knocks are not allowed (+K)");
     return;

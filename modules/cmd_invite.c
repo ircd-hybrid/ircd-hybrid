@@ -67,7 +67,7 @@ _invite_commit(const struct Client *source, struct Client *target, struct Channe
 
   channel->last_invite_time = now;
 
-  const bool invite_only = channel_has_mode(channel, MODE_INVITEONLY);
+  const bool invite_only = channel_has_mode(channel, CHANNEL_MODE_INVITEONLY);
   if (invite_only && client_is_local(target))
     channel_invite_add(channel, target);
 
@@ -151,7 +151,7 @@ m_invite(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  if (channel_has_mode(channel, MODE_NOINVITE))
+  if (channel_has_mode(channel, CHANNEL_MODE_NOINVITE))
   {
     sendto_one_numeric(source, &me, ERR_NOINVITE, target->name, channel->name);
     return;

@@ -128,7 +128,7 @@ m_kick(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  if (channel_has_mode(channel, MODE_NOKICK))
+  if (channel_has_mode(channel, CHANNEL_MODE_NOKICK))
   {
     sendto_one_numeric(source, &me, ERR_CANNOTKICK, channel->name, target->name);
     return;

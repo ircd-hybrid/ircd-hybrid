@@ -450,7 +450,7 @@ _nick_change_check_channel_policy(struct Client *source)
     if (channel_member_get_highest_rank(member) >= CHACCESS_VOICE)
       continue;
 
-    if (channel_has_mode(member->channel, MODE_NONICKCHANGE))
+    if (channel_has_mode(member->channel, CHANNEL_MODE_NONICKCHANGE))
     {
       sendto_one_numeric(source, &me, ERR_NONICKCHANGE, member->channel->name);
       return false;

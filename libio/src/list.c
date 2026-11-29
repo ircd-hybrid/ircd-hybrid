@@ -672,32 +672,33 @@ list_get_shorter(list_t *list1, list_t *list2)
 }
 
 /**
- * @brief Converts a double-linked list to an array.
+ * @brief Copies a list's data pointers to an array in list order.
  *
- * This function converts all the nodes of a double-linked list into an array of void pointers.
- * The array will contain pointers to the data of each node, in the order they appear in the list.
- * The caller is responsible for freeing the allocated array.
+ * The array contains borrowed data pointers. The caller frees the array with io_free().
  *
  * @param list Pointer to the double-linked list.
+ * @param[out] count_out Receives the number of entries, including zero for an empty list.
  * @return Pointer to the newly allocated array, or NULL if the list is empty.
  */
 void **
-list_to_array(const list_t *list)
+list_to_array(const list_t *list, size_t *count_out)
 {
-  if (list_is_empty(list))
+  assert(count_out);
+
+  const size_t count = list_length(list);
+  *count_out = count;
+
+  if (count == 0)
     return NULL;
 
-  void **array = io_calloc(list->length * sizeof(void *));
+  void **const array = io_malloc(count * sizeof(*array));
+  size_t index = 0;
 
-  unsigned int index = 0;
-  list_node_t *node = list->head;
-  while (node)
-  {
+  const list_node_t *node;
+  LIST_FOREACH(node, list->head)
     array[index++] = node->data;
-    node = node->next;
-  }
 
-  assert(index == list->length);
+  assert(index == count);
   return array;
 }
 

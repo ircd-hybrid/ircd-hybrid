@@ -278,10 +278,9 @@ _cap_notify_publish(const struct CapNotifyPlan *plan)
     return;
 
   /* Exit hooks can detach other clients; their destruction is deferred. */
-  const size_t unknown_client_count = list_length(&unknown_list);
-  const size_t local_client_count = list_length(&local_client_list);
-  void **const unknown_clients = list_to_array(&unknown_list);
-  void **const local_clients = list_to_array(&local_client_list);
+  size_t unknown_client_count, local_client_count;
+  void **const unknown_clients = list_to_array(&unknown_list, &unknown_client_count);
+  void **const local_clients = list_to_array(&local_client_list, &local_client_count);
 
   _cap_notify_clients(unknown_clients, unknown_client_count, plan);
   _cap_notify_clients(local_clients, local_client_count, plan);
@@ -493,14 +492,7 @@ _cap_name_index_rebuild(void)
   cap_name_index_stale = false;
 
   io_free(cap_name_index);
-  cap_name_index = NULL;
-  cap_name_index_count = 0;
-
-  if (list_is_empty(&cap_registry))
-    return;
-
-  cap_name_index = list_to_array(&cap_registry);
-  cap_name_index_count = list_length(&cap_registry);
+  cap_name_index = list_to_array(&cap_registry, &cap_name_index_count);
 }
 
 const struct Cap *

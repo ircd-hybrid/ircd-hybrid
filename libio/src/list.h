@@ -106,7 +106,7 @@ extern bool list_add_at(list_t *, unsigned int, void *, list_node_t *);
 extern bool list_is_empty(const list_t *);
 extern void *list_peek_head(const list_t *);
 extern void *list_peek_tail(const list_t *);
-extern void **list_to_array(const list_t *);
+extern void **list_to_array(const list_t *, size_t *);
 extern list_node_t *list_find(list_t *, const void *);
 extern list_node_t *list_find_cmp(const list_t *, const void *, int (*)(const char *, const char *));
 extern list_node_t *list_find_remove(list_t *, void *);

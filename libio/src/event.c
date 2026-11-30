@@ -250,15 +250,6 @@ _event_snapshot_capture(event_snapshot_t *snapshot, event_handle_t event, uintma
   }
 }
 
-static void
-_event_snapshot_destroy(event_snapshot_t *snapshot)
-{
-  assert(snapshot);
-
-  io_free(snapshot->name);
-  snapshot->name = NULL;
-}
-
 static event_status_t
 _event_schedule_absolute(event_handle_t event, uintmax_t absolute_time_ms)
 {
@@ -395,7 +386,8 @@ event_manager_for_each_snapshot(event_manager_t manager, event_snapshot_callback
     callback(&snapshots[i], user_data);
 
   for (i = 0; i < count; ++i)
-    _event_snapshot_destroy(&snapshots[i]);
+    io_free(snapshots[i].name);
+
   io_free(snapshots);
 
   return EVENT_SUCCESS;

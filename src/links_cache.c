@@ -75,8 +75,7 @@ links_cache_set_timer(uintmax_t new_interval_seconds)
   }
   else if (update_timer)
   {
-    if (event_is_scheduled(update_timer))
-      event_unschedule(update_timer);
+    event_unschedule(update_timer);
 
     _links_cache_clear_buffer(&cache_buffer_A);
     _links_cache_clear_buffer(&cache_buffer_B);

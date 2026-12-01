@@ -52,6 +52,15 @@ _event_now_ms(void)
   return io_time_get_monotonic_ms_total();
 }
 
+static uintmax_t
+_event_time_until_fire(uintmax_t next_fire_time_ms, uintmax_t current_time_ms)
+{
+  if (next_fire_time_ms == EVENT_TIME_NEVER)
+    return EVENT_TIME_NEVER;
+
+  return next_fire_time_ms > current_time_ms ? next_fire_time_ms - current_time_ms : 0;
+}
+
 static bool
 _event_fire_time_from_now(uintmax_t delay_ms, uintmax_t *fire_time_ms)
 {
@@ -226,28 +235,15 @@ _event_snapshot_capture(event_snapshot_t *snapshot, event_handle_t event, uintma
   assert(event);
   assert(event->manager);
 
-  const bool scheduled = event_is_scheduled(event);
+  const uintmax_t next_fire_time_ms = event_get_next_fire_time(event);
 
   snapshot->name = io_strdup(event->name ? event->name : "[unnamed]");
   snapshot->interval_ms = event->interval_ms;
+  snapshot->next_fire_time_ms = next_fire_time_ms;
+  snapshot->time_until_fire_ms = _event_time_until_fire(next_fire_time_ms, current_time_ms);
   snapshot->priority = event->priority;
   snapshot->oneshot = event->oneshot;
-  snapshot->scheduled = scheduled;
-
-  if (scheduled)
-  {
-    snapshot->next_fire_time_ms = event->next_fire_time_ms;
-
-    if (event->next_fire_time_ms <= current_time_ms)
-      snapshot->time_until_fire_ms = 0;
-    else
-      snapshot->time_until_fire_ms = event->next_fire_time_ms - current_time_ms;
-  }
-  else
-  {
-    snapshot->next_fire_time_ms = EVENT_TIME_NEVER;
-    snapshot->time_until_fire_ms = EVENT_TIME_NEVER;
-  }
+  snapshot->scheduled = next_fire_time_ms != EVENT_TIME_NEVER;
 }
 
 static event_status_t
@@ -340,12 +336,12 @@ event_manager_destroy(event_manager_t manager)
 }
 
 uintmax_t
-event_manager_get_next_fire_time(event_manager_t manager)
+event_manager_get_time_until_fire(event_manager_t manager)
 {
   if (manager == NULL || manager->heap_size == 0)
     return EVENT_TIME_NEVER;
 
-  return manager->heap_array[0]->next_fire_time_ms;
+  return _event_time_until_fire(manager->heap_array[0]->next_fire_time_ms, _event_now_ms());
 }
 
 size_t
@@ -535,16 +531,7 @@ event_get_next_fire_time(event_handle_t event)
 uintmax_t
 event_get_time_until_fire(event_handle_t event)
 {
-  if (!event_is_scheduled(event))
-    return EVENT_TIME_NEVER;
-
-  const uintmax_t current_time_ms = _event_now_ms();
-  const uintmax_t next_fire_time_ms = event->next_fire_time_ms;
-
-  if (next_fire_time_ms <= current_time_ms)
-    return 0;
-
-  return next_fire_time_ms - current_time_ms;
+  return _event_time_until_fire(event_get_next_fire_time(event), _event_now_ms());
 }
 
 bool

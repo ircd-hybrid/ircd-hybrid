@@ -167,15 +167,8 @@ enum { IRCD_IO_MAX_WAIT_MS = 100 };
 static int
 _io_wait_timeout_ms(void)
 {
-  const uintmax_t next_fire_ms = event_manager_get_next_fire_time(ircd_event_manager);
-  if (next_fire_ms == EVENT_TIME_NEVER)
-    return IRCD_IO_MAX_WAIT_MS;
-
-  const uintmax_t now_ms = io_time_get_monotonic_ms_total();
-  if (next_fire_ms <= now_ms)
-    return 0;
-
-  return (int)IO_MIN(next_fire_ms - now_ms, IRCD_IO_MAX_WAIT_MS);
+  const uintmax_t time_until_fire_ms = event_manager_get_time_until_fire(ircd_event_manager);
+  return (int)IO_MIN(time_until_fire_ms, IRCD_IO_MAX_WAIT_MS);
 }
 
 /**

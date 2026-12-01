@@ -57,7 +57,7 @@ extern size_t event_manager_get_scheduled_count(event_manager_t);
 extern uintmax_t event_get_interval_ms(event_handle_t);
 extern uintmax_t event_get_next_fire_time(event_handle_t);
 extern uintmax_t event_get_time_until_fire(event_handle_t);
-extern uintmax_t event_manager_get_next_fire_time(event_manager_t);
+extern uintmax_t event_manager_get_time_until_fire(event_manager_t);
 extern event_handle_t event_create(event_manager_t, const char *, event_handler_fn, uintmax_t, bool, void *, event_cleanup_fn);
 extern event_manager_t event_get_manager(event_handle_t);
 extern event_manager_t event_manager_create(const event_manager_config_t *);

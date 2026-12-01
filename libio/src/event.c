@@ -14,7 +14,6 @@
 #include "io_time.h"
 #include "list.h"
 #include "memory.h"
-#include "rng_mt.h"
 
 #define EVENT_HEAP_INVALID_INDEX SIZE_MAX
 #define EVENT_HEAP_DEFAULT_CAPACITY 8

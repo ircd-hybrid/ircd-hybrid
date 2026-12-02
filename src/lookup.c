@@ -10,7 +10,6 @@
 
 #include "address.h"
 #include "ident.h"
-#include "io_socket.h"
 #include "io_string.h"
 #include "io_time.h"
 #include "memory.h"
@@ -245,7 +244,7 @@ _lookup_ident_start(struct LookupRequest *lookup)
 
   const uintmax_t timeout_ms = ConfigGeneral.ident_timeout * 1000ULL;
   if (ident_start(ircd_socket_context, ircd_event_manager, _lookup_ident_callback, lookup,
-                  io_socket_fd(lookup->client->connection->socket), timeout_ms))
+                  lookup->client->connection->socket, timeout_ms))
   {
     lookup->ident_pending = true;
     return;

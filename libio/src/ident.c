@@ -574,75 +574,33 @@ _ident_connect_complete(struct io_socket *socket, enum io_socket_connect_status 
   _ident_query_write(io_socket_fd(socket), request);
 }
 
-static bool
-_ident_sockaddr_result_is_valid(const struct io_addr *addr, socklen_t length)
-{
-  assert(addr);
-
-  const socklen_t expected_length = address_get_sockaddr_length(addr);
-  return expected_length != 0 && length >= expected_length && (size_t)length <= sizeof(addr->ss);
-}
-
-static bool
-_ident_connection_endpoints_get(int connection_fd, struct io_addr *local_addr_out, struct io_addr *peer_addr_out)
-{
-  assert(connection_fd >= 0);
-  assert(local_addr_out);
-  assert(peer_addr_out);
-  assert(local_addr_out != peer_addr_out);
-
-  struct io_addr local_addr = { 0 };
-  socklen_t local_addr_length = sizeof(local_addr.ss);
-  if (getsockname(connection_fd, (struct sockaddr *)&local_addr.ss, &local_addr_length) == -1)
-    return false;
-
-  struct io_addr peer_addr = { 0 };
-  socklen_t peer_addr_length = sizeof(peer_addr.ss);
-  if (getpeername(connection_fd, (struct sockaddr *)&peer_addr.ss, &peer_addr_length) == -1)
-    return false;
-
-  if (!_ident_sockaddr_result_is_valid(&local_addr, local_addr_length) ||
-      !_ident_sockaddr_result_is_valid(&peer_addr, peer_addr_length))
-    return false;
-
-  /*
-   * Dual-stack IPv6 sockets may report IPv4 endpoints as IPv4-mapped IPv6.
-   * Normalize both ends before comparing families or reusing the addresses.
-   */
-  address_unmap_ipv4(&local_addr);
-  address_unmap_ipv4(&peer_addr);
-
-  if (!address_is_specified(&local_addr) || !address_is_specified(&peer_addr) ||
-      address_get_family(&local_addr) != address_get_family(&peer_addr))
-    return false;
-
-  *local_addr_out = local_addr;
-  *peer_addr_out = peer_addr;
-  return true;
-}
-
 bool
 ident_start(struct io_socket_context *socket_context, event_manager_t event_manager,
             ident_callback_fn callback, void *callback_ctx,
-            int connection_fd, uintmax_t timeout_ms)
+            const struct io_socket *connection, uintmax_t timeout_ms)
 {
   assert(callback);
 
-  if (socket_context == NULL || event_manager == NULL || connection_fd < 0 || timeout_ms == 0)
+  if (socket_context == NULL || event_manager == NULL || connection == NULL || timeout_ms == 0)
     return false;
 
-  struct io_addr connection_local_addr;
-  struct io_addr connection_peer_addr;
-  if (!_ident_connection_endpoints_get(connection_fd, &connection_local_addr, &connection_peer_addr))
+  struct io_addr local_endpoint;
+  struct io_addr peer_endpoint;
+  if (io_socket_get_local_endpoint(connection, &local_endpoint) == -1 ||
+      io_socket_get_peer_endpoint(connection, &peer_endpoint) == -1)
     return false;
 
-  const uint16_t server_port = address_get_port(&connection_peer_addr);
-  const uint16_t client_port = address_get_port(&connection_local_addr);
+  if (!address_is_specified(&local_endpoint) || !address_is_specified(&peer_endpoint) ||
+      address_get_family(&local_endpoint) != address_get_family(&peer_endpoint))
+    return false;
+
+  const uint16_t server_port = address_get_port(&peer_endpoint);
+  const uint16_t client_port = address_get_port(&local_endpoint);
   if (server_port == 0 || client_port == 0)
     return false;
 
-  if (!address_set_port(&connection_peer_addr, IDENT_SERVICE_PORT) ||
-      !address_set_port(&connection_local_addr, 0))
+  if (!address_set_port(&peer_endpoint, IDENT_SERVICE_PORT) ||
+      !address_set_port(&local_endpoint, 0))
     return false;
 
   struct ident_request *const request = io_calloc(sizeof(*request));
@@ -664,7 +622,7 @@ ident_start(struct io_socket_context *socket_context, event_manager_t event_mana
   request->query_length = (size_t)formatted_length;
 
   request->socket =
-    io_socket_create(socket_context, address_get_family(&connection_peer_addr), SOCK_STREAM, 0, "ident");
+    io_socket_create(socket_context, address_get_family(&peer_endpoint), SOCK_STREAM, 0, "ident");
   if (request->socket == NULL)
   {
     _ident_request_destroy(request);
@@ -679,7 +637,7 @@ ident_start(struct io_socket_context *socket_context, event_manager_t event_mana
     return false;
   }
 
-  if (io_socket_connect_tcp(request->socket, &connection_peer_addr, &connection_local_addr,
+  if (io_socket_connect_tcp(request->socket, &peer_endpoint, &local_endpoint,
                             _ident_connect_complete, request, 0) == -1 ||
       request->state == IDENT_REQUEST_STATE_START_FAILED)
   {

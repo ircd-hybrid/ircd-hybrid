@@ -21,16 +21,19 @@
 struct event_instance
 {
   list_node_t node;
+  struct event_manager_instance *manager;
+
   char *name;
   event_handler_fn handler;
-  uintmax_t interval_ms;
-  bool oneshot;
   void *data;
   event_cleanup_fn cleanup_handler;
+
+  uintmax_t interval_ms;
   uintmax_t next_fire_time_ms;
-  uint8_t priority;
   size_t heap_index;
-  struct event_manager_instance *manager;
+  uint8_t priority;
+  bool oneshot;
+
   bool destroy_pending;
   bool auto_reschedule_suppressed;
 };
@@ -41,8 +44,9 @@ struct event_manager_instance
   struct event_instance **heap_array;
   size_t heap_size;
   size_t heap_capacity;
-  bool is_running;
+
   event_handle_t dispatching_event;
+  bool is_running;
 };
 
 static uintmax_t
@@ -214,22 +218,24 @@ _event_heap_remove(event_manager_t manager, event_handle_t event)
   assert(manager->heap_size == original_heap_size - 1);
 }
 
-static void
-_event_snapshot_capture(event_snapshot_t *snapshot, event_handle_t event, uintmax_t current_time_ms)
+static event_snapshot_t
+_event_snapshot_capture(event_handle_t event, uintmax_t current_time_ms)
 {
-  assert(snapshot);
   assert(event);
   assert(event->manager);
 
   const uintmax_t next_fire_time_ms = event_get_next_fire_time(event);
 
-  snapshot->name = io_strdup(event->name ? event->name : "[unnamed]");
-  snapshot->interval_ms = event->interval_ms;
-  snapshot->next_fire_time_ms = next_fire_time_ms;
-  snapshot->time_until_fire_ms = _event_time_until_fire(next_fire_time_ms, current_time_ms);
-  snapshot->priority = event->priority;
-  snapshot->oneshot = event->oneshot;
-  snapshot->scheduled = next_fire_time_ms != EVENT_TIME_NEVER;
+  return (event_snapshot_t)
+  {
+    .name = io_strdup(event_get_name(event)),
+    .interval_ms = event->interval_ms,
+    .next_fire_time_ms = next_fire_time_ms,
+    .time_until_fire_ms = _event_time_until_fire(next_fire_time_ms, current_time_ms),
+    .priority = event->priority,
+    .oneshot = event->oneshot,
+    .scheduled = next_fire_time_ms != EVENT_TIME_NEVER
+  };
 }
 
 static void
@@ -352,7 +358,7 @@ event_manager_for_each_snapshot(event_manager_t manager, event_snapshot_callback
     assert(event->manager == manager);
     assert(i < count);
 
-    _event_snapshot_capture(&snapshots[i], event, current_time_ms);
+    snapshots[i] = _event_snapshot_capture(event, current_time_ms);
     ++i;
   }
 

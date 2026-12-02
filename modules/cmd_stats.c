@@ -322,25 +322,20 @@ stats_exempt(struct Client *client, size_t parc, char *parv[])
   }
 }
 
-typedef struct
-{
-  struct Client *client;
-} event_stats_context_t;
-
 static void
 stats_events_callback(const event_snapshot_t *snapshot, void *user_data)
 {
-  event_stats_context_t *ctx = user_data;
+  struct Client *const client = user_data;
 
   if (snapshot->scheduled)
   {
     const double remaining_seconds_fp = (double)snapshot->time_until_fire_ms / 1000.0;
-    sendto_one_numeric(ctx->client, &me, RPL_STATSDEBUG | SND_EXPLICIT,
+    sendto_one_numeric(client, &me, RPL_STATSDEBUG | SND_EXPLICIT,
                        "E :%-35s %4u %c %10.3f seconds",
                        snapshot->name, snapshot->priority, snapshot->oneshot ? 'S' : 'P', remaining_seconds_fp);
   }
   else
-    sendto_one_numeric(ctx->client, &me, RPL_STATSDEBUG | SND_EXPLICIT,
+    sendto_one_numeric(client, &me, RPL_STATSDEBUG | SND_EXPLICIT,
                        "E :%-35s %4u %c %10s",
                        snapshot->name, snapshot->priority, snapshot->oneshot ? 'S' : 'P', "unscheduled");
 }
@@ -353,9 +348,8 @@ stats_events(struct Client *client, size_t parc, char *parv[])
   sendto_one_numeric(client, &me, RPL_STATSDEBUG | SND_EXPLICIT,
                      "E :-------------------------------------------------------------");
 
-  event_stats_context_t context = { .client = client };
   const event_status_t status =
-    event_manager_for_each_snapshot(ircd_event_manager, stats_events_callback, &context);
+    event_manager_for_each_snapshot(ircd_event_manager, stats_events_callback, client);
 
   if (status != EVENT_SUCCESS)
     sendto_one_numeric(client, &me, RPL_STATSDEBUG | SND_EXPLICIT,

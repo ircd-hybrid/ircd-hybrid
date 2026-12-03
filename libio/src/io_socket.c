@@ -147,6 +147,12 @@ io_socket_context_snapshot(const struct io_socket_context *context,
     const struct io_socket *const socket = node->data;
     entry->fd = socket->fd;
     strlcpy(entry->description, socket->description ? socket->description : "", sizeof(entry->description));
+
+    if (io_socket_get_local_endpoint(socket, &entry->local_endpoint) == -1)
+      entry->local_endpoint.ss.ss_family = AF_UNSPEC;
+    if (io_socket_get_peer_endpoint(socket, &entry->peer_endpoint) == -1)
+      entry->peer_endpoint.ss.ss_family = AF_UNSPEC;
+
     ++entry;
   }
 

@@ -25,6 +25,8 @@ struct io_socket_snapshot
 {
   int fd;
   char description[IO_SOCKET_DESCRIPTION_MAX + 1];
+  struct io_addr local_endpoint;
+  struct io_addr peer_endpoint;
 };
 
 enum io_socket_connect_status

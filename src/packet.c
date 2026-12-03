@@ -27,11 +27,11 @@
 enum { READBUF_SIZE = 16384 };
 
 static void
-read_packet_ready(int fd, void *context)
+read_packet_ready(struct io_socket *socket, void *context)
 {
   struct Client *const client = context;
-  assert(client->connection->socket && io_socket_fd(client->connection->socket) == fd);
-  (void)fd;
+  assert(client->connection->socket == socket);
+  (void)socket;
   read_packet(client);
 }
 

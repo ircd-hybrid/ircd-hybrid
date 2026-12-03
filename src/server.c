@@ -272,10 +272,9 @@ _server_handshake_tls_finish(struct Client *client)
 }
 
 static void
-_server_handshake_tls_start(int fd, void *context)
+_server_handshake_tls_start(struct io_socket *socket, void *context)
 {
   struct Client *const client = context;
-  (void)fd;
   assert(client && client_is_local(client));
 
   /*
@@ -285,8 +284,7 @@ _server_handshake_tls_start(int fd, void *context)
   if (client_is_defunct(client))
     return;
 
-  struct io_socket *const socket = client->connection->socket;
-  assert(socket && io_socket_fd(socket) == fd);
+  assert(client->connection->socket == socket);
 
   tls_handshake_status_t ret = io_socket_tls_handshake(socket, NULL);
   if (ret == TLS_HANDSHAKE_DONE)
@@ -331,7 +329,7 @@ _server_tls_init(struct Client *client, struct io_socket *socket)
   client_set_flag(client, FLAGS_TLS_HANDSHAKING);
   client_update_activity_timeout(client);
 
-  _server_handshake_tls_start(io_socket_fd(socket), client);
+  _server_handshake_tls_start(socket, client);
 }
 
 static void

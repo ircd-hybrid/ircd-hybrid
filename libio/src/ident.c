@@ -456,17 +456,18 @@ _ident_reply_find_line_end(const char *reply, size_t reply_length, size_t *line_
 }
 
 static void
-_ident_reply_read(int fd, void *context)
+_ident_reply_read(struct io_socket *socket, void *context)
 {
   struct ident_request *const request = context;
   assert(request);
 
-  if (request->socket == NULL || io_socket_fd(request->socket) != fd)
+  if (request->socket != socket)
     return;
 
   assert(request->state == IDENT_REQUEST_STATE_ACTIVE);
   assert(request->reply_length <= sizeof(request->reply));
 
+  const int fd = io_socket_fd(socket);
   while (request->reply_length < sizeof(request->reply))
   {
     const size_t reply_capacity_remaining = sizeof(request->reply) - request->reply_length;
@@ -503,7 +504,7 @@ _ident_reply_read(int fd, void *context)
       continue;
 
     if (_ident_errno_is_would_block(errno) &&
-        io_socket_watch_read(request->socket, _ident_reply_read, request) == 0)
+        io_socket_watch_read(socket, _ident_reply_read, request) == 0)
       return;
 
     _ident_request_complete(request, NULL);
@@ -514,18 +515,19 @@ _ident_reply_read(int fd, void *context)
 }
 
 static void
-_ident_query_write(int fd, void *context)
+_ident_query_write(struct io_socket *socket, void *context)
 {
   struct ident_request *const request = context;
   assert(request);
 
-  if (request->socket == NULL || io_socket_fd(request->socket) != fd)
+  if (request->socket != socket)
     return;
 
   assert(request->state == IDENT_REQUEST_STATE_STARTING ||
          request->state == IDENT_REQUEST_STATE_ACTIVE);
   assert(request->query_offset <= request->query_length);
 
+  const int fd = io_socket_fd(socket);
   while (request->query_offset < request->query_length)
   {
     const char *const query_data = request->query + request->query_offset;
@@ -542,14 +544,14 @@ _ident_query_write(int fd, void *context)
       continue;
 
     if (send_result == -1 && _ident_errno_is_would_block(errno) &&
-        io_socket_watch_write(request->socket, _ident_query_write, request) == 0)
+        io_socket_watch_write(socket, _ident_query_write, request) == 0)
       return;
 
     _ident_request_fail(request);
     return;
   }
 
-  if (io_socket_watch_read(request->socket, _ident_reply_read, request) == -1)
+  if (io_socket_watch_read(socket, _ident_reply_read, request) == -1)
     _ident_request_fail(request);
 }
 
@@ -571,7 +573,7 @@ _ident_connect_complete(struct io_socket *socket, enum io_socket_connect_status 
     return;
   }
 
-  _ident_query_write(io_socket_fd(socket), request);
+  _ident_query_write(socket, request);
 }
 
 bool

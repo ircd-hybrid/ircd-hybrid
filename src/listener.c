@@ -62,12 +62,12 @@ _listener_destroy(struct Listener *listener)
 enum { LISTENER_ACCEPT_BUDGET = 128 };
 
 static void
-_listener_accept_connection(int fd, void *context)
+_listener_accept_connection(struct io_socket *socket, void *context)
 {
   struct Listener *const listener = context;
-  (void)fd;
+  (void)socket;
   assert(listener);
-  assert(listener->socket && io_socket_fd(listener->socket) == fd);
+  assert(listener->socket == socket);
 
   const char *desc =
     listener_has_flag(listener, LISTENER_TLS) ? "Incoming TLS connection" : "Incoming connection";

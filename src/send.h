@@ -48,11 +48,12 @@ typedef enum
  */
 struct Channel;
 struct Client;
+struct io_socket;
 
 typedef bool (*send_filter_fn)(const struct Client *client, void *context);
 
 /* send.c prototypes */
-extern void send_write_ready(int, void *);
+extern void send_write_ready(struct io_socket *, void *);
 extern void send_queued_write(struct Client *);
 
 extern void sendto_one_fail(struct Client *, const struct Client *, const char *, const char *, const char *[], size_t, const char *, ...) IO_AFP(7,8);

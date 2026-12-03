@@ -138,7 +138,7 @@ static uint64_t resolver_config_generation;
 static list_t request_list;
 static struct resolver_request *requests_by_transaction_id[UINT16_MAX + 1U];
 
-static void _resolver_read_reply(int, void *);
+static void _resolver_read_reply(struct io_socket *, void *);
 
 static const struct resolver_socket *
 _resolver_socket_find_by_family(int family)
@@ -1174,11 +1174,11 @@ _resolver_process_packet(const struct resolver_socket *socket,
 }
 
 static void
-_resolver_read_reply(int fd, void *context)
+_resolver_read_reply(struct io_socket *handle, void *context)
 {
   struct resolver_socket *const socket = context;
   assert(socket);
-  assert(socket->handle && io_socket_fd(socket->handle) == fd);
+  assert(socket->handle == handle);
 
   const uint64_t generation = socket->generation;
   unsigned char packet[RESOLVER_UDP_MESSAGE_CAPACITY];
@@ -1189,12 +1189,13 @@ _resolver_read_reply(int fd, void *context)
   };
 
   /* Keep reception armed before callbacks can reconfigure the resolver. */
-  if (io_socket_watch_read(socket->handle, _resolver_read_reply, socket) == -1)
+  if (io_socket_watch_read(handle, _resolver_read_reply, socket) == -1)
   {
     _resolver_socket_close(socket);
     return;
   }
 
+  const int fd = io_socket_fd(handle);
   for (size_t packets_read = 0; packets_read < RESOLVER_READ_PACKET_BUDGET; ++packets_read)
   {
     struct io_addr source = { 0 };

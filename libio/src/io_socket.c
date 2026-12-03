@@ -57,6 +57,12 @@ struct io_socket_context
   list_t sockets;
 };
 
+struct io_socket_watch
+{
+  io_socket_ready_callback_fn callback;
+  void *context;
+};
+
 struct io_socket
 {
   struct io_socket_context *context;
@@ -66,6 +72,8 @@ struct io_socket
   char *description;
   tls_data_t tls;
   struct io_socket_connect_operation *connect_operation;
+  struct io_socket_watch read_watch;
+  struct io_socket_watch write_watch;
 };
 
 struct io_socket_context *
@@ -565,8 +573,36 @@ io_socket_get_peer_endpoint(const struct io_socket *socket, struct io_addr *endp
   return _io_socket_get_endpoint(socket, true, endpoint);
 }
 
-int
-io_socket_watch_read(struct io_socket *socket, io_poll_handler_fn handler, void *context)
+static void
+_io_socket_watch_dispatch(struct io_socket *socket, struct io_socket_watch *watch)
+{
+  const struct io_socket_watch ready_watch = *watch;
+  assert(ready_watch.callback);
+
+  *watch = (struct io_socket_watch){ 0 };
+  ready_watch.callback(socket, ready_watch.context);
+}
+
+static void
+_io_socket_read_ready(int fd, void *context)
+{
+  struct io_socket *const socket = context;
+  assert(socket->fd == fd);
+  (void)fd;
+  _io_socket_watch_dispatch(socket, &socket->read_watch);
+}
+
+static void
+_io_socket_write_ready(int fd, void *context)
+{
+  struct io_socket *const socket = context;
+  assert(socket->fd == fd);
+  (void)fd;
+  _io_socket_watch_dispatch(socket, &socket->write_watch);
+}
+
+static int
+_io_socket_watch_set(struct io_socket *socket, bool write, io_socket_ready_callback_fn callback, void *context)
 {
   if (socket->connect_operation)
   {
@@ -574,27 +610,34 @@ io_socket_watch_read(struct io_socket *socket, io_poll_handler_fn handler, void 
     return -1;
   }
 
-  const int result = io_poll_watch_read(socket->context->poller, socket->fd, handler, context);
-  if (result == 0)
-    socket->connect_available = false;
+  if (callback == NULL)
+  {
+    errno = EINVAL;
+    return -1;
+  }
 
-  return result;
+  struct io_poll *const poller = socket->context->poller;
+  const int result = write ? io_poll_watch_write(poller, socket->fd, _io_socket_write_ready, socket, NULL) :
+                             io_poll_watch_read(poller, socket->fd, _io_socket_read_ready, socket);
+  if (result == -1)
+    return -1;
+
+  struct io_socket_watch *const watch = write ? &socket->write_watch : &socket->read_watch;
+  *watch = (struct io_socket_watch){ .callback = callback, .context = context };
+  socket->connect_available = false;
+  return 0;
 }
 
 int
-io_socket_watch_write(struct io_socket *socket, io_poll_handler_fn handler, void *context)
+io_socket_watch_read(struct io_socket *socket, io_socket_ready_callback_fn callback, void *context)
 {
-  if (socket->connect_operation)
-  {
-    errno = EBUSY;
-    return -1;
-  }
+  return _io_socket_watch_set(socket, false, callback, context);
+}
 
-  const int result = io_poll_watch_write(socket->context->poller, socket->fd, handler, context, NULL);
-  if (result == 0)
-    socket->connect_available = false;
-
-  return result;
+int
+io_socket_watch_write(struct io_socket *socket, io_socket_ready_callback_fn callback, void *context)
+{
+  return _io_socket_watch_set(socket, true, callback, context);
 }
 
 bool

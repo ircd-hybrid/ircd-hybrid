@@ -128,10 +128,10 @@ _send_block_to_server(struct Client *to, const struct Client *from, struct dbuf_
 }
 
 void
-send_write_ready(int fd, void *context)
+send_write_ready(struct io_socket *socket, void *context)
 {
   struct Client *const client = context;
-  (void)fd;
+  (void)socket;
 
   assert(client);
   assert(client->connection);
@@ -139,8 +139,7 @@ send_write_ready(int fd, void *context)
   if (client_is_dead(client))
     return;
 
-  assert(client->connection->socket);
-  assert(io_socket_fd(client->connection->socket) == fd);
+  assert(client->connection->socket == socket);
   assert(client_has_flag(client, FLAGS_BLOCKED));
 
   client_unset_flag(client, FLAGS_BLOCKED);

@@ -936,10 +936,9 @@ _client_reject_connection_by_policy(struct io_socket *client_socket, const struc
 }
 
 static void
-_client_tls_session_handshake_handler(int fd, void *context)
+_client_tls_session_handshake_handler(struct io_socket *socket, void *context)
 {
   struct Client *const client = context;
-  (void)fd;
   assert(client && client_is_local(client));
   assert(client->connection);
 
@@ -950,8 +949,7 @@ _client_tls_session_handshake_handler(int fd, void *context)
   if (client_is_defunct(client))
     return;
 
-  struct io_socket *const socket = client->connection->socket;
-  assert(socket && io_socket_fd(socket) == fd);
+  assert(client->connection->socket == socket);
 
   const char *tls_error = NULL;
   const tls_handshake_status_t status = io_socket_tls_handshake(socket, &tls_error);
@@ -1007,7 +1005,7 @@ _client_begin_local_connection_ingress(struct Client *client)
   }
 
   client_set_flag(client, FLAGS_TLS_HANDSHAKING);
-  _client_tls_session_handshake_handler(io_socket_fd(client->connection->socket), client);
+  _client_tls_session_handshake_handler(client->connection->socket, client);
 }
 
 static struct Client *

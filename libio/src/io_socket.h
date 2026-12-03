@@ -17,9 +17,9 @@
 #include "address.h"
 #include "event.h"
 #include "io.h"
-#include "io_poll.h"
 #include "tls.h"
 
+struct io_poll;
 struct io_socket;
 struct io_socket_context;
 
@@ -44,6 +44,7 @@ enum io_socket_connect_status
 };
 
 typedef void (*io_socket_connect_callback_fn)(struct io_socket *, enum io_socket_connect_status, int, void *);
+typedef void (*io_socket_ready_callback_fn)(struct io_socket *, void *);
 
 extern void io_socket_close(struct io_socket *);
 extern void io_socket_set_description_fmt(struct io_socket *, const char *, ...) IO_AFP(2,3);
@@ -58,8 +59,8 @@ extern int io_socket_context_snapshot(const struct io_socket_context *, struct i
 extern int io_socket_fd(const struct io_socket *);
 extern int io_socket_get_local_endpoint(const struct io_socket *, struct io_addr *);
 extern int io_socket_get_peer_endpoint(const struct io_socket *, struct io_addr *);
-extern int io_socket_watch_read(struct io_socket *, io_poll_handler_fn, void *);
-extern int io_socket_watch_write(struct io_socket *, io_poll_handler_fn, void *);
+extern int io_socket_watch_read(struct io_socket *, io_socket_ready_callback_fn, void *);
+extern int io_socket_watch_write(struct io_socket *, io_socket_ready_callback_fn, void *);
 extern size_t io_socket_context_available_slots(const struct io_socket_context *);
 extern ssize_t io_socket_tls_read(struct io_socket *, char *, size_t, bool *);
 extern ssize_t io_socket_tls_write(struct io_socket *, const char *, size_t, bool *);

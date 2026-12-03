@@ -85,7 +85,6 @@ enum
   FLAGS_MARK            = 1 <<  6,  /**< Marked user */
   FLAGS_CANFLOOD        = 1 <<  7,  /**< User has the ability to flood */
   FLAGS_EXEMPTKLINE     = 1 <<  8,  /**< User is exempt from k-lines */
-  FLAGS_NOLIMIT         = 1 <<  9,  /**< User is exempt from limits */
   FLAGS_PING_COOKIE     = 1 << 10,  /**< PING Cookie */
   FLAGS_FLOODDONE       = 1 << 11,  /**< Flood grace period has been ended. */
   FLAGS_EOB             = 1 << 12,  /**< Server has sent us an EOB */

@@ -211,10 +211,7 @@ _user_report_and_set_flags(struct Client *client, const struct conf_auth *auth)
   }
 
   if (auth->flags & CONF_AUTH_FLAG_EXEMPT_LIMITS)
-  {
-    client_set_flag(client, FLAGS_NOLIMIT);
     sendto_one_notice(client, &me, ":*** You are exempt from user limits");
-  }
 
   if (auth->flags & CONF_AUTH_FLAG_CAN_FLOOD)
   {

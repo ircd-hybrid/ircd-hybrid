@@ -161,7 +161,7 @@ _resolver_socket_open(struct io_socket_context *socket_context, struct resolver_
     return true;
 
   struct io_socket *const handle =
-    io_socket_create(socket_context, socket->family, SOCK_DGRAM, 0, socket->description);
+    io_socket_create_udp(socket_context, socket->family, socket->description);
   if (handle == NULL)
     return false;
 

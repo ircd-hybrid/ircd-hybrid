@@ -156,7 +156,7 @@ io_socket_context_snapshot(const struct io_socket_context *context,
 }
 
 static bool
-_io_socket_configure(int fd, int family, int socket_type)
+_io_socket_configure(int fd, int family, int protocol)
 {
   if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
     return false;
@@ -165,7 +165,7 @@ _io_socket_configure(int fd, int family, int socket_type)
   if (status_flags == -1 || fcntl(fd, F_SETFL, status_flags | O_NONBLOCK) == -1)
     return false;
 
-  if (socket_type != SOCK_STREAM)
+  if (protocol != IPPROTO_TCP)
     return true;
 
   const int enabled = 1;
@@ -376,8 +376,8 @@ io_socket_connect_status_to_string(enum io_socket_connect_status status)
 }
 
 static struct io_socket *
-io_socket_adopt(struct io_socket_context *context, int fd, int family, int socket_type,
-                const char *description, bool connect_available)
+_io_socket_adopt(struct io_socket_context *context, int fd, int family, int protocol,
+                 const char *description, bool connect_available)
 {
   if (fd >= io_poll_fd_limit(context->poller))
   {
@@ -386,7 +386,7 @@ io_socket_adopt(struct io_socket_context *context, int fd, int family, int socke
     return NULL;
   }
 
-  if (!_io_socket_configure(fd, family, socket_type))
+  if (!_io_socket_configure(fd, family, protocol))
   {
     const int error = errno;
     close(fd);
@@ -405,9 +405,16 @@ io_socket_adopt(struct io_socket_context *context, int fd, int family, int socke
   return socket;
 }
 
-struct io_socket *
-io_socket_create(struct io_socket_context *context, int family, int socket_type, int protocol, const char *description)
+static struct io_socket *
+_io_socket_create(struct io_socket_context *context, int family, int socket_type, int protocol,
+                  const char *description)
 {
+  if (family != AF_INET && family != AF_INET6)
+  {
+    errno = EAFNOSUPPORT;
+    return NULL;
+  }
+
   if (io_socket_context_available_slots(context) == 0)
   {
     errno = ENFILE;
@@ -418,9 +425,19 @@ io_socket_create(struct io_socket_context *context, int family, int socket_type,
   if (fd < 0)
     return NULL;
 
-  const bool tcp = (family == AF_INET || family == AF_INET6) && socket_type == SOCK_STREAM &&
-                   (protocol == 0 || protocol == IPPROTO_TCP);
-  return io_socket_adopt(context, fd, family, socket_type, description, tcp);
+  return _io_socket_adopt(context, fd, family, protocol, description, protocol == IPPROTO_TCP);
+}
+
+struct io_socket *
+io_socket_create_tcp(struct io_socket_context *context, int family, const char *description)
+{
+  return _io_socket_create(context, family, SOCK_STREAM, IPPROTO_TCP, description);
+}
+
+struct io_socket *
+io_socket_create_udp(struct io_socket_context *context, int family, const char *description)
+{
+  return _io_socket_create(context, family, SOCK_DGRAM, IPPROTO_UDP, description);
 }
 
 struct io_socket *
@@ -429,7 +446,7 @@ io_socket_listen(struct io_socket_context *context, const struct io_addr *bind_a
   assert(backlog > 0);
 
   struct io_socket *const listener =
-    io_socket_create(context, address_get_family(bind_addr), SOCK_STREAM, 0, description);
+    io_socket_create_tcp(context, address_get_family(bind_addr), description);
   if (listener == NULL)
     return NULL;
 
@@ -498,7 +515,7 @@ io_socket_accept(struct io_socket *listener, struct io_addr *peer_addr, const ch
 
   address_unmap_ipv4(peer_addr);
 
-  return io_socket_adopt(context, fd, address_get_family(peer_addr), SOCK_STREAM, description, false);
+  return _io_socket_adopt(context, fd, address_get_family(peer_addr), IPPROTO_TCP, description, false);
 }
 
 void

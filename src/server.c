@@ -332,7 +332,7 @@ server_connect(struct ConnectItem *connect, const struct Client *initiator)
   log_write(LOG_TYPE_IRCD, "Connect to %s[%s] @%s", connect->name, connect->host, addr_str);
 
   struct io_socket *const socket =
-    io_socket_create(ircd_socket_context, address_get_family(&remote_endpoint), SOCK_STREAM, 0, NULL);
+    io_socket_create_tcp(ircd_socket_context, address_get_family(&remote_endpoint), NULL);
   if (socket == NULL)
   {
     const int error = errno;

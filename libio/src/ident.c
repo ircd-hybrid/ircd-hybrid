@@ -624,7 +624,7 @@ ident_start(struct io_socket_context *socket_context, event_manager_t event_mana
   request->query_length = (size_t)formatted_length;
 
   request->socket =
-    io_socket_create(socket_context, address_get_family(&peer_endpoint), SOCK_STREAM, 0, "ident");
+    io_socket_create_tcp(socket_context, address_get_family(&peer_endpoint), "ident");
   if (request->socket == NULL)
   {
     _ident_request_destroy(request);

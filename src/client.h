@@ -92,7 +92,6 @@ enum
   FLAGS_HIDDEN          = 1 << 13,  /**< A hidden server. Not shown in /links */
   FLAGS_BLOCKED         = 1 << 14,  /**< Waiting for write readiness */
   FLAGS_EXEMPTRESV      = 1 << 15,  /**< User is exempt from RESV */
-  FLAGS_GOTUSER         = 1 << 16,  /**< If we received a USER command */
   FLAGS_FLOOD_NOTICED   = 1 << 17,  /**< Notice to opers about this flooder has been sent */
   FLAGS_SERVICE         = 1 << 18,  /**< User/server is a network service */
   FLAGS_SQUIT           = 1 << 21,

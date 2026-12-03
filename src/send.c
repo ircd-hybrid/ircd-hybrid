@@ -164,25 +164,28 @@ send_queued_write(struct Client *to)
     assert(view.data);
     assert(view.length > 0);
 
+    struct io_socket *const socket = to->connection->socket;
+    const enum io_socket_tls_state tls_state = io_socket_tls_get_state(socket);
     ssize_t retlen;
-
-    if (io_socket_tls_is_active(to->connection->socket))
+    if (tls_state == IO_SOCKET_TLS_ESTABLISHED)
     {
       bool tls_want_read = false;
-      retlen = io_socket_tls_write(to->connection->socket, view.data, view.length, &tls_want_read);
+      retlen = io_socket_tls_write(socket, view.data, view.length, &tls_want_read);
 
       if (tls_want_read)
         return;  /* Retry later, don't register for write events. */
     }
+    else if (tls_state == IO_SOCKET_TLS_PLAINTEXT)
+      retlen = send(io_socket_fd(socket), view.data, view.length, 0);
     else
-      retlen = send(io_socket_fd(to->connection->socket), view.data, view.length, 0);
+      return;
 
     if (retlen <= 0)
     {
       const int error_code = retlen < 0 ? errno : 0;
       if (retlen < 0 && io_socket_errno_is_transient(error_code))
       {
-        if (io_socket_watch_write(to->connection->socket, send_write_ready, to) == 0)
+        if (io_socket_watch_write(socket, send_write_ready, to) == 0)
           client_set_flag(to, FLAGS_BLOCKED);
         else
           client_schedule_exit_fmt(to, "Write watch registration failed: %s", strerror(errno));

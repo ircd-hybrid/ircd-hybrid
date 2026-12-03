@@ -43,6 +43,14 @@ enum io_socket_connect_status
   IO_SOCKET_CONNECT_STATUS_COUNT
 };
 
+enum io_socket_tls_state
+{
+  IO_SOCKET_TLS_PLAINTEXT = 0,
+  IO_SOCKET_TLS_HANDSHAKING,
+  IO_SOCKET_TLS_ESTABLISHED,
+  IO_SOCKET_TLS_FAILED  /**< Terminal state after TLS initialization, handshake or record I/O fails. */
+};
+
 typedef void (*io_socket_connect_callback_fn)(struct io_socket *, enum io_socket_connect_status, int, void *);
 typedef void (*io_socket_ready_callback_fn)(struct io_socket *, void *);
 
@@ -51,7 +59,6 @@ extern void io_socket_set_description_fmt(struct io_socket *, const char *, ...)
 extern bool io_socket_connect_cancel(struct io_socket *);
 extern bool io_socket_errno_is_transient(int);
 extern bool io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *, char **);
-extern bool io_socket_tls_is_active(const struct io_socket *);
 extern bool io_socket_tls_start(struct io_socket *, tls_role_t);
 extern int io_socket_connect_tcp(struct io_socket *, const struct io_addr *, const struct io_addr *, io_socket_connect_callback_fn, void *, uintmax_t);
 extern int io_socket_context_destroy(struct io_socket_context *);
@@ -64,6 +71,7 @@ extern int io_socket_watch_write(struct io_socket *, io_socket_ready_callback_fn
 extern size_t io_socket_context_available_slots(const struct io_socket_context *);
 extern ssize_t io_socket_tls_read(struct io_socket *, char *, size_t, bool *);
 extern ssize_t io_socket_tls_write(struct io_socket *, const char *, size_t, bool *);
+extern enum io_socket_tls_state io_socket_tls_get_state(const struct io_socket *);
 extern tls_handshake_status_t io_socket_tls_handshake(struct io_socket *, const char **);
 extern struct io_socket *io_socket_accept(struct io_socket *, struct io_addr *, const char *);
 extern struct io_socket *io_socket_create(struct io_socket_context *, int, int, int, const char *);

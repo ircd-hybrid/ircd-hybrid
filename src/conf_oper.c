@@ -128,7 +128,7 @@ oper_authenticate(const struct Client *client, const char *oper_name, const char
       continue;
     }
 
-    if ((oper->flags & OPER_CONF_FLAG_REQUIRE_TLS) && !client_has_flag(client, FLAGS_TLS_ACTIVE))
+    if ((oper->flags & OPER_CONF_FLAG_REQUIRE_TLS) && !client_has_tls(client))
     {
       if (result < OPER_AUTH_FAIL_TLS)
         result = OPER_AUTH_FAIL_TLS;

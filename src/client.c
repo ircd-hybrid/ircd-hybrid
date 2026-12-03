@@ -69,6 +69,13 @@ static void _client_exit_notify_network(struct Client *client, const char *reaso
 static void _client_exit_detach(struct Client *client);
 
 bool
+client_has_tls(const struct Client *client)
+{
+  return client_is_local(client) && client->connection->socket &&
+         io_socket_tls_get_state(client->connection->socket) == IO_SOCKET_TLS_ESTABLISHED;
+}
+
+bool
 client_shares_channel(const struct Client *client, const struct Client *other)
 {
   const list_t *member_list = &client->channel_member_list;
@@ -95,6 +102,7 @@ void
 client_update_activity_timeout(struct Client *client)
 {
   assert(client && client_is_local(client));
+  assert(client->connection->socket);
   assert(client->connection->activity_timeout_event);
 
   uintmax_t timeout_duration_ms;
@@ -132,7 +140,7 @@ client_activity_timeout_handler(void *data)
    * client_update_activity_timeout().
    */
 
-  if (client_has_flag(client, FLAGS_TLS_HANDSHAKING))
+  if (io_socket_tls_get_state(client->connection->socket) == IO_SOCKET_TLS_HANDSHAKING)
   {
     /* The client failed to complete the TLS handshake within the allowed time. */
     client_set_dead(client);  /* Prevent client_exit() from sending on a half-open TLS connection. */
@@ -936,7 +944,7 @@ _client_reject_connection_by_policy(struct io_socket *client_socket, const struc
 }
 
 static void
-_client_tls_session_handshake_handler(struct io_socket *socket, void *context)
+_client_tls_handshake_step(struct io_socket *socket, void *context)
 {
   struct Client *const client = context;
   assert(client && client_is_local(client));
@@ -957,19 +965,16 @@ _client_tls_session_handshake_handler(struct io_socket *socket, void *context)
   switch (status)
   {
     case TLS_HANDSHAKE_DONE:
-      client_unset_flag(client, FLAGS_TLS_HANDSHAKING);
-      client_set_flag(client, FLAGS_TLS_ACTIVE);
-
       io_socket_tls_get_peer_certificate_fingerprint(socket, &client->tls_certfp);
 
       lookup_start(client);
       return;
     case TLS_HANDSHAKE_WANT_WRITE:
-      if (io_socket_watch_write(socket, _client_tls_session_handshake_handler, client) == 0)
+      if (io_socket_watch_write(socket, _client_tls_handshake_step, client) == 0)
         return;
       break;
     case TLS_HANDSHAKE_WANT_READ:
-      if (io_socket_watch_read(socket, _client_tls_session_handshake_handler, client) == 0)
+      if (io_socket_watch_read(socket, _client_tls_handshake_step, client) == 0)
         return;
       break;
     default:
@@ -1004,8 +1009,7 @@ _client_begin_local_connection_ingress(struct Client *client)
     return;
   }
 
-  client_set_flag(client, FLAGS_TLS_HANDSHAKING);
-  _client_tls_session_handshake_handler(client->connection->socket, client);
+  _client_tls_handshake_step(client->connection->socket, client);
 }
 
 static struct Client *

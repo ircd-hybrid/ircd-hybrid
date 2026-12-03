@@ -248,15 +248,9 @@ _server_handshake_irc_start(struct Client *client)
 }
 
 static void
-_server_handshake_tls_finish(struct Client *client)
+_server_tls_handshake_complete(struct Client *client)
 {
-  assert(client && client_is_local(client));
-  assert(client->connection->socket);
-  assert(client_has_flag(client, FLAGS_TLS_HANDSHAKING));
-  assert(!client_has_flag(client, FLAGS_TLS_ACTIVE));
-
-  client_unset_flag(client, FLAGS_TLS_HANDSHAKING);
-  client_set_flag(client, FLAGS_TLS_ACTIVE);
+  assert(client_has_tls(client));
 
   struct io_socket *const socket = client->connection->socket;
   io_socket_tls_get_peer_certificate_fingerprint(socket, &client->tls_certfp);
@@ -272,7 +266,7 @@ _server_handshake_tls_finish(struct Client *client)
 }
 
 static void
-_server_handshake_tls_start(struct io_socket *socket, void *context)
+_server_tls_handshake_step(struct io_socket *socket, void *context)
 {
   struct Client *const client = context;
   assert(client && client_is_local(client));
@@ -286,21 +280,18 @@ _server_handshake_tls_start(struct io_socket *socket, void *context)
 
   assert(client->connection->socket == socket);
 
-  tls_handshake_status_t ret = io_socket_tls_handshake(socket, NULL);
-  if (ret == TLS_HANDSHAKE_DONE)
+  const tls_handshake_status_t status = io_socket_tls_handshake(socket, NULL);
+  switch (status)
   {
-    _server_handshake_tls_finish(client);
-    return;
-  }
-
-  switch (ret)
-  {
+    case TLS_HANDSHAKE_DONE:
+      _server_tls_handshake_complete(client);
+      return;
     case TLS_HANDSHAKE_WANT_WRITE:
-      if (io_socket_watch_write(socket, _server_handshake_tls_start, client) == 0)
+      if (io_socket_watch_write(socket, _server_tls_handshake_step, client) == 0)
         return;
       break;
     case TLS_HANDSHAKE_WANT_READ:
-      if (io_socket_watch_read(socket, _server_handshake_tls_start, client) == 0)
+      if (io_socket_watch_read(socket, _server_tls_handshake_step, client) == 0)
         return;
       break;
     default:
@@ -313,7 +304,7 @@ _server_handshake_tls_start(struct io_socket *socket, void *context)
 }
 
 static void
-_server_tls_init(struct Client *client, struct io_socket *socket)
+_server_tls_start(struct Client *client, struct io_socket *socket)
 {
   assert(client && client_is_local(client));
   assert(client->connection->socket);
@@ -326,10 +317,9 @@ _server_tls_init(struct Client *client, struct io_socket *socket)
     return;
   }
 
-  client_set_flag(client, FLAGS_TLS_HANDSHAKING);
   client_update_activity_timeout(client);
 
-  _server_handshake_tls_start(socket, client);
+  _server_tls_handshake_step(socket, client);
 }
 
 static void
@@ -362,7 +352,7 @@ _server_connect_callback(struct io_socket *socket, enum io_socket_connect_status
   }
 
   if (connect->flags & CONNECT_FLAG_USE_TLS)
-    _server_tls_init(client, socket);
+    _server_tls_start(client, socket);
   else
     _server_handshake_irc_start(client);
 }

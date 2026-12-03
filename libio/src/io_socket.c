@@ -12,6 +12,7 @@
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -71,6 +72,7 @@ struct io_socket
   bool connect_available;
   char *description;
   tls_data_t tls;
+  enum io_socket_tls_state tls_state;
   struct io_socket_connect_operation *connect_operation;
   struct io_socket_watch read_watch;
   struct io_socket_watch write_watch;
@@ -460,11 +462,11 @@ io_socket_close(struct io_socket *socket)
   io_poll_unwatch(context->poller, socket->fd);
   io_socket_connect_cancel(socket);
 
-  if (tls_session_is_active(&socket->tls))
-  {
+  if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
     tls_session_close_notify(&socket->tls);
+
+  if (socket->tls_state != IO_SOCKET_TLS_PLAINTEXT)
     tls_session_deinit(&socket->tls);
-  }
 
   close(socket->fd);
   list_remove(&socket->node, &context->sockets);
@@ -588,6 +590,7 @@ _io_socket_read_ready(int fd, void *context)
 {
   struct io_socket *const socket = context;
   assert(socket->fd == fd);
+
   (void)fd;
   _io_socket_watch_dispatch(socket, &socket->read_watch);
 }
@@ -597,6 +600,7 @@ _io_socket_write_ready(int fd, void *context)
 {
   struct io_socket *const socket = context;
   assert(socket->fd == fd);
+
   (void)fd;
   _io_socket_watch_dispatch(socket, &socket->write_watch);
 }
@@ -643,7 +647,11 @@ io_socket_watch_write(struct io_socket *socket, io_socket_ready_callback_fn call
 bool
 io_socket_tls_start(struct io_socket *socket, tls_role_t role)
 {
-  assert(!tls_session_is_active(&socket->tls));
+  if (socket->tls_state != IO_SOCKET_TLS_PLAINTEXT)
+  {
+    errno = EALREADY;
+    return false;
+  }
 
   if (socket->connect_operation)
   {
@@ -651,45 +659,104 @@ io_socket_tls_start(struct io_socket *socket, tls_role_t role)
     return false;
   }
 
-  if (!tls_session_init(&socket->tls, socket->fd, role))
-    return false;
-
   socket->connect_available = false;
+  errno = 0;
+
+  if (!tls_session_init(&socket->tls, socket->fd, role))
+  {
+    socket->tls_state = IO_SOCKET_TLS_FAILED;
+
+    if (errno == 0)
+      errno = EIO;
+    return false;
+  }
+
+  socket->tls_state = IO_SOCKET_TLS_HANDSHAKING;
   return true;
 }
 
-bool
-io_socket_tls_is_active(const struct io_socket *socket)
+enum io_socket_tls_state
+io_socket_tls_get_state(const struct io_socket *socket)
 {
-  return tls_session_is_active(&socket->tls);
+  return socket->tls_state;
 }
 
 tls_handshake_status_t
 io_socket_tls_handshake(struct io_socket *socket, const char **error)
 {
-  return tls_session_handshake(&socket->tls, error);
+  if (socket->tls_state != IO_SOCKET_TLS_HANDSHAKING)
+  {
+    if (error)
+      *error = "TLS handshake is not pending";
+
+    return TLS_HANDSHAKE_ERROR;
+  }
+
+  const tls_handshake_status_t status = tls_session_handshake(&socket->tls, error);
+  if (status == TLS_HANDSHAKE_DONE)
+    socket->tls_state = IO_SOCKET_TLS_ESTABLISHED;
+  else if (status == TLS_HANDSHAKE_ERROR)
+    socket->tls_state = IO_SOCKET_TLS_FAILED;
+
+  return status;
+}
+
+static ssize_t
+_io_socket_tls_record_result(struct io_socket *socket, ssize_t result)
+{
+  if (result < 0 && !io_socket_errno_is_transient(errno))
+    socket->tls_state = IO_SOCKET_TLS_FAILED;
+
+  return result;
 }
 
 ssize_t
 io_socket_tls_read(struct io_socket *socket, char *buffer, size_t length, bool *want_write)
 {
-  return tls_session_read(&socket->tls, buffer, length, want_write);
+  *want_write = false;
+
+  if (socket->tls_state != IO_SOCKET_TLS_ESTABLISHED)
+  {
+    errno = ENOTCONN;
+    return -1;
+  }
+
+  if (length == 0)
+    return 0;
+
+  return _io_socket_tls_record_result(socket, tls_session_read(&socket->tls, buffer, length, want_write));
 }
 
 ssize_t
 io_socket_tls_write(struct io_socket *socket, const char *buffer, size_t length, bool *want_read)
 {
-  return tls_session_write(&socket->tls, buffer, length, want_read);
+  *want_read = false;
+
+  if (socket->tls_state != IO_SOCKET_TLS_ESTABLISHED)
+  {
+    errno = ENOTCONN;
+    return -1;
+  }
+
+  if (length == 0)
+    return 0;
+
+  return _io_socket_tls_record_result(socket, tls_session_write(&socket->tls, buffer, length, want_read));
 }
 
 bool
 io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *socket, char **fingerprint)
 {
-  return tls_session_get_peer_certificate_fingerprint(&socket->tls, fingerprint);
+  if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
+    return tls_session_get_peer_certificate_fingerprint(&socket->tls, fingerprint);
+
+  io_free(*fingerprint);
+  *fingerprint = NULL;
+  return false;
 }
 
 const char *
 io_socket_tls_get_cipher(const struct io_socket *socket)
 {
-  return tls_session_get_cipher(&socket->tls);
+  return socket->tls_state == IO_SOCKET_TLS_ESTABLISHED ? tls_session_get_cipher(&socket->tls) : NULL;
 }

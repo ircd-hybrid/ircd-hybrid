@@ -50,12 +50,6 @@ tls_library_get_info(void)
   return (tls_library_info_t){ 0 };
 }
 
-bool
-tls_session_is_active(const tls_data_t *tls_data)
-{
-  return false;
-}
-
 void
 tls_session_deinit(tls_data_t *tls_data)
 {

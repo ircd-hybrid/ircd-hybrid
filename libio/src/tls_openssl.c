@@ -197,12 +197,6 @@ tls_library_get_info(void)
   };
 }
 
-bool
-tls_session_is_active(const tls_data_t *tls_data)
-{
-  return tls_data->session != NULL;
-}
-
 void
 tls_session_deinit(tls_data_t *tls_data)
 {

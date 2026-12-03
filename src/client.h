@@ -95,8 +95,6 @@ enum
   FLAGS_GOTUSER         = 1 << 16,  /**< If we received a USER command */
   FLAGS_FLOOD_NOTICED   = 1 << 17,  /**< Notice to opers about this flooder has been sent */
   FLAGS_SERVICE         = 1 << 18,  /**< User/server is a network service */
-  FLAGS_TLS_HANDSHAKING = 1 << 19,  /**< The connection is actively negotiating a TLS handshake. */
-  FLAGS_TLS_ACTIVE      = 1 << 20,  /**< The connection is secured with an active TLS session. */
   FLAGS_SQUIT           = 1 << 21,
   FLAGS_EXEMPTXLINE     = 1 << 22,  /**< User is exempt from x-lines */
   FLAGS_CAP302          = 1 << 23,  /**< User supports the IRCv3 CAP 302 extension */
@@ -242,6 +240,7 @@ extern void client_schedule_exit_on_io_failure(struct Client *, enum client_io_o
 extern void client_set_class(struct Client *, struct ClassItem *, enum client_class_type);
 extern void client_set_state(struct Client *, enum client_state);
 extern void client_update_name(struct Client *, const char *);
+extern bool client_has_tls(const struct Client *);
 extern bool client_shares_channel(const struct Client *, const struct Client *);
 extern struct Client *client_create_local(void);
 extern struct Client *client_create_remote(struct Client *);

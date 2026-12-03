@@ -28,7 +28,7 @@ static hook_flow_t
 user_register_local_defaults_hook(void *context)
 {
   const ircd_hook_user_register_ctx *const ctx = context;
-  if (client_has_flag(ctx->client, FLAGS_TLS_ACTIVE))
+  if (client_has_tls(ctx->client))
     user_mode_set_mode(ctx->client, &secure_mode);
 
   return HOOK_FLOW_CONTINUE;

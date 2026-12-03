@@ -253,7 +253,7 @@ user_welcome(struct Client *client)
   static const char built_date[] = __DATE__ " at " __TIME__;
 #endif
 
-  if (client_has_flag(client, FLAGS_TLS_ACTIVE))
+  if (client_has_tls(client))
   {
     sendto_one_notice(client, &me, ":*** Connected securely via %s",
                       client->tls_cipher);
@@ -436,7 +436,7 @@ user_register_local(struct Client *client)
     Count.max_tot = list_length(&global_client_list);
   ++Count.totalrestartcount;
 
-  if (client_has_flag(client, FLAGS_TLS_ACTIVE))
+  if (client_has_tls(client))
     client->tls_cipher = io_strdup(io_socket_tls_get_cipher(client->connection->socket));
 
   _user_report_and_set_flags(client, auth);

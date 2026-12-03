@@ -287,7 +287,7 @@ _server_establish_finalize_local(struct Client *client, struct ConnectItem *conn
   if (service_find(client->name))
     client_set_flag(client, FLAGS_SERVICE);
 
-  if (io_socket_tls_is_active(client->connection->socket))
+  if (client_has_tls(client))
     client->tls_cipher = io_strdup(io_socket_tls_get_cipher(client->connection->socket));
 
   client_set_state(client, CLIENT_STATE_SERVER);
@@ -331,7 +331,7 @@ _server_establish_report_link(struct Client *client)
     client_format_name(client, CLIENT_FORMAT_NAME_OPER, &oper_client_name_buffer);
   const char *const capabilities = capab_get(client, true);
 
-  if (io_socket_tls_is_active(client->connection->socket))
+  if (client_has_tls(client))
   {
     sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_ADMIN, SEND_TYPE_NOTICE,
                    "Link with %s established: [TLS: %s] (Capabilities: %s)",

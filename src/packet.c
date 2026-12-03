@@ -53,11 +53,14 @@ read_packet(struct Client *client)
 
   while (true)
   {
+    const enum io_socket_tls_state tls_state = io_socket_tls_get_state(socket);
     bool want_write = false;
-    if (io_socket_tls_is_active(socket))
+    if (tls_state == IO_SOCKET_TLS_ESTABLISHED)
       length = io_socket_tls_read(socket, raw_receive_buffer, sizeof(raw_receive_buffer), &want_write);
-    else
+    else if (tls_state == IO_SOCKET_TLS_PLAINTEXT)
       length = recv(fd, raw_receive_buffer, sizeof(raw_receive_buffer), 0);
+    else
+      return;
 
     const int error_code = length < 0 ? errno : 0;
     if (want_write && io_socket_watch_write(socket, send_write_ready, client) == -1)

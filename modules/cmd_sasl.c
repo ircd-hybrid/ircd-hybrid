@@ -502,7 +502,7 @@ sasl_session_start(struct SaslSession *session, const char *mechanism)
   struct Client *const server = sasl_server;
   sendto_one(server, ":%s ENCAP %s SASL %s * H %s %s %c",
              me.id, server->name, client->id, client->host, client->sockhost,
-             client_has_flag(client, FLAGS_TLS_ACTIVE) ? 'S' : 'P');
+             client_has_tls(client) ? 'S' : 'P');
 
   if (strcmp(mechanism, "EXTERNAL") == 0)
     sendto_one(server, ":%s ENCAP %s SASL %s * S EXTERNAL %s",

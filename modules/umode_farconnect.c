@@ -14,7 +14,6 @@
 static struct UserMode farconnect_mode =
 {
   .mode_char = 'F',
-  .mode_flag = &USER_MODE_FARCONNECT,
   .policy = USER_MODE_POLICY_OPER_ONLY,
 };
 
@@ -23,7 +22,7 @@ user_register_hook(void *ctx_)
 {
   ircd_hook_user_register_ctx *ctx = ctx_;
   if (client_has_flag(ctx->client->uplink, FLAGS_EOB))
-    sendto_clients(USER_MODE_FARCONNECT, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
+    sendto_clients(farconnect_mode.mode_bit, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
                    "Client connecting at %s: %s (%s@%s) [%s] [%s] <%s>",
                    ctx->client->uplink->name, ctx->client->name, ctx->client->username, ctx->client->realhost,
                    ctx->client->sockhost, ctx->client->info, ctx->client->id);
@@ -36,7 +35,7 @@ client_exit_hook(void *ctx_)
 {
   ircd_hook_client_exit_ctx *ctx = ctx_;
   if (client_is_user(ctx->client) && client_has_flag(ctx->client->uplink, FLAGS_EOB))
-    sendto_clients(USER_MODE_FARCONNECT, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
+    sendto_clients(farconnect_mode.mode_bit, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
                    "Client exiting at %s: %s (%s@%s) [%s] [%s]",
                    ctx->client->uplink->name, ctx->client->name, ctx->client->username, ctx->client->realhost,
                    ctx->client->sockhost, ctx->reason);
@@ -59,9 +58,9 @@ init_handler(void *context, char *error_message, size_t error_message_size)
 static void
 exit_handler(void *context)
 {
-  user_mode_unregister(&farconnect_mode);
   hook_uninstall(ircd_hook_user_register_remote, user_register_hook);
   hook_uninstall(ircd_hook_client_exit_remote, client_exit_hook);
+  user_mode_unregister(&farconnect_mode);
 }
 
 const struct module_descriptor module_entry_v1 =

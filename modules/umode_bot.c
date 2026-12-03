@@ -17,8 +17,7 @@
 
 static struct UserMode bot_mode =
 {
-  .mode_char = 'B',
-  .mode_flag = &USER_MODE_BOT
+  .mode_char = 'B'
 };
 
 static hook_flow_t
@@ -26,7 +25,7 @@ who_send_hook(void *ctx_)
 {
   ircd_hook_who_send_ctx *ctx = ctx_;
 
-  if (user_mode_has_flag(ctx->target, USER_MODE_BOT))
+  if (user_mode_has_mode(ctx->target, &bot_mode))
     if (ctx->modes_len < sizeof(ctx->modes) - 1)
       ctx->modes[ctx->modes_len++] = bot_mode.mode_char;
 
@@ -38,7 +37,7 @@ whois_send_hook(void *ctx_)
 {
   ircd_hook_whois_send_ctx *ctx = ctx_;
 
-  if (user_mode_has_flag(ctx->target, USER_MODE_BOT))
+  if (user_mode_has_mode(ctx->target, &bot_mode))
     sendto_one_numeric(ctx->source, &me, RPL_WHOISBOT, ctx->target->name);
 
   return HOOK_FLOW_CONTINUE;
@@ -60,10 +59,10 @@ init_handler(void *context, char *error_message, size_t error_message_size)
 static void
 exit_handler(void *context)
 {
-  user_mode_unregister(&bot_mode);
   hook_uninstall(ircd_hook_who_send, who_send_hook);
   hook_uninstall(ircd_hook_whois_send, whois_send_hook);
   isupport_delete("BOT");
+  user_mode_unregister(&bot_mode);
 }
 
 const struct module_descriptor module_entry_v1 =

@@ -17,15 +17,14 @@
 
 static struct UserMode regonly_mode =
 {
-  .mode_char = 'R',
-  .mode_flag = &USER_MODE_REGONLY
+  .mode_char = 'R'
 };
 
 static hook_flow_t
 msg_client_source_local_hook(void *ctx_)
 {
   ircd_hook_msg_client_ctx *ctx = ctx_;
-  if (!user_mode_has_flag(ctx->target, USER_MODE_REGONLY) || ctx->target == ctx->source)
+  if (!user_mode_has_mode(ctx->target, &regonly_mode) || ctx->target == ctx->source)
     return HOOK_FLOW_CONTINUE;
 
   if (user_mode_has_flag(ctx->source, USER_MODE_REGISTERED | USER_MODE_OPER))
@@ -52,8 +51,8 @@ init_handler(void *context, char *error_message, size_t error_message_size)
 static void
 exit_handler(void *context)
 {
-  user_mode_unregister(&regonly_mode);
   hook_uninstall(ircd_hook_msg_client_source_local, msg_client_source_local_hook);
+  user_mode_unregister(&regonly_mode);
 }
 
 const struct module_descriptor module_entry_v1 =

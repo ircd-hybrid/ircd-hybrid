@@ -15,7 +15,6 @@
 static struct UserMode connect_mode =
 {
   .mode_char = 'c',
-  .mode_flag = &USER_MODE_CCONN,
   .policy = USER_MODE_POLICY_OPER_ONLY,
 };
 
@@ -25,7 +24,7 @@ user_register_hook(void *ctx_)
   ircd_hook_user_register_ctx *ctx = ctx_;
 
   const char *class_name = client_get_class_name(ctx->client);
-  sendto_clients(USER_MODE_CCONN, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
+  sendto_clients(connect_mode.mode_bit, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
                  "Client connecting: %s (%s@%s) [%s] {%s} [%s] <%s>",
                  ctx->client->name, ctx->client->username, ctx->client->realhost, ctx->client->sockhost,
                  class_name, ctx->client->info, ctx->client->id);
@@ -39,7 +38,7 @@ client_exit_hook(void *ctx_)
   ircd_hook_client_exit_ctx *ctx = ctx_;
 
   if (client_is_user(ctx->client))
-    sendto_clients(USER_MODE_CCONN, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
+    sendto_clients(connect_mode.mode_bit, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
                    "Client exiting: %s (%s@%s) [%s] [%s]",
                    ctx->client->name, ctx->client->username, ctx->client->realhost, ctx->client->sockhost,
                    ctx->reason);
@@ -62,9 +61,9 @@ init_handler(void *context, char *error_message, size_t error_message_size)
 static void
 exit_handler(void *context)
 {
-  user_mode_unregister(&connect_mode);
   hook_uninstall(ircd_hook_user_register_local, user_register_hook);
   hook_uninstall(ircd_hook_client_exit_local, client_exit_hook);
+  user_mode_unregister(&connect_mode);
 }
 
 const struct module_descriptor module_entry_v1 =

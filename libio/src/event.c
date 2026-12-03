@@ -555,8 +555,10 @@ event_get_priority(event_handle_t event)
 event_status_t
 event_set_priority(event_handle_t event, uint8_t new_priority)
 {
-  if (event == NULL || event->manager == NULL || event->destroy_pending)
+  if (event == NULL || event->destroy_pending)
     return EVENT_ERR_INVALID_ARG;
+
+  assert(event->manager);
 
   if (event->priority == new_priority)
     return EVENT_SUCCESS;
@@ -578,8 +580,10 @@ event_get_interval_ms(event_handle_t event)
 event_status_t
 event_set_interval_ms(event_handle_t event, uintmax_t new_interval_ms)
 {
-  if (event == NULL || event->manager == NULL || event->destroy_pending || new_interval_ms == 0)
+  if (event == NULL || event->destroy_pending || new_interval_ms == 0)
     return EVENT_ERR_INVALID_ARG;
+
+  assert(event->manager);
 
   event->interval_ms = new_interval_ms;
   return EVENT_SUCCESS;

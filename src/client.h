@@ -111,33 +111,47 @@ enum
 struct Connection
 {
   list_node_t node;
-  uint32_t registration_flags;
-  uint32_t cap_flags;  /**< Bitmask of user-announced CAP features. */
-  uint32_t capab_flags;  /**< Bitmask of server-announced CAPAB features. */
-  uint32_t oper_flags;  /**< Bitmask of IRC Operator privilege flags. */
-  uint32_t ping_cookie_token;  /**< The challenge token for "ping cookie" authentication, 0 if none pending. */
-  uint32_t join_part_count;   /**< JOIN/PART activity counter for spambot detection. */
-  uint32_t oper_warn_count_down;  /**< Warn opers of this possible spambot every time this gets to 0 */
-  uint32_t received_privmsg_count;
-  uintmax_t last_broadcast_id;  /**< ID of the last broadcast this nexthop was part of; for send de-duplication. */
-  uintmax_t last_receive_time;  /**< Monotonic time of the last successful data read from the socket. */
-  uintmax_t ping_sent_time;  /**< Monotonic time the last PING was sent, or 0 if none is pending. */
-  uintmax_t created_real;  /**< Time client was created; real time */
-  uintmax_t created_monotonic;  /**< Time client was created; monotonic time */
-  uintmax_t last_caller_id_time;  /**< Monotonic time */
-  uintmax_t first_received_message_time;  /**< Monotonic time */
-  uintmax_t last_privmsg_time;  /**< Last time we got a PRIVMSG; monotonic time */
-  uintmax_t last_join_time;  /**< When this user last joined a channel; monotonic time */
-  uintmax_t last_part_time;  /**< When this user last left a channel; monotonic time */
-  struct ListTask *list_task;  /**< State for an in-progress /LIST command. */
-  struct dbuf_queue send_queue;  /**< The queue of data waiting to be written to the socket. */
-  struct dbuf_queue recv_queue;  /**< The queue of data received from the socket, awaiting parsing. */
+  struct io_socket *socket;
+  struct Listener *listener;  /**< The listener this connection was accepted from. */
 
+  struct dbuf_queue recv_queue;  /**< The queue of data received from the socket, awaiting parsing. */
+  struct dbuf_queue send_queue;  /**< The queue of data waiting to be written to the socket. */
   struct
   {
     uintmax_t messages;  /**< Statistics: protocol messages sent/received */
     uintmax_t bytes;  /**< Statistics: total bytes sent/received */
   } recv, send;
+
+  uintmax_t last_broadcast_id;  /**< ID of the last broadcast this nexthop was part of; for send de-duplication. */
+
+  uintmax_t created_real;  /**< Time client was created; real time */
+  uintmax_t created_monotonic;  /**< Time client was created; monotonic time */
+  uintmax_t last_receive_time;  /**< Monotonic time of the last successful data read from the socket. */
+  uintmax_t ping_sent_time;  /**< Monotonic time the last PING was sent, or 0 if none is pending. */
+  event_handle_t activity_timeout_event;  /**< Event handle for the client's activity (idle/ping) timeout. */
+
+  struct LookupRequest *lookup_request;  /**< State for the initial async DNS/ident lookup. */
+  char *password;  /**< Password supplied by the user/server during handshake. */
+  uint32_t registration_flags;
+  uint32_t ping_cookie_token;  /**< The challenge token for "ping cookie" authentication, 0 if none pending. */
+  uint32_t cap_flags;  /**< Bitmask of user-announced CAP features. */
+  uint32_t capab_flags;  /**< Bitmask of server-announced CAPAB features. */
+
+  struct ClassItem *base_class;  /**< The class assigned on initial connection. */
+  struct ClassItem *oper_class;  /**< Operator class currently overriding the base class, or NULL. */
+  char *oper_auth_name;  /**< The name of the oper block, if opered up. */
+  uint32_t oper_flags;  /**< Bitmask of IRC Operator privilege flags. */
+
+  event_handle_t flood_recalc_event;  /**< Repeating event handle for the user's anti-flood timer. */
+  int input_parse_debt;  /**< Decaying parse debt that limits queued input processing. */
+  uint32_t received_privmsg_count;
+  uintmax_t first_received_message_time;  /**< Monotonic time */
+  uintmax_t last_privmsg_time;  /**< Last time we got a PRIVMSG; monotonic time */
+
+  uintmax_t last_join_time;  /**< When this user last joined a channel; monotonic time */
+  uintmax_t last_part_time;  /**< When this user last left a channel; monotonic time */
+  uint32_t join_part_count;   /**< JOIN/PART activity counter for spambot detection. */
+  uint32_t oper_warn_count_down;  /**< Warn opers of this possible spambot every time this gets to 0 */
 
   struct
   {
@@ -145,59 +159,48 @@ struct Connection
     uintmax_t last_attempt;  /**< Last time the AWAY/INVITE/KNOCK/NICK request was issued; monotonic time */
   } away, invite, knock, nick;
 
-  struct ClassItem *base_class;  /**< The class assigned on initial connection. */
-  struct ClassItem *oper_class;  /**< Operator class currently overriding the base class, or NULL. */
-  struct LookupRequest *lookup_request;  /**< State for the initial async DNS/ident lookup. */
-  struct Listener *listener;  /**< The listener this connection was accepted from. */
   list_t accept_list;  /**< Users I'll allow to talk to me */
+  uintmax_t last_caller_id_time;  /**< Monotonic time */
   list_t monitor_list;  /**< Chain of Monitor pointer blocks */
   list_t channel_invite_list;  /**< Chain of invite pointer blocks */
+  struct ListTask *list_task;  /**< State for an in-progress /LIST command. */
 
-  struct io_socket *socket;
-
-  int input_parse_debt;  /**< Decaying parse debt that limits queued input processing. */
-
-  char *password;  /**< Password supplied by the user/server during handshake. */
-  char *oper_auth_name;  /**< The name of the oper block, if opered up. */
   char *scheduled_exit_reason;  /**< Exit reason retained while the client is queued for deferred exit. */
-  event_handle_t activity_timeout_event;  /**< Event handle for the client's activity (idle/ping) timeout. */
-  event_handle_t flood_recalc_event;  /**< Repeating event handle for the user's anti-flood timer. */
 };
 
 /** Client structure */
 struct Client
 {
-  list_node_t global_node;  /**< Node for membership in global_client_list or global_server_list. */
-  list_node_t uplink_node;  /**< Node for membership in an uplink's child_*_list. */
-
   struct Connection *connection;  /**< Local connection state, or NULL for remote entities. */
-  struct Client *name_hash_next;  /**< Next entry in the nickname/servername hash table bucket. */
-  struct Client *id_hash_next;  /**< Next entry in the UID/SID hash table bucket. */
   struct Server *server;  /**< If non-NULL, points to server-specific data. */
+
   struct Client *uplink;  /**< The server this entity is directly connected to. For local clients, this is &me. */
   struct Client *nexthop;   /**< The directly-connected server through which traffic for this entity flows. */
-
-  uintmax_t nick_timestamp;  /**< Timestamp associated with the current nickname. */
   uint32_t hopcount;  /**< The number of server hops from here to the entity. */
-  uint32_t flags;  /**< Client flags */
-  uint64_t user_mode_flags;  /**< User modes this user has set */
 
   enum client_state state;  /**< The client's current state (e.g., CLIENT_STATE_USER, CLIENT_STATE_SERVER). */
   enum command_handler_type command_handler;  /**< Command handler table index derived from the client's state. */
+  uint32_t flags;  /**< Client flags */
+  uint64_t user_mode_flags;  /**< User modes this user has set */
 
-  list_t whowas_list;  /**< Historical records for this user's previous nicks. */
+  list_node_t global_node;  /**< Node for membership in global_client_list or global_server_list. */
+  list_node_t uplink_node;  /**< Node for membership in an uplink's child_*_list. */
+  struct Client *name_hash_next;  /**< Next entry in the nickname/servername hash table bucket. */
+  struct Client *id_hash_next;  /**< Next entry in the UID/SID hash table bucket. */
+
   list_t channel_member_list;  /**< List of channels this user is a member of. */
   list_t svstag_list;  /**< List of ServicesTag items */
-
-  struct io_addr addr;  /**< The binary IP address of the remote end of the connection. */
+  char *away_message;  /**< The AWAY message set by this user, or NULL if not away. */
 
   char *tls_certfp;  /**< The fingerprint of the client's TLS certificate, if provided. */
   char *tls_cipher;  /**< The negotiated TLS cipher suite for the connection. */
-  char *away_message;  /**< The AWAY message set by this user, or NULL if not away. */
 
+  list_t whowas_list;  /**< Historical records for this user's previous nicks. */
+  uintmax_t nick_timestamp;  /**< Timestamp associated with the current nickname. */
   char name[HOSTLEN + 1];  /**< The entity's nickname (for users) or server name. */
   char id[IDLEN + 1];  /**< The entity's unique ID (UID for users, SID for servers). */
   char account[ACCOUNTLEN + 1];  /**< The services account name this user is logged into; "*" if none. */
+  char info[REALLEN + 1];  /**< Free-form client information, usually the realname/gecos field. */
 
   /** client->username is the username from ident or the USER message,
    * If the client is idented the USER message is ignored, otherwise
@@ -206,7 +209,6 @@ struct Client
    * this field should be considered read-only.
    */
   char username[USERLEN + 1];  /**< client's username */
-
   char host[HOSTLEN + 1];  /**< The publicly visible hostname, which may be cloaked or spoofed. */
 
   /** client->realhost contains the resolved name or ip address as a string
@@ -215,7 +217,7 @@ struct Client
    */
   char realhost[HOSTLEN + 1];  /**< The forward-confirmed reverse DNS hostname of the connection. */
 
-  char info[REALLEN + 1];  /**< Free-form client information, usually the realname/gecos field. */
+  struct io_addr addr;  /**< The binary IP address of the remote end of the connection. */
   char sockhost[HOSTIPLEN + 1];  /**< Numeric address of the connection represented as text. */
 };
 

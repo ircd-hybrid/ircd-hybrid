@@ -16,5 +16,5 @@
 
 extern void io_rlimit_set_max_core(void);
 extern void io_rlimit_set_max_nofile(void);
-extern size_t io_rlimit_get_cur_nofile(void);
+extern int io_rlimit_get_cur_nofile(void);
 #endif  /* INCLUDED_io_rlimit_h */

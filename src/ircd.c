@@ -441,7 +441,7 @@ main(int argc, char *argv[])
     exit(EXIT_FAILURE);
   }
 
-  const int nofile_limit = (int)io_rlimit_get_cur_nofile();
+  const int nofile_limit = io_rlimit_get_cur_nofile();
   ircd_fd_limit = IO_MAX(nofile_limit, IRCD_FD_RESERVE + MAX_BUFFER + MAXCLIENTS_MIN);
   log_add(LOG_TYPE_IRCD, true, 0, logFileName);
 

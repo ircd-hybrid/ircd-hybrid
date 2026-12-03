@@ -78,9 +78,9 @@ io_rlimit_set_max_nofile(void)
  *
  * This function retrieves the current soft limit (rlim_cur) on the number of open files for the process.
  *
- * @return size_t The current soft limit on the number of open files.
+ * @return int The current soft limit on the number of open files.
  */
-size_t
+int
 io_rlimit_get_cur_nofile(void)
 {
   struct rlimit rlim;
@@ -92,5 +92,11 @@ io_rlimit_get_cur_nofile(void)
     exit(EXIT_FAILURE);
   }
 
-  return (size_t)rlim.rlim_cur;
+  if (rlim.rlim_cur == RLIM_INFINITY || rlim.rlim_cur > INT_MAX)
+  {
+    fprintf(stderr, "getrlimit: current file descriptor limit exceeds %d\n", INT_MAX);
+    exit(EXIT_FAILURE);
+  }
+
+  return (int)rlim.rlim_cur;
 }

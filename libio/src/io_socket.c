@@ -3,10 +3,6 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-/*! \file io_socket.c
- * \brief Socket lifecycle and nonblocking TCP connections.
- */
-
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -64,6 +60,12 @@ struct io_socket_watch
   void *context;
 };
 
+struct io_socket_tls_handshake
+{
+  io_socket_tls_handshake_callback_fn callback;
+  void *context;
+};
+
 struct io_socket
 {
   struct io_socket_context *context;
@@ -73,6 +75,7 @@ struct io_socket
   char *description;
   tls_data_t tls;
   enum io_socket_tls_state tls_state;
+  struct io_socket_tls_handshake tls_handshake;
   struct io_socket_connect_operation *connect_operation;
   struct io_socket_watch read_watch;
   struct io_socket_watch write_watch;
@@ -469,6 +472,7 @@ io_socket_close(struct io_socket *socket)
     tls_session_deinit(&socket->tls);
 
   close(socket->fd);
+
   list_remove(&socket->node, &context->sockets);
   io_free(socket->description);
   io_free(socket);
@@ -608,7 +612,7 @@ _io_socket_write_ready(int fd, void *context)
 static int
 _io_socket_watch_set(struct io_socket *socket, bool write, io_socket_ready_callback_fn callback, void *context)
 {
-  if (socket->connect_operation)
+  if (socket->connect_operation || socket->tls_state == IO_SOCKET_TLS_HANDSHAKING)
   {
     errno = EBUSY;
     return -1;
@@ -644,61 +648,103 @@ io_socket_watch_write(struct io_socket *socket, io_socket_ready_callback_fn call
   return _io_socket_watch_set(socket, true, callback, context);
 }
 
-bool
-io_socket_tls_start(struct io_socket *socket, tls_role_t role)
+static void
+_io_socket_tls_handshake_complete(struct io_socket *socket, enum io_socket_tls_handshake_status status,
+                                  int system_error, const char *tls_error)
 {
+  const struct io_socket_tls_handshake handshake = socket->tls_handshake;
+  assert(handshake.callback);
+  assert(socket->tls_state == IO_SOCKET_TLS_HANDSHAKING);
+
+  socket->tls_handshake = (struct io_socket_tls_handshake){ 0 };
+  socket->tls_state = status == IO_SOCKET_TLS_HANDSHAKE_SUCCESS ? IO_SOCKET_TLS_ESTABLISHED : IO_SOCKET_TLS_FAILED;
+  handshake.callback(socket, status, system_error, tls_error, handshake.context);
+}
+
+static void _io_socket_tls_handshake_step(struct io_socket *);
+
+static void
+_io_socket_tls_handshake_ready(int fd, void *context)
+{
+  struct io_socket *const socket = context;
+  assert(socket->fd == fd);
+
+  (void)fd;
+  _io_socket_tls_handshake_step(socket);
+}
+
+static void
+_io_socket_tls_handshake_step(struct io_socket *socket)
+{
+  assert(socket->tls_state == IO_SOCKET_TLS_HANDSHAKING);
+  assert(socket->tls_handshake.callback);
+
+  struct io_poll *const poller = socket->context->poller;
+  const char *tls_error = NULL;
+  switch (tls_session_handshake(&socket->tls, &tls_error))
+  {
+    case TLS_HANDSHAKE_DONE:
+      _io_socket_tls_handshake_complete(socket, IO_SOCKET_TLS_HANDSHAKE_SUCCESS, 0, NULL);
+      return;
+    case TLS_HANDSHAKE_WANT_READ:
+      if (io_poll_watch_read(poller, socket->fd, _io_socket_tls_handshake_ready, socket) == 0)
+        return;
+      break;
+    case TLS_HANDSHAKE_WANT_WRITE:
+      if (io_poll_watch_write(poller, socket->fd, _io_socket_tls_handshake_ready, socket, NULL) == 0)
+        return;
+      break;
+    case TLS_HANDSHAKE_ERROR:
+      _io_socket_tls_handshake_complete(socket, IO_SOCKET_TLS_HANDSHAKE_FAILED, 0, tls_error);
+      return;
+  }
+
+  _io_socket_tls_handshake_complete(socket, IO_SOCKET_TLS_HANDSHAKE_WATCH_FAILED, errno, NULL);
+}
+
+int
+io_socket_tls_handshake_async(struct io_socket *socket, tls_role_t role,
+                              io_socket_tls_handshake_callback_fn callback, void *callback_context)
+{
+  assert(socket);
+
+  if (callback == NULL || (role != TLS_ROLE_SERVER && role != TLS_ROLE_CLIENT))
+  {
+    errno = EINVAL;
+    return -1;
+  }
+
   if (socket->tls_state != IO_SOCKET_TLS_PLAINTEXT)
   {
     errno = EALREADY;
-    return false;
+    return -1;
   }
 
-  if (socket->connect_operation)
+  if (socket->connect_operation || socket->read_watch.callback || socket->write_watch.callback)
   {
     errno = EBUSY;
-    return false;
+    return -1;
   }
 
   socket->connect_available = false;
-  errno = 0;
+  socket->tls_state = IO_SOCKET_TLS_HANDSHAKING;
+  socket->tls_handshake = (struct io_socket_tls_handshake){ .callback = callback, .context = callback_context };
 
+  errno = 0;
   if (!tls_session_init(&socket->tls, socket->fd, role))
   {
-    socket->tls_state = IO_SOCKET_TLS_FAILED;
-
-    if (errno == 0)
-      errno = EIO;
-    return false;
+    _io_socket_tls_handshake_complete(socket, IO_SOCKET_TLS_HANDSHAKE_INIT_FAILED, errno, NULL);
+    return 0;
   }
 
-  socket->tls_state = IO_SOCKET_TLS_HANDSHAKING;
-  return true;
+  _io_socket_tls_handshake_step(socket);
+  return 0;
 }
 
 enum io_socket_tls_state
 io_socket_tls_get_state(const struct io_socket *socket)
 {
   return socket->tls_state;
-}
-
-tls_handshake_status_t
-io_socket_tls_handshake(struct io_socket *socket, const char **error)
-{
-  if (socket->tls_state != IO_SOCKET_TLS_HANDSHAKING)
-  {
-    if (error)
-      *error = "TLS handshake is not pending";
-
-    return TLS_HANDSHAKE_ERROR;
-  }
-
-  const tls_handshake_status_t status = tls_session_handshake(&socket->tls, error);
-  if (status == TLS_HANDSHAKE_DONE)
-    socket->tls_state = IO_SOCKET_TLS_ESTABLISHED;
-  else if (status == TLS_HANDSHAKE_ERROR)
-    socket->tls_state = IO_SOCKET_TLS_FAILED;
-
-  return status;
 }
 
 static ssize_t

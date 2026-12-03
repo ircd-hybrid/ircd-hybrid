@@ -70,6 +70,7 @@ extern void server_conf_set(struct Client *, struct ConnectItem *);
 extern void server_connect_auto(void *);
 extern void server_destroy(struct Server *);
 extern void server_schedule_reconnect(struct Client *);
+extern void server_start_irc_handshake(struct Client *);
 extern bool server_connect(struct ConnectItem *, const struct Client *);
 extern bool server_is_valid_name(const char *);
 extern struct ConnectItem *server_conf_get(const struct Client *);

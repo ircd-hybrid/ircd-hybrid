@@ -226,11 +226,19 @@ server_destroy(struct Server *server)
   io_free(server);
 }
 
-static void
-_server_handshake_irc_start(struct Client *client)
+void
+server_start_irc_handshake(struct Client *client)
 {
+  assert(client_is_local(client));
+  assert(client_is_connecting(client));
+
   const struct ConnectItem *const connect = server_conf_get(client);
   assert(connect);
+  if (!connect->active)
+  {
+    client_exit(client, "Configuration removed");
+    return;
+  }
 
   client_set_class(client, connect->klass, CLIENT_CLASS_BASE);
   client_set_state(client, CLIENT_STATE_HANDSHAKE);
@@ -245,81 +253,6 @@ _server_handshake_irc_start(struct Client *client)
 
   /* If we get here, we're ok, so lets start reading some data */
   read_packet(client);
-}
-
-static void
-_server_tls_handshake_complete(struct Client *client)
-{
-  assert(client_has_tls(client));
-
-  struct io_socket *const socket = client->connection->socket;
-  io_socket_tls_get_peer_certificate_fingerprint(socket, &client->tls_certfp);
-
-  const struct ConnectItem *const connect = server_conf_get(client);
-  if (connect->active == false)
-  {
-    client_exit(client, "Configuration removed");
-    return;
-  }
-
-  _server_handshake_irc_start(client);
-}
-
-static void
-_server_tls_handshake_step(struct io_socket *socket, void *context)
-{
-  struct Client *const client = context;
-  assert(client && client_is_local(client));
-
-  /*
-   * This callback may still fire for a client that has already
-   * entered the shutdown path.
-   */
-  if (client_is_defunct(client))
-    return;
-
-  assert(client->connection->socket == socket);
-
-  const tls_handshake_status_t status = io_socket_tls_handshake(socket, NULL);
-  switch (status)
-  {
-    case TLS_HANDSHAKE_DONE:
-      _server_tls_handshake_complete(client);
-      return;
-    case TLS_HANDSHAKE_WANT_WRITE:
-      if (io_socket_watch_write(socket, _server_tls_handshake_step, client) == 0)
-        return;
-      break;
-    case TLS_HANDSHAKE_WANT_READ:
-      if (io_socket_watch_read(socket, _server_tls_handshake_step, client) == 0)
-        return;
-      break;
-    default:
-      client_set_dead(client);  /* Prevent client_exit() from sending on a failed TLS socket. */
-      client_exit(client, "Error during TLS handshake");
-      return;
-  }
-
-  client_schedule_exit_fmt(client, "TLS handshake watch registration failed: %s", strerror(errno));
-}
-
-static void
-_server_tls_start(struct Client *client, struct io_socket *socket)
-{
-  assert(client && client_is_local(client));
-  assert(client->connection->socket);
-  assert(client->connection->socket == socket);
-
-  if (!io_socket_tls_start(socket, TLS_ROLE_CLIENT))
-  {
-    client_set_dead(client);  /* Prevent client_exit() from sending on a failed TLS socket. */
-    client_exit(client, "TLS context initialization failed");
-    return;
-  }
-
-  client_update_activity_timeout(client);
-
-  _server_tls_handshake_step(socket, client);
 }
 
 static void
@@ -345,16 +278,20 @@ _server_connect_callback(struct io_socket *socket, enum io_socket_connect_status
   assert(client->connection->socket == socket);
 
   const struct ConnectItem *const connect = server_conf_get(client);
-  if (connect->active == false)
+  assert(connect);
+  if (!(connect->flags & CONNECT_FLAG_USE_TLS))
+  {
+    server_start_irc_handshake(client);
+    return;
+  }
+
+  if (!connect->active)
   {
     client_exit(client, "Configuration removed");
     return;
   }
 
-  if (connect->flags & CONNECT_FLAG_USE_TLS)
-    _server_tls_start(client, socket);
-  else
-    _server_handshake_irc_start(client);
+  client_start_tls_handshake(client);
 }
 
 bool

@@ -25,6 +25,7 @@
 #include "client.h"
 #include "client_format.h"
 #include "client_svstag.h"
+#include "conf_connect.h"
 #include "conf_deny.h"
 #include "conf_exempt.h"
 #include "conf_gecos.h"
@@ -727,6 +728,15 @@ client_exit(struct Client *client, const char *reason)
   {
     assert(client == client->nexthop);
 
+    /* A TLS link can be closed before its TCP connect or TLS handshake completes. */
+    if (client_is_connecting(client) && !client_has_tls(client))
+    {
+      const struct ConnectItem *const connect = server_conf_get(client);
+      assert(connect);
+      if (connect->flags & CONNECT_FLAG_USE_TLS)
+        client_set_dead(client);
+    }
+
     if (client_is_server(client))
     {
       server_schedule_reconnect(client);
@@ -944,72 +954,80 @@ _client_reject_connection_by_policy(struct io_socket *client_socket, const struc
 }
 
 static void
-_client_tls_handshake_step(struct io_socket *socket, void *context)
+_client_tls_handshake_complete(struct io_socket *socket, enum io_socket_tls_handshake_status status,
+                               int system_error, const char *tls_error, void *context)
 {
   struct Client *const client = context;
   assert(client && client_is_local(client));
-  assert(client->connection);
 
-  /*
-   * This callback may still fire for a client that has already
-   * entered the shutdown path.
-   */
   if (client_is_defunct(client))
     return;
 
   assert(client->connection->socket == socket);
 
-  const char *tls_error = NULL;
-  const tls_handshake_status_t status = io_socket_tls_handshake(socket, &tls_error);
-
   switch (status)
   {
-    case TLS_HANDSHAKE_DONE:
-      io_socket_tls_get_peer_certificate_fingerprint(socket, &client->tls_certfp);
-
-      lookup_start(client);
+    case IO_SOCKET_TLS_HANDSHAKE_SUCCESS:
+      break;
+    case IO_SOCKET_TLS_HANDSHAKE_INIT_FAILED:
+      client_set_dead(client);
+      if (system_error)
+        client_exit_fmt(client, "TLS session initialization failed: %s", strerror(system_error));
+      else
+        client_exit(client, "TLS session initialization failed");
       return;
-    case TLS_HANDSHAKE_WANT_WRITE:
-      if (io_socket_watch_write(socket, _client_tls_handshake_step, client) == 0)
-        return;
-      break;
-    case TLS_HANDSHAKE_WANT_READ:
-      if (io_socket_watch_read(socket, _client_tls_handshake_step, client) == 0)
-        return;
-      break;
-    default:
-      client_set_dead(client);  /* Prevent client_exit() from sending on a failed TLS socket. */
-      client_exit(client, tls_error ? tls_error : "Error during TLS handshake");
+    case IO_SOCKET_TLS_HANDSHAKE_FAILED:
+      client_set_dead(client);
+      client_exit_fmt(client, "%s", tls_error ? tls_error : "Error during TLS handshake");
+      return;
+    case IO_SOCKET_TLS_HANDSHAKE_WATCH_FAILED:
+      client_schedule_exit_fmt(client, "TLS handshake watch registration failed: %s", strerror(system_error));
       return;
   }
 
-  client_schedule_exit_fmt(client, "TLS handshake watch registration failed: %s", strerror(errno));
+  io_socket_tls_get_peer_certificate_fingerprint(socket, &client->tls_certfp);
+
+  if (client_is_connecting(client))
+    server_start_irc_handshake(client);
+  else
+  {
+    assert(client_is_unknown(client));
+    lookup_start(client);
+  }
+}
+
+void
+client_start_tls_handshake(struct Client *client)
+{
+  assert(client && client_is_local(client));
+  assert(client_is_connecting(client) || client_is_unknown(client));
+
+  client_update_activity_timeout(client);
+
+  const tls_role_t role = client_is_connecting(client) ? TLS_ROLE_CLIENT : TLS_ROLE_SERVER;
+  if (io_socket_tls_handshake_async(client->connection->socket, role, _client_tls_handshake_complete, client) == -1)
+  {
+    const int system_error = errno;
+    client_set_dead(client);
+    client_exit_fmt(client, "Could not start TLS handshake: %s", strerror(system_error));
+  }
 }
 
 static void
 _client_begin_local_connection_ingress(struct Client *client)
 {
   assert(client && client_is_local(client));
-  assert(client->connection);
   assert(client->connection->socket);
   assert(client->connection->listener);
 
+  if (listener_has_flag(client->connection->listener, LISTENER_TLS))
+  {
+    client_start_tls_handshake(client);
+    return;
+  }
+
   client_update_activity_timeout(client);
-
-  if (!listener_has_flag(client->connection->listener, LISTENER_TLS))
-  {
-    lookup_start(client);
-    return;
-  }
-
-  if (!io_socket_tls_start(client->connection->socket, TLS_ROLE_SERVER))
-  {
-    client_set_dead(client);  /* Prevent client_exit() from sending on a failed TLS socket. */
-    client_exit(client, "TLS context initialization failed");
-    return;
-  }
-
-  _client_tls_handshake_step(client->connection->socket, client);
+  lookup_start(client);
 }
 
 static struct Client *

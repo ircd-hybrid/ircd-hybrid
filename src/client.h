@@ -237,6 +237,7 @@ extern void client_schedule_exit_fmt(struct Client *, const char *, ...) IO_AFP(
 extern void client_schedule_exit_on_io_failure(struct Client *, enum client_io_operation, enum client_io_failure, int);
 extern void client_set_class(struct Client *, struct ClassItem *, enum client_class_type);
 extern void client_set_state(struct Client *, enum client_state);
+extern void client_start_tls_handshake(struct Client *);
 extern void client_update_name(struct Client *, const char *);
 extern bool client_has_tls(const struct Client *);
 extern bool client_shares_channel(const struct Client *, const struct Client *);

@@ -3,10 +3,6 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-/*! \file io_socket.h
- * \brief Socket lifecycle and nonblocking TCP connections.
- */
-
 #ifndef INCLUDED_io_socket_h
 #define INCLUDED_io_socket_h
 #include <stdbool.h>
@@ -51,28 +47,36 @@ enum io_socket_tls_state
   IO_SOCKET_TLS_FAILED  /**< Terminal state after TLS initialization, handshake or record I/O fails. */
 };
 
+enum io_socket_tls_handshake_status
+{
+  IO_SOCKET_TLS_HANDSHAKE_SUCCESS,
+  IO_SOCKET_TLS_HANDSHAKE_INIT_FAILED,
+  IO_SOCKET_TLS_HANDSHAKE_FAILED,
+  IO_SOCKET_TLS_HANDSHAKE_WATCH_FAILED
+};
+
 typedef void (*io_socket_connect_callback_fn)(struct io_socket *, enum io_socket_connect_status, int, void *);
 typedef void (*io_socket_ready_callback_fn)(struct io_socket *, void *);
+typedef void (*io_socket_tls_handshake_callback_fn)(struct io_socket *, enum io_socket_tls_handshake_status, int, const char *, void *);
 
 extern void io_socket_close(struct io_socket *);
 extern void io_socket_set_description_fmt(struct io_socket *, const char *, ...) IO_AFP(2,3);
 extern bool io_socket_connect_cancel(struct io_socket *);
 extern bool io_socket_errno_is_transient(int);
 extern bool io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *, char **);
-extern bool io_socket_tls_start(struct io_socket *, tls_role_t);
 extern int io_socket_connect_tcp(struct io_socket *, const struct io_addr *, const struct io_addr *, io_socket_connect_callback_fn, void *, uintmax_t);
 extern int io_socket_context_destroy(struct io_socket_context *);
 extern int io_socket_context_snapshot(const struct io_socket_context *, struct io_socket_snapshot **, size_t *);
 extern int io_socket_fd(const struct io_socket *);
 extern int io_socket_get_local_endpoint(const struct io_socket *, struct io_addr *);
 extern int io_socket_get_peer_endpoint(const struct io_socket *, struct io_addr *);
+extern int io_socket_tls_handshake_async(struct io_socket *, tls_role_t, io_socket_tls_handshake_callback_fn, void *);
 extern int io_socket_watch_read(struct io_socket *, io_socket_ready_callback_fn, void *);
 extern int io_socket_watch_write(struct io_socket *, io_socket_ready_callback_fn, void *);
 extern size_t io_socket_context_available_slots(const struct io_socket_context *);
 extern ssize_t io_socket_tls_read(struct io_socket *, char *, size_t, bool *);
 extern ssize_t io_socket_tls_write(struct io_socket *, const char *, size_t, bool *);
 extern enum io_socket_tls_state io_socket_tls_get_state(const struct io_socket *);
-extern tls_handshake_status_t io_socket_tls_handshake(struct io_socket *, const char **);
 extern struct io_socket *io_socket_accept(struct io_socket *, struct io_addr *, const char *);
 extern struct io_socket *io_socket_create(struct io_socket_context *, int, int, int, const char *);
 extern struct io_socket *io_socket_listen(struct io_socket_context *, const struct io_addr *, int, const char *);

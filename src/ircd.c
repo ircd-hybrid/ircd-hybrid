@@ -458,6 +458,12 @@ main(int argc, char *argv[])
 
   tls_library_init();
 
+  if (!resolver_init(ircd_socket_context, ircd_event_manager))
+  {
+    log_write(LOG_TYPE_IRCD, "Failed to initialize resolver");
+    exit(EXIT_FAILURE);
+  }
+
   /* Check if there is pidfile and daemon already running */
   if (io_pidfile_create(pidFileName))
     exit(EXIT_FAILURE);
@@ -474,22 +480,18 @@ main(int argc, char *argv[])
   conf_deny_init();
   conf_exempt_init();
   conf_kill_init();
+
   conf_read_files(true);
 
-  if (!resolver_init(ircd_socket_context, ircd_event_manager))
-  {
-    log_write(LOG_TYPE_IRCD, "Failed to initialize resolver");
-    exit(EXIT_FAILURE);
-  }
+  _initialize_global_set_options();  /* Has to be called after conf_read_files() */
+  _ircd_init_me();
 
   ipcache_init();
   channel_mode_init();
   capab_init();
-  _initialize_global_set_options();  /* Has to be called after conf_read_files() */
-  _ircd_init_me();
+
   links_cache_init(ConfigServerHide.flatten_links_file, ConfigServerHide.flatten_links_delay,
                    ConfigServerHide.hide_services);
-
   conf_db_load_all();
 
   ircd_module_apply_config();

@@ -155,7 +155,6 @@ _conf_set_defaults(void)
 
   ConfigServerHide.flatten_links = false;
   ConfigServerHide.flatten_links_delay = 300;
-  links_cache_set_timer(ConfigServerHide.flatten_links_delay);
   ConfigServerHide.hidden = false;
   ConfigServerHide.hide_servers = false;
   ConfigServerHide.hide_services = false;
@@ -494,6 +493,10 @@ conf_read_files(bool cold)
     sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
                    "Error reloading TLS settings, check the ircd log");
   }
+
+  if (success && !cold)
+    links_cache_configure(ConfigServerHide.flatten_links_file, ConfigServerHide.flatten_links_delay,
+                          ConfigServerHide.hide_services);
 
   motd_init();
   _conf_update_isupport();

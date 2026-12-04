@@ -105,7 +105,6 @@
 #include "ircd.h"
 #include "ircd_module.h"
 #include "ircd_defs.h"
-#include "links_cache.h"
 #include "listener.h"
 #include "motd.h"
 #include "nuh.h"
@@ -270,7 +269,7 @@ _conf_parser_quantity_from_decimal(const char *text, unsigned int unit, unsigned
 }
 
 
-#line 274 "conf_parser.c"
+#line 273 "conf_parser.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -309,7 +308,7 @@ extern int yydebug;
 
 #include <stdbool.h>
 
-#line 313 "conf_parser.c"
+#line 312 "conf_parser.c"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -745,13 +744,13 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 219 "conf_parser.y"
+#line 218 "conf_parser.y"
 
   bool boolean;
   unsigned int number;
   char *string;
 
-#line 755 "conf_parser.c"
+#line 754 "conf_parser.c"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -1672,65 +1671,65 @@ static const yytype_uint8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,   430,   430,   431,   434,   435,   436,   437,   438,   439,
-     440,   441,   442,   443,   444,   445,   446,   447,   448,   449,
-     450,   451,   452,   453,   454,   455,   456,   457,   458,   459,
-     463,   472,   474,   474,   483,   490,   502,   503,   504,   505,
-     506,   509,   518,   520,   520,   529,   536,   548,   549,   550,
-     551,   552,   553,   554,   557,   572,   587,   599,   605,   607,
-     612,   615,   620,   623,   632,   634,   634,   635,   636,   637,
-     638,   639,   640,   641,   642,   643,   644,   645,   646,   649,
-     658,   667,   681,   695,   705,   719,   728,   751,   774,   783,
-     793,   795,   795,   796,   797,   798,   799,   801,   810,   819,
-     833,   832,   850,   850,   851,   851,   851,   853,   859,   870,
-     869,   904,   904,   905,   905,   905,   905,   905,   907,   913,
-     919,   925,   948,   949,   949,   951,   951,   952,   954,   964,
-     964,   977,   978,   980,   980,   981,   981,   983,   991,   994,
-    1000,   999,  1005,  1009,  1013,  1017,  1021,  1025,  1029,  1033,
-    1044,  1043,  1105,  1105,  1106,  1107,  1108,  1109,  1110,  1111,
-    1112,  1113,  1114,  1115,  1116,  1118,  1124,  1130,  1136,  1142,
-    1153,  1159,  1170,  1176,  1183,  1182,  1188,  1188,  1189,  1193,
-    1197,  1201,  1205,  1209,  1213,  1217,  1221,  1225,  1229,  1233,
-    1237,  1241,  1245,  1249,  1253,  1257,  1261,  1265,  1269,  1273,
-    1277,  1281,  1285,  1289,  1293,  1297,  1301,  1312,  1311,  1354,
-    1354,  1355,  1356,  1357,  1358,  1359,  1360,  1361,  1362,  1363,
-    1364,  1365,  1366,  1368,  1374,  1380,  1386,  1392,  1398,  1404,
-    1410,  1417,  1423,  1429,  1439,  1438,  1445,  1444,  1449,  1449,
-    1450,  1454,  1458,  1462,  1466,  1472,  1472,  1473,  1473,  1473,
-    1473,  1473,  1475,  1475,  1477,  1477,  1479,  1483,  1489,  1495,
-    1506,  1505,  1561,  1561,  1562,  1563,  1564,  1565,  1566,  1567,
-    1568,  1570,  1576,  1582,  1588,  1600,  1599,  1605,  1605,  1607,
-    1611,  1615,  1619,  1623,  1627,  1631,  1635,  1639,  1645,  1660,
-    1659,  1682,  1682,  1683,  1683,  1683,  1683,  1685,  1691,  1697,
-    1707,  1709,  1709,  1710,  1710,  1712,  1729,  1728,  1751,  1751,
-    1752,  1752,  1752,  1752,  1754,  1760,  1780,  1779,  1785,  1785,
-    1786,  1790,  1794,  1798,  1802,  1806,  1810,  1814,  1818,  1822,
-    1826,  1837,  1836,  1855,  1855,  1856,  1856,  1856,  1858,  1865,
-    1864,  1870,  1870,  1871,  1875,  1879,  1883,  1887,  1891,  1895,
-    1899,  1903,  1907,  1918,  1917,  1973,  1973,  1974,  1975,  1976,
-    1977,  1978,  1979,  1980,  1981,  1982,  1983,  1984,  1985,  1986,
-    1987,  1988,  1989,  1991,  1997,  2003,  2009,  2015,  2021,  2034,
-    2047,  2053,  2059,  2063,  2070,  2069,  2074,  2074,  2075,  2079,
-    2085,  2096,  2102,  2108,  2119,  2118,  2143,  2143,  2144,  2144,
-    2144,  2146,  2166,  2177,  2176,  2199,  2199,  2200,  2200,  2200,
-    2202,  2208,  2218,  2220,  2220,  2221,  2221,  2223,  2237,  2236,
-    2255,  2255,  2256,  2256,  2256,  2258,  2264,  2274,  2276,  2276,
-    2277,  2278,  2279,  2280,  2281,  2282,  2283,  2284,  2285,  2286,
-    2287,  2288,  2289,  2290,  2291,  2292,  2293,  2294,  2295,  2296,
-    2297,  2298,  2299,  2300,  2301,  2302,  2303,  2304,  2305,  2306,
-    2307,  2308,  2309,  2310,  2311,  2312,  2313,  2314,  2315,  2316,
-    2317,  2320,  2325,  2330,  2335,  2340,  2345,  2350,  2355,  2360,
-    2365,  2370,  2375,  2380,  2388,  2393,  2398,  2403,  2408,  2413,
-    2418,  2423,  2428,  2433,  2438,  2443,  2448,  2453,  2458,  2463,
-    2468,  2473,  2478,  2483,  2492,  2497,  2502,  2507,  2512,  2520,
-    2525,  2549,  2551,  2551,  2552,  2553,  2554,  2555,  2556,  2557,
-    2558,  2560,  2572,  2581,  2590,  2599,  2609,  2623,  2625,  2625,
-    2626,  2627,  2628,  2629,  2630,  2631,  2632,  2633,  2634,  2635,
-    2636,  2637,  2638,  2639,  2640,  2641,  2642,  2644,  2649,  2654,
-    2659,  2664,  2669,  2674,  2679,  2684,  2689,  2694,  2699,  2704,
-    2722,  2730,  2735,  2744,  2746,  2746,  2747,  2748,  2749,  2750,
-    2751,  2752,  2753,  2754,  2755,  2757,  2763,  2774,  2783,  2789,
-    2795,  2801,  2810
+       0,   429,   429,   430,   433,   434,   435,   436,   437,   438,
+     439,   440,   441,   442,   443,   444,   445,   446,   447,   448,
+     449,   450,   451,   452,   453,   454,   455,   456,   457,   458,
+     462,   471,   473,   473,   482,   489,   501,   502,   503,   504,
+     505,   508,   517,   519,   519,   528,   535,   547,   548,   549,
+     550,   551,   552,   553,   556,   571,   586,   598,   604,   606,
+     611,   614,   619,   622,   631,   633,   633,   634,   635,   636,
+     637,   638,   639,   640,   641,   642,   643,   644,   645,   648,
+     657,   666,   680,   694,   704,   718,   727,   750,   773,   782,
+     792,   794,   794,   795,   796,   797,   798,   800,   809,   818,
+     832,   831,   849,   849,   850,   850,   850,   852,   858,   869,
+     868,   903,   903,   904,   904,   904,   904,   904,   906,   912,
+     918,   924,   947,   948,   948,   950,   950,   951,   953,   963,
+     963,   976,   977,   979,   979,   980,   980,   982,   990,   993,
+     999,   998,  1004,  1008,  1012,  1016,  1020,  1024,  1028,  1032,
+    1043,  1042,  1104,  1104,  1105,  1106,  1107,  1108,  1109,  1110,
+    1111,  1112,  1113,  1114,  1115,  1117,  1123,  1129,  1135,  1141,
+    1152,  1158,  1169,  1175,  1182,  1181,  1187,  1187,  1188,  1192,
+    1196,  1200,  1204,  1208,  1212,  1216,  1220,  1224,  1228,  1232,
+    1236,  1240,  1244,  1248,  1252,  1256,  1260,  1264,  1268,  1272,
+    1276,  1280,  1284,  1288,  1292,  1296,  1300,  1311,  1310,  1353,
+    1353,  1354,  1355,  1356,  1357,  1358,  1359,  1360,  1361,  1362,
+    1363,  1364,  1365,  1367,  1373,  1379,  1385,  1391,  1397,  1403,
+    1409,  1416,  1422,  1428,  1438,  1437,  1444,  1443,  1448,  1448,
+    1449,  1453,  1457,  1461,  1465,  1471,  1471,  1472,  1472,  1472,
+    1472,  1472,  1474,  1474,  1476,  1476,  1478,  1482,  1488,  1494,
+    1505,  1504,  1560,  1560,  1561,  1562,  1563,  1564,  1565,  1566,
+    1567,  1569,  1575,  1581,  1587,  1599,  1598,  1604,  1604,  1606,
+    1610,  1614,  1618,  1622,  1626,  1630,  1634,  1638,  1644,  1659,
+    1658,  1681,  1681,  1682,  1682,  1682,  1682,  1684,  1690,  1696,
+    1706,  1708,  1708,  1709,  1709,  1711,  1728,  1727,  1750,  1750,
+    1751,  1751,  1751,  1751,  1753,  1759,  1779,  1778,  1784,  1784,
+    1785,  1789,  1793,  1797,  1801,  1805,  1809,  1813,  1817,  1821,
+    1825,  1836,  1835,  1854,  1854,  1855,  1855,  1855,  1857,  1864,
+    1863,  1869,  1869,  1870,  1874,  1878,  1882,  1886,  1890,  1894,
+    1898,  1902,  1906,  1917,  1916,  1972,  1972,  1973,  1974,  1975,
+    1976,  1977,  1978,  1979,  1980,  1981,  1982,  1983,  1984,  1985,
+    1986,  1987,  1988,  1990,  1996,  2002,  2008,  2014,  2020,  2033,
+    2046,  2052,  2058,  2062,  2069,  2068,  2073,  2073,  2074,  2078,
+    2084,  2095,  2101,  2107,  2118,  2117,  2142,  2142,  2143,  2143,
+    2143,  2145,  2165,  2176,  2175,  2198,  2198,  2199,  2199,  2199,
+    2201,  2207,  2217,  2219,  2219,  2220,  2220,  2222,  2236,  2235,
+    2254,  2254,  2255,  2255,  2255,  2257,  2263,  2273,  2275,  2275,
+    2276,  2277,  2278,  2279,  2280,  2281,  2282,  2283,  2284,  2285,
+    2286,  2287,  2288,  2289,  2290,  2291,  2292,  2293,  2294,  2295,
+    2296,  2297,  2298,  2299,  2300,  2301,  2302,  2303,  2304,  2305,
+    2306,  2307,  2308,  2309,  2310,  2311,  2312,  2313,  2314,  2315,
+    2316,  2319,  2324,  2329,  2334,  2339,  2344,  2349,  2354,  2359,
+    2364,  2369,  2374,  2379,  2387,  2392,  2397,  2402,  2407,  2412,
+    2417,  2422,  2427,  2432,  2437,  2442,  2447,  2452,  2457,  2462,
+    2467,  2472,  2477,  2482,  2491,  2496,  2501,  2506,  2511,  2519,
+    2524,  2548,  2550,  2550,  2551,  2552,  2553,  2554,  2555,  2556,
+    2557,  2559,  2571,  2580,  2589,  2598,  2608,  2622,  2624,  2624,
+    2625,  2626,  2627,  2628,  2629,  2630,  2631,  2632,  2633,  2634,
+    2635,  2636,  2637,  2638,  2639,  2640,  2641,  2643,  2648,  2653,
+    2658,  2663,  2668,  2673,  2678,  2683,  2688,  2693,  2698,  2703,
+    2721,  2729,  2734,  2743,  2745,  2745,  2746,  2747,  2748,  2749,
+    2750,  2751,  2752,  2753,  2754,  2756,  2762,  2768,  2777,  2783,
+    2789,  2795,  2804
 };
 #endif
 
@@ -3185,15 +3184,15 @@ yydestruct (const char *yymsg,
   switch (yykind)
     {
     case YYSYMBOL_DECIMAL: /* DECIMAL  */
-#line 427 "conf_parser.y"
+#line 426 "conf_parser.y"
             { io_free(((*yyvaluep).string)); }
-#line 3191 "conf_parser.c"
+#line 3190 "conf_parser.c"
         break;
 
     case YYSYMBOL_module_string: /* module_string  */
-#line 427 "conf_parser.y"
+#line 426 "conf_parser.y"
             { io_free(((*yyvaluep).string)); }
-#line 3197 "conf_parser.c"
+#line 3196 "conf_parser.c"
         break;
 
       default:
@@ -3464,7 +3463,7 @@ yyreduce:
   switch (yyn)
     {
   case 30: /* timespec: NUMBER  */
-#line 464 "conf_parser.y"
+#line 463 "conf_parser.y"
 {
   if ((yyvsp[0].number) != 0)
   {
@@ -3474,11 +3473,11 @@ yyreduce:
 
   (yyval.number) = 0;
 }
-#line 3478 "conf_parser.c"
+#line 3477 "conf_parser.c"
     break;
 
   case 33: /* time_components: time_components time_component  */
-#line 475 "conf_parser.y"
+#line 474 "conf_parser.y"
 {
   if (!_conf_parser_quantity_add((yyvsp[-1].number), (yyvsp[0].number), 1U, &(yyval.number)))
   {
@@ -3486,11 +3485,11 @@ yyreduce:
     YYERROR;
   }
 }
-#line 3490 "conf_parser.c"
+#line 3489 "conf_parser.c"
     break;
 
   case 34: /* time_component: NUMBER time_unit  */
-#line 484 "conf_parser.y"
+#line 483 "conf_parser.y"
 {
   if (!_conf_parser_quantity_add(0, (yyvsp[-1].number), (yyvsp[0].number), &(yyval.number)))
   {
@@ -3498,11 +3497,11 @@ yyreduce:
     YYERROR;
   }
 }
-#line 3502 "conf_parser.c"
+#line 3501 "conf_parser.c"
     break;
 
   case 35: /* time_component: DECIMAL time_unit  */
-#line 491 "conf_parser.y"
+#line 490 "conf_parser.y"
 {
   const enum conf_quantity_status status = _conf_parser_quantity_from_decimal((yyvsp[-1].string), (yyvsp[0].number), &(yyval.number));
   io_free((yyvsp[-1].string));
@@ -3513,41 +3512,41 @@ yyreduce:
     YYERROR;
   }
 }
-#line 3517 "conf_parser.c"
+#line 3516 "conf_parser.c"
     break;
 
   case 36: /* time_unit: SECONDS  */
-#line 502 "conf_parser.y"
+#line 501 "conf_parser.y"
                    { (yyval.number) = 1U; }
-#line 3523 "conf_parser.c"
+#line 3522 "conf_parser.c"
     break;
 
   case 37: /* time_unit: MINUTES  */
-#line 503 "conf_parser.y"
+#line 502 "conf_parser.y"
                    { (yyval.number) = 60U; }
-#line 3529 "conf_parser.c"
+#line 3528 "conf_parser.c"
     break;
 
   case 38: /* time_unit: HOURS  */
-#line 504 "conf_parser.y"
+#line 503 "conf_parser.y"
                    { (yyval.number) = 60U * 60U; }
-#line 3535 "conf_parser.c"
+#line 3534 "conf_parser.c"
     break;
 
   case 39: /* time_unit: DAYS  */
-#line 505 "conf_parser.y"
+#line 504 "conf_parser.y"
                    { (yyval.number) = 60U * 60U * 24U; }
-#line 3541 "conf_parser.c"
+#line 3540 "conf_parser.c"
     break;
 
   case 40: /* time_unit: WEEKS  */
-#line 506 "conf_parser.y"
+#line 505 "conf_parser.y"
                    { (yyval.number) = 60U * 60U * 24U * 7U; }
-#line 3547 "conf_parser.c"
+#line 3546 "conf_parser.c"
     break;
 
   case 41: /* sizespec: NUMBER  */
-#line 510 "conf_parser.y"
+#line 509 "conf_parser.y"
 {
   if ((yyvsp[0].number) != 0)
   {
@@ -3557,11 +3556,11 @@ yyreduce:
 
   (yyval.number) = 0;
 }
-#line 3561 "conf_parser.c"
+#line 3560 "conf_parser.c"
     break;
 
   case 44: /* size_components: size_components size_component  */
-#line 521 "conf_parser.y"
+#line 520 "conf_parser.y"
 {
   if (!_conf_parser_quantity_add((yyvsp[-1].number), (yyvsp[0].number), 1U, &(yyval.number)))
   {
@@ -3569,11 +3568,11 @@ yyreduce:
     YYERROR;
   }
 }
-#line 3573 "conf_parser.c"
+#line 3572 "conf_parser.c"
     break;
 
   case 45: /* size_component: NUMBER size_unit  */
-#line 530 "conf_parser.y"
+#line 529 "conf_parser.y"
 {
   if (!_conf_parser_quantity_add(0, (yyvsp[-1].number), (yyvsp[0].number), &(yyval.number)))
   {
@@ -3581,11 +3580,11 @@ yyreduce:
     YYERROR;
   }
 }
-#line 3585 "conf_parser.c"
+#line 3584 "conf_parser.c"
     break;
 
   case 46: /* size_component: DECIMAL size_unit  */
-#line 537 "conf_parser.y"
+#line 536 "conf_parser.y"
 {
   const enum conf_quantity_status status = _conf_parser_quantity_from_decimal((yyvsp[-1].string), (yyvsp[0].number), &(yyval.number));
   io_free((yyvsp[-1].string));
@@ -3596,53 +3595,53 @@ yyreduce:
     YYERROR;
   }
 }
-#line 3600 "conf_parser.c"
+#line 3599 "conf_parser.c"
     break;
 
   case 47: /* size_unit: BYTES  */
-#line 548 "conf_parser.y"
+#line 547 "conf_parser.y"
                    { (yyval.number) = 1U; }
-#line 3606 "conf_parser.c"
+#line 3605 "conf_parser.c"
     break;
 
   case 48: /* size_unit: KBYTES  */
-#line 549 "conf_parser.y"
+#line 548 "conf_parser.y"
                    { (yyval.number) = 1000U; }
-#line 3612 "conf_parser.c"
+#line 3611 "conf_parser.c"
     break;
 
   case 49: /* size_unit: KIBYTES  */
-#line 550 "conf_parser.y"
+#line 549 "conf_parser.y"
                    { (yyval.number) = 1024U; }
-#line 3618 "conf_parser.c"
+#line 3617 "conf_parser.c"
     break;
 
   case 50: /* size_unit: MBYTES  */
-#line 551 "conf_parser.y"
+#line 550 "conf_parser.y"
                    { (yyval.number) = 1000U * 1000U; }
-#line 3624 "conf_parser.c"
+#line 3623 "conf_parser.c"
     break;
 
   case 51: /* size_unit: MIBYTES  */
-#line 552 "conf_parser.y"
+#line 551 "conf_parser.y"
                    { (yyval.number) = 1024U * 1024U; }
-#line 3630 "conf_parser.c"
+#line 3629 "conf_parser.c"
     break;
 
   case 52: /* size_unit: GBYTES  */
-#line 553 "conf_parser.y"
+#line 552 "conf_parser.y"
                    { (yyval.number) = 1000U * 1000U * 1000U; }
-#line 3636 "conf_parser.c"
+#line 3635 "conf_parser.c"
     break;
 
   case 53: /* size_unit: GIBYTES  */
-#line 554 "conf_parser.y"
+#line 553 "conf_parser.y"
                    { (yyval.number) = 1024U * 1024U * 1024U; }
-#line 3642 "conf_parser.c"
+#line 3641 "conf_parser.c"
     break;
 
   case 54: /* port_number: NUMBER  */
-#line 558 "conf_parser.y"
+#line 557 "conf_parser.y"
 {
   if ((yyvsp[0].number) > UINT16_MAX)
   {
@@ -3652,11 +3651,11 @@ yyreduce:
 
   (yyval.number) = (yyvsp[0].number);
 }
-#line 3656 "conf_parser.c"
+#line 3655 "conf_parser.c"
     break;
 
   case 55: /* module_base_path_entry: MODULE_BASE_PATH '=' module_string ';'  */
-#line 573 "conf_parser.y"
+#line 572 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -3666,11 +3665,11 @@ yyreduce:
   }
   io_free((yyvsp[-1].string));
 }
-#line 3670 "conf_parser.c"
+#line 3669 "conf_parser.c"
     break;
 
   case 56: /* loadmodule_entry: LOADMODULE module_string module_attributes ';'  */
-#line 588 "conf_parser.y"
+#line 587 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -3680,67 +3679,67 @@ yyreduce:
   }
   io_free((yyvsp[-2].string));
 }
-#line 3684 "conf_parser.c"
+#line 3683 "conf_parser.c"
     break;
 
   case 57: /* module_string: QSTRING  */
-#line 600 "conf_parser.y"
+#line 599 "conf_parser.y"
 {
   (yyval.string) = io_strdup((yyvsp[0].string));
 }
-#line 3692 "conf_parser.c"
+#line 3691 "conf_parser.c"
     break;
 
   case 58: /* module_attributes: %empty  */
-#line 605 "conf_parser.y"
+#line 604 "conf_parser.y"
 {
   (yyval.number) = 0;
 }
-#line 3700 "conf_parser.c"
+#line 3699 "conf_parser.c"
     break;
 
   case 59: /* module_attributes: ':' module_attributes_items  */
-#line 608 "conf_parser.y"
+#line 607 "conf_parser.y"
 {
   (yyval.number) = (yyvsp[0].number);
 }
-#line 3708 "conf_parser.c"
+#line 3707 "conf_parser.c"
     break;
 
   case 60: /* module_attributes_items: module_attributes_items ',' module_attributes_item  */
-#line 613 "conf_parser.y"
+#line 612 "conf_parser.y"
 {
   (yyval.number) = (yyvsp[-2].number) | (yyvsp[0].number);
 }
-#line 3716 "conf_parser.c"
+#line 3715 "conf_parser.c"
     break;
 
   case 61: /* module_attributes_items: module_attributes_item  */
-#line 616 "conf_parser.y"
+#line 615 "conf_parser.y"
 {
   (yyval.number) = (yyvsp[0].number);
 }
-#line 3724 "conf_parser.c"
+#line 3723 "conf_parser.c"
     break;
 
   case 62: /* module_attributes_item: RESIDENT  */
-#line 621 "conf_parser.y"
+#line 620 "conf_parser.y"
 {
   (yyval.number) = MODULE_FLAG_NO_DEACTIVATE;
 }
-#line 3732 "conf_parser.c"
+#line 3731 "conf_parser.c"
     break;
 
   case 63: /* module_attributes_item: REQUIRED  */
-#line 624 "conf_parser.y"
+#line 623 "conf_parser.y"
 {
   (yyval.number) = MODULE_FLAG_NO_REMOVE;
 }
-#line 3740 "conf_parser.c"
+#line 3739 "conf_parser.c"
     break;
 
   case 79: /* serverinfo_tls_certificate_file: TLS_CERTIFICATE_FILE '=' QSTRING ';'  */
-#line 650 "conf_parser.y"
+#line 649 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -3748,11 +3747,11 @@ yyreduce:
     ConfigServerInfo.tls_certificate_file = io_strdup(yylval.string);
   }
 }
-#line 3752 "conf_parser.c"
+#line 3751 "conf_parser.c"
     break;
 
   case 80: /* serverinfo_tls_private_key_file: TLS_PRIVATE_KEY_FILE '=' QSTRING ';'  */
-#line 659 "conf_parser.y"
+#line 658 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -3760,11 +3759,11 @@ yyreduce:
     ConfigServerInfo.tls_private_key_file = io_strdup(yylval.string);
   }
 }
-#line 3764 "conf_parser.c"
+#line 3763 "conf_parser.c"
     break;
 
   case 81: /* serverinfo_name: NAME '=' QSTRING ';'  */
-#line 668 "conf_parser.y"
+#line 667 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2 || ConfigServerInfo.name)
     break;
@@ -3777,11 +3776,11 @@ yyreduce:
 
   ConfigServerInfo.name = io_strdup((yyvsp[-1].string));
 }
-#line 3781 "conf_parser.c"
+#line 3780 "conf_parser.c"
     break;
 
   case 82: /* serverinfo_sid: IRCD_SID '=' QSTRING ';'  */
-#line 682 "conf_parser.y"
+#line 681 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2 || ConfigServerInfo.sid)
     break;
@@ -3794,11 +3793,11 @@ yyreduce:
 
   ConfigServerInfo.sid = io_strdup((yyvsp[-1].string));
 }
-#line 3798 "conf_parser.c"
+#line 3797 "conf_parser.c"
     break;
 
   case 83: /* serverinfo_description: DESCRIPTION '=' QSTRING ';'  */
-#line 696 "conf_parser.y"
+#line 695 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -3807,11 +3806,11 @@ yyreduce:
     strlcpy(me.info, ConfigServerInfo.description, sizeof(me.info));
   }
 }
-#line 3811 "conf_parser.c"
+#line 3810 "conf_parser.c"
     break;
 
   case 84: /* serverinfo_network_name: NETWORK_NAME '=' QSTRING ';'  */
-#line 706 "conf_parser.y"
+#line 705 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -3824,11 +3823,11 @@ yyreduce:
     ConfigServerInfo.network_name = io_strdup(yylval.string);
   }
 }
-#line 3828 "conf_parser.c"
+#line 3827 "conf_parser.c"
     break;
 
   case 85: /* serverinfo_network_description: NETWORK_DESCRIPTION '=' QSTRING ';'  */
-#line 720 "conf_parser.y"
+#line 719 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -3836,11 +3835,11 @@ yyreduce:
   io_free(ConfigServerInfo.network_description);
   ConfigServerInfo.network_description = io_strdup(yylval.string);
 }
-#line 3840 "conf_parser.c"
+#line 3839 "conf_parser.c"
     break;
 
   case 86: /* serverinfo_default_max_clients: DEFAULT_MAX_CLIENTS '=' NUMBER ';'  */
-#line 729 "conf_parser.y"
+#line 728 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -3862,11 +3861,11 @@ yyreduce:
   else
     ConfigServerInfo.default_max_clients = (yyvsp[-1].number);
 }
-#line 3866 "conf_parser.c"
+#line 3865 "conf_parser.c"
     break;
 
   case 87: /* serverinfo_max_nick_length: MAX_NICK_LENGTH '=' NUMBER ';'  */
-#line 752 "conf_parser.y"
+#line 751 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -3888,11 +3887,11 @@ yyreduce:
   else
     ConfigServerInfo.max_nick_length = (yyvsp[-1].number);
 }
-#line 3892 "conf_parser.c"
+#line 3891 "conf_parser.c"
     break;
 
   case 88: /* serverinfo_motd_file: MOTD_FILE '=' QSTRING ';'  */
-#line 775 "conf_parser.y"
+#line 774 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -3900,20 +3899,20 @@ yyreduce:
     ConfigServerInfo.motd_file = io_strdup(yylval.string);
   }
 }
-#line 3904 "conf_parser.c"
+#line 3903 "conf_parser.c"
     break;
 
   case 89: /* serverinfo_hub: HUB '=' TBOOL ';'  */
-#line 784 "conf_parser.y"
+#line 783 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     ConfigServerInfo.hub = (yyvsp[-1].boolean);
 }
-#line 3913 "conf_parser.c"
+#line 3912 "conf_parser.c"
     break;
 
   case 97: /* admin_name: NAME '=' QSTRING ';'  */
-#line 802 "conf_parser.y"
+#line 801 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -3921,11 +3920,11 @@ yyreduce:
   io_free(ConfigAdminInfo.name);
   ConfigAdminInfo.name = io_strdup(yylval.string);
 }
-#line 3925 "conf_parser.c"
+#line 3924 "conf_parser.c"
     break;
 
   case 98: /* admin_email: EMAIL '=' QSTRING ';'  */
-#line 811 "conf_parser.y"
+#line 810 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -3933,11 +3932,11 @@ yyreduce:
   io_free(ConfigAdminInfo.email);
   ConfigAdminInfo.email = io_strdup(yylval.string);
 }
-#line 3937 "conf_parser.c"
+#line 3936 "conf_parser.c"
     break;
 
   case 99: /* admin_description: DESCRIPTION '=' QSTRING ';'  */
-#line 820 "conf_parser.y"
+#line 819 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -3945,20 +3944,20 @@ yyreduce:
   io_free(ConfigAdminInfo.description);
   ConfigAdminInfo.description = io_strdup(yylval.string);
 }
-#line 3949 "conf_parser.c"
+#line 3948 "conf_parser.c"
     break;
 
   case 100: /* $@1: %empty  */
-#line 833 "conf_parser.y"
+#line 832 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     reset_block_state();
 }
-#line 3958 "conf_parser.c"
+#line 3957 "conf_parser.c"
     break;
 
   case 101: /* motd_entry: MOTD $@1 '{' motd_items '}' ';'  */
-#line 837 "conf_parser.y"
+#line 836 "conf_parser.y"
 {
   list_node_t *node;
 
@@ -3971,38 +3970,38 @@ yyreduce:
   LIST_FOREACH(node, block_state.mask.list.head)
     motd_add(node->data, block_state.file.buf);
 }
-#line 3975 "conf_parser.c"
+#line 3974 "conf_parser.c"
     break;
 
   case 107: /* motd_mask: MASK '=' QSTRING ';'  */
-#line 854 "conf_parser.y"
+#line 853 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     list_add(io_strdup(yylval.string), list_make_node(), &block_state.mask.list);
 }
-#line 3984 "conf_parser.c"
+#line 3983 "conf_parser.c"
     break;
 
   case 108: /* motd_file: T_FILE '=' QSTRING ';'  */
-#line 860 "conf_parser.y"
+#line 859 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.file.buf, yylval.string, sizeof(block_state.file.buf));
 }
-#line 3993 "conf_parser.c"
+#line 3992 "conf_parser.c"
     break;
 
   case 109: /* $@2: %empty  */
-#line 870 "conf_parser.y"
+#line 869 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     reset_block_state();
 }
-#line 4002 "conf_parser.c"
+#line 4001 "conf_parser.c"
     break;
 
   case 110: /* pseudo_entry: T_PSEUDO $@2 '{' pseudo_items '}' ';'  */
-#line 874 "conf_parser.y"
+#line 873 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -4032,38 +4031,38 @@ yyreduce:
       break;
   }
 }
-#line 4036 "conf_parser.c"
+#line 4035 "conf_parser.c"
     break;
 
   case 118: /* pseudo_command: T_COMMAND '=' QSTRING ';'  */
-#line 908 "conf_parser.y"
+#line 907 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.command.buf, yylval.string, sizeof(block_state.command.buf));
 }
-#line 4045 "conf_parser.c"
+#line 4044 "conf_parser.c"
     break;
 
   case 119: /* pseudo_name: NAME '=' QSTRING ';'  */
-#line 914 "conf_parser.y"
+#line 913 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
 }
-#line 4054 "conf_parser.c"
+#line 4053 "conf_parser.c"
     break;
 
   case 120: /* pseudo_prepend: T_PREPEND '=' QSTRING ';'  */
-#line 920 "conf_parser.y"
+#line 919 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.prepend.buf, yylval.string, sizeof(block_state.prepend.buf));
 }
-#line 4063 "conf_parser.c"
+#line 4062 "conf_parser.c"
     break;
 
   case 121: /* pseudo_target: T_TARGET '=' QSTRING ';'  */
-#line 926 "conf_parser.y"
+#line 925 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -4081,11 +4080,11 @@ yyreduce:
     nuh_split(&nuh);
   }
 }
-#line 4085 "conf_parser.c"
+#line 4084 "conf_parser.c"
     break;
 
   case 128: /* logging_use_logging: USE_LOGGING '=' TBOOL ';'  */
-#line 955 "conf_parser.y"
+#line 954 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -4093,20 +4092,20 @@ yyreduce:
     log_set_enabled(ConfigLog.use_logging);
   }
 }
-#line 4097 "conf_parser.c"
+#line 4096 "conf_parser.c"
     break;
 
   case 129: /* $@3: %empty  */
-#line 964 "conf_parser.y"
+#line 963 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     reset_block_state();
 }
-#line 4106 "conf_parser.c"
+#line 4105 "conf_parser.c"
     break;
 
   case 130: /* logging_file_entry: $@3 T_FILE '{' logging_file_items '}' ';'  */
-#line 968 "conf_parser.y"
+#line 967 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -4115,119 +4114,119 @@ yyreduce:
     log_add(block_state.type.value, false, block_state.size.value,
             block_state.file.buf);
 }
-#line 4119 "conf_parser.c"
+#line 4118 "conf_parser.c"
     break;
 
   case 137: /* logging_file_name: NAME '=' QSTRING ';'  */
-#line 984 "conf_parser.y"
+#line 983 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
 
   strlcpy(block_state.file.buf, yylval.string, sizeof(block_state.file.buf));
 }
-#line 4130 "conf_parser.c"
+#line 4129 "conf_parser.c"
     break;
 
   case 138: /* logging_file_size: T_SIZE '=' sizespec ';'  */
-#line 992 "conf_parser.y"
+#line 991 "conf_parser.y"
 {
   block_state.size.value = (yyvsp[-1].number);
 }
-#line 4138 "conf_parser.c"
+#line 4137 "conf_parser.c"
     break;
 
   case 139: /* logging_file_size: T_SIZE '=' T_UNLIMITED ';'  */
-#line 995 "conf_parser.y"
+#line 994 "conf_parser.y"
 {
   block_state.size.value = 0;
 }
-#line 4146 "conf_parser.c"
+#line 4145 "conf_parser.c"
     break;
 
   case 140: /* $@4: %empty  */
-#line 1000 "conf_parser.y"
+#line 999 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = 0;
 }
-#line 4155 "conf_parser.c"
+#line 4154 "conf_parser.c"
     break;
 
   case 142: /* logging_file_type_item: USER  */
-#line 1006 "conf_parser.y"
+#line 1005 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = LOG_TYPE_USER;
 }
-#line 4164 "conf_parser.c"
+#line 4163 "conf_parser.c"
     break;
 
   case 143: /* logging_file_type_item: OPERATOR  */
-#line 1010 "conf_parser.y"
+#line 1009 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = LOG_TYPE_OPER;
 }
-#line 4173 "conf_parser.c"
+#line 4172 "conf_parser.c"
     break;
 
   case 144: /* logging_file_type_item: XLINE  */
-#line 1014 "conf_parser.y"
+#line 1013 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = LOG_TYPE_XLINE;
 }
-#line 4182 "conf_parser.c"
+#line 4181 "conf_parser.c"
     break;
 
   case 145: /* logging_file_type_item: RESV  */
-#line 1018 "conf_parser.y"
+#line 1017 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = LOG_TYPE_RESV;
 }
-#line 4191 "conf_parser.c"
+#line 4190 "conf_parser.c"
     break;
 
   case 146: /* logging_file_type_item: T_DLINE  */
-#line 1022 "conf_parser.y"
+#line 1021 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = LOG_TYPE_DLINE;
 }
-#line 4200 "conf_parser.c"
+#line 4199 "conf_parser.c"
     break;
 
   case 147: /* logging_file_type_item: KLINE  */
-#line 1026 "conf_parser.y"
+#line 1025 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = LOG_TYPE_KLINE;
 }
-#line 4209 "conf_parser.c"
+#line 4208 "conf_parser.c"
     break;
 
   case 148: /* logging_file_type_item: KILL  */
-#line 1030 "conf_parser.y"
+#line 1029 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = LOG_TYPE_KILL;
 }
-#line 4218 "conf_parser.c"
+#line 4217 "conf_parser.c"
     break;
 
   case 149: /* logging_file_type_item: T_DEBUG  */
-#line 1034 "conf_parser.y"
+#line 1033 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.type.value = LOG_TYPE_DEBUG;
 }
-#line 4227 "conf_parser.c"
+#line 4226 "conf_parser.c"
     break;
 
   case 150: /* $@5: %empty  */
-#line 1044 "conf_parser.y"
+#line 1043 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -4235,11 +4234,11 @@ yyreduce:
   reset_block_state();
   block_state.flags.value |= OPER_CONF_FLAG_ENCRYPTED_PASSWORD;
 }
-#line 4239 "conf_parser.c"
+#line 4238 "conf_parser.c"
     break;
 
   case 151: /* oper_entry: OPERATOR $@5 '{' oper_items '}' ';'  */
-#line 1051 "conf_parser.y"
+#line 1050 "conf_parser.y"
 {
   list_node_t *node;
 
@@ -4293,47 +4292,47 @@ yyreduce:
     oper_assign_class(oper, block_state.klass.buf);
   }
 }
-#line 4297 "conf_parser.c"
+#line 4296 "conf_parser.c"
     break;
 
   case 165: /* oper_name: NAME '=' QSTRING ';'  */
-#line 1119 "conf_parser.y"
+#line 1118 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
 }
-#line 4306 "conf_parser.c"
+#line 4305 "conf_parser.c"
     break;
 
   case 166: /* oper_user: USER '=' QSTRING ';'  */
-#line 1125 "conf_parser.y"
+#line 1124 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     list_add(io_strdup(yylval.string), list_make_node(), &block_state.mask.list);
 }
-#line 4315 "conf_parser.c"
+#line 4314 "conf_parser.c"
     break;
 
   case 167: /* oper_password: PASSWORD '=' QSTRING ';'  */
-#line 1131 "conf_parser.y"
+#line 1130 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.rpass.buf, yylval.string, sizeof(block_state.rpass.buf));
 }
-#line 4324 "conf_parser.c"
+#line 4323 "conf_parser.c"
     break;
 
   case 168: /* oper_whois: WHOIS '=' QSTRING ';'  */
-#line 1137 "conf_parser.y"
+#line 1136 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.whois.buf, yylval.string, sizeof(block_state.whois.buf));
 }
-#line 4333 "conf_parser.c"
+#line 4332 "conf_parser.c"
     break;
 
   case 169: /* oper_encrypted: ENCRYPTED '=' TBOOL ';'  */
-#line 1143 "conf_parser.y"
+#line 1142 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -4343,20 +4342,20 @@ yyreduce:
   else
     block_state.flags.value &= ~OPER_CONF_FLAG_ENCRYPTED_PASSWORD;
 }
-#line 4347 "conf_parser.c"
+#line 4346 "conf_parser.c"
     break;
 
   case 170: /* oper_tls_certificate_fingerprint: TLS_CERTIFICATE_FINGERPRINT '=' QSTRING ';'  */
-#line 1154 "conf_parser.y"
+#line 1153 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.cert.buf, yylval.string, sizeof(block_state.cert.buf));
 }
-#line 4356 "conf_parser.c"
+#line 4355 "conf_parser.c"
     break;
 
   case 171: /* oper_tls_connection_required: TLS_CONNECTION_REQUIRED '=' TBOOL ';'  */
-#line 1160 "conf_parser.y"
+#line 1159 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -4366,299 +4365,299 @@ yyreduce:
   else
     block_state.flags.value &= ~OPER_CONF_FLAG_REQUIRE_TLS;
 }
-#line 4370 "conf_parser.c"
+#line 4369 "conf_parser.c"
     break;
 
   case 172: /* oper_class: CLASS '=' QSTRING ';'  */
-#line 1171 "conf_parser.y"
+#line 1170 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.klass.buf, yylval.string, sizeof(block_state.klass.buf));
 }
-#line 4379 "conf_parser.c"
+#line 4378 "conf_parser.c"
     break;
 
   case 173: /* oper_umodes: T_UMODES '=' QSTRING ';'  */
-#line 1177 "conf_parser.y"
+#line 1176 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.modes.buf, yylval.string, sizeof(block_state.modes.buf));
 }
-#line 4388 "conf_parser.c"
+#line 4387 "conf_parser.c"
     break;
 
   case 174: /* $@6: %empty  */
-#line 1183 "conf_parser.y"
+#line 1182 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value = 0;
 }
-#line 4397 "conf_parser.c"
+#line 4396 "conf_parser.c"
     break;
 
   case 178: /* oper_flags_item: KILL ':' REMOTE  */
-#line 1190 "conf_parser.y"
+#line 1189 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_KILL_REMOTE;
 }
-#line 4406 "conf_parser.c"
+#line 4405 "conf_parser.c"
     break;
 
   case 179: /* oper_flags_item: KILL  */
-#line 1194 "conf_parser.y"
+#line 1193 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_KILL;
 }
-#line 4415 "conf_parser.c"
+#line 4414 "conf_parser.c"
     break;
 
   case 180: /* oper_flags_item: CONNECT ':' REMOTE  */
-#line 1198 "conf_parser.y"
+#line 1197 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_CONNECT_REMOTE;
 }
-#line 4424 "conf_parser.c"
+#line 4423 "conf_parser.c"
     break;
 
   case 181: /* oper_flags_item: CONNECT  */
-#line 1202 "conf_parser.y"
+#line 1201 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_CONNECT;
 }
-#line 4433 "conf_parser.c"
+#line 4432 "conf_parser.c"
     break;
 
   case 182: /* oper_flags_item: SQUIT ':' REMOTE  */
-#line 1206 "conf_parser.y"
+#line 1205 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_SQUIT_REMOTE;
 }
-#line 4442 "conf_parser.c"
+#line 4441 "conf_parser.c"
     break;
 
   case 183: /* oper_flags_item: SQUIT  */
-#line 1210 "conf_parser.y"
+#line 1209 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_SQUIT;
 }
-#line 4451 "conf_parser.c"
+#line 4450 "conf_parser.c"
     break;
 
   case 184: /* oper_flags_item: KLINE  */
-#line 1214 "conf_parser.y"
+#line 1213 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_KLINE;
 }
-#line 4460 "conf_parser.c"
+#line 4459 "conf_parser.c"
     break;
 
   case 185: /* oper_flags_item: UNKLINE  */
-#line 1218 "conf_parser.y"
+#line 1217 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_UNKLINE;
 }
-#line 4469 "conf_parser.c"
+#line 4468 "conf_parser.c"
     break;
 
   case 186: /* oper_flags_item: T_DLINE  */
-#line 1222 "conf_parser.y"
+#line 1221 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_DLINE;
 }
-#line 4478 "conf_parser.c"
+#line 4477 "conf_parser.c"
     break;
 
   case 187: /* oper_flags_item: T_UNDLINE  */
-#line 1226 "conf_parser.y"
+#line 1225 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_UNDLINE;
 }
-#line 4487 "conf_parser.c"
+#line 4486 "conf_parser.c"
     break;
 
   case 188: /* oper_flags_item: XLINE  */
-#line 1230 "conf_parser.y"
+#line 1229 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_XLINE;
 }
-#line 4496 "conf_parser.c"
+#line 4495 "conf_parser.c"
     break;
 
   case 189: /* oper_flags_item: T_UNXLINE  */
-#line 1234 "conf_parser.y"
+#line 1233 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_UNXLINE;
 }
-#line 4505 "conf_parser.c"
+#line 4504 "conf_parser.c"
     break;
 
   case 190: /* oper_flags_item: DIE  */
-#line 1238 "conf_parser.y"
+#line 1237 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_DIE;
 }
-#line 4514 "conf_parser.c"
+#line 4513 "conf_parser.c"
     break;
 
   case 191: /* oper_flags_item: T_RESTART  */
-#line 1242 "conf_parser.y"
+#line 1241 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_RESTART;
 }
-#line 4523 "conf_parser.c"
+#line 4522 "conf_parser.c"
     break;
 
   case 192: /* oper_flags_item: REHASH ':' REMOTE  */
-#line 1246 "conf_parser.y"
+#line 1245 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_REHASH_REMOTE;
 }
-#line 4532 "conf_parser.c"
+#line 4531 "conf_parser.c"
     break;
 
   case 193: /* oper_flags_item: REHASH  */
-#line 1250 "conf_parser.y"
+#line 1249 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_REHASH;
 }
-#line 4541 "conf_parser.c"
+#line 4540 "conf_parser.c"
     break;
 
   case 194: /* oper_flags_item: ADMIN  */
-#line 1254 "conf_parser.y"
+#line 1253 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_ADMIN;
 }
-#line 4550 "conf_parser.c"
+#line 4549 "conf_parser.c"
     break;
 
   case 195: /* oper_flags_item: T_GLOBOPS  */
-#line 1258 "conf_parser.y"
+#line 1257 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_GLOBOPS;
 }
-#line 4559 "conf_parser.c"
+#line 4558 "conf_parser.c"
     break;
 
   case 196: /* oper_flags_item: T_LOCOPS  */
-#line 1262 "conf_parser.y"
+#line 1261 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_LOCOPS;
 }
-#line 4568 "conf_parser.c"
+#line 4567 "conf_parser.c"
     break;
 
   case 197: /* oper_flags_item: REMOTEBAN  */
-#line 1266 "conf_parser.y"
+#line 1265 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_REMOTEBAN;
 }
-#line 4577 "conf_parser.c"
+#line 4576 "conf_parser.c"
     break;
 
   case 198: /* oper_flags_item: T_SET  */
-#line 1270 "conf_parser.y"
+#line 1269 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_SET;
 }
-#line 4586 "conf_parser.c"
+#line 4585 "conf_parser.c"
     break;
 
   case 199: /* oper_flags_item: MODULE  */
-#line 1274 "conf_parser.y"
+#line 1273 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_MODULE;
 }
-#line 4595 "conf_parser.c"
+#line 4594 "conf_parser.c"
     break;
 
   case 200: /* oper_flags_item: NICK ':' RESV  */
-#line 1278 "conf_parser.y"
+#line 1277 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_NICK_RESV;
 }
-#line 4604 "conf_parser.c"
+#line 4603 "conf_parser.c"
     break;
 
   case 201: /* oper_flags_item: JOIN ':' RESV  */
-#line 1282 "conf_parser.y"
+#line 1281 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_JOIN_RESV;
 }
-#line 4613 "conf_parser.c"
+#line 4612 "conf_parser.c"
     break;
 
   case 202: /* oper_flags_item: RESV  */
-#line 1286 "conf_parser.y"
+#line 1285 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_RESV;
 }
-#line 4622 "conf_parser.c"
+#line 4621 "conf_parser.c"
     break;
 
   case 203: /* oper_flags_item: T_UNRESV  */
-#line 1290 "conf_parser.y"
+#line 1289 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_UNRESV;
 }
-#line 4631 "conf_parser.c"
+#line 4630 "conf_parser.c"
     break;
 
   case 204: /* oper_flags_item: CLOSE  */
-#line 1294 "conf_parser.y"
+#line 1293 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_CLOSE;
 }
-#line 4640 "conf_parser.c"
+#line 4639 "conf_parser.c"
     break;
 
   case 205: /* oper_flags_item: MESSAGE ':' MASS  */
-#line 1298 "conf_parser.y"
+#line 1297 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_MESSAGE_MASS;
 }
-#line 4649 "conf_parser.c"
+#line 4648 "conf_parser.c"
     break;
 
   case 206: /* oper_flags_item: BYPASS ':' INPUT_FLOOD  */
-#line 1302 "conf_parser.y"
+#line 1301 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_BYPASS_INPUT_FLOOD;
 }
-#line 4658 "conf_parser.c"
+#line 4657 "conf_parser.c"
     break;
 
   case 207: /* $@7: %empty  */
-#line 1312 "conf_parser.y"
+#line 1311 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 1)
     break;
@@ -4669,11 +4668,11 @@ yyreduce:
   block_state.max_sendq.value = CLASS_DEFAULT_MAX_SENDQ;
   block_state.max_recvq.value = CLASS_DEFAULT_MAX_RECVQ;
 }
-#line 4673 "conf_parser.c"
+#line 4672 "conf_parser.c"
     break;
 
   case 208: /* class_entry: CLASS $@7 '{' class_items '}' ';'  */
-#line 1322 "conf_parser.y"
+#line 1321 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 1)
     break;
@@ -4705,224 +4704,224 @@ yyreduce:
   if (diff)
     class_ip_limit_rebuild(klass);
 }
-#line 4709 "conf_parser.c"
+#line 4708 "conf_parser.c"
     break;
 
   case 223: /* class_name: NAME '=' QSTRING ';'  */
-#line 1369 "conf_parser.y"
+#line 1368 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     strlcpy(block_state.klass.buf, yylval.string, sizeof(block_state.klass.buf));
 }
-#line 4718 "conf_parser.c"
+#line 4717 "conf_parser.c"
     break;
 
   case 224: /* class_ping_time: PING_TIME '=' timespec ';'  */
-#line 1375 "conf_parser.y"
+#line 1374 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.ping_freq.value = (yyvsp[-1].number);
 }
-#line 4727 "conf_parser.c"
+#line 4726 "conf_parser.c"
     break;
 
   case 225: /* class_number_per_ip_local: NUMBER_PER_IP_LOCAL '=' NUMBER ';'  */
-#line 1381 "conf_parser.y"
+#line 1380 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_perip_local.value = (yyvsp[-1].number);
 }
-#line 4736 "conf_parser.c"
+#line 4735 "conf_parser.c"
     break;
 
   case 226: /* class_number_per_ip_global: NUMBER_PER_IP_GLOBAL '=' NUMBER ';'  */
-#line 1387 "conf_parser.y"
+#line 1386 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_perip_global.value = (yyvsp[-1].number);
 }
-#line 4745 "conf_parser.c"
+#line 4744 "conf_parser.c"
     break;
 
   case 227: /* class_max_channels: MAX_CHANNELS '=' NUMBER ';'  */
-#line 1393 "conf_parser.y"
+#line 1392 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_channels.value = (yyvsp[-1].number);
 }
-#line 4754 "conf_parser.c"
+#line 4753 "conf_parser.c"
     break;
 
   case 228: /* class_max_number: MAX_NUMBER '=' NUMBER ';'  */
-#line 1399 "conf_parser.y"
+#line 1398 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_total.value = (yyvsp[-1].number);
 }
-#line 4763 "conf_parser.c"
+#line 4762 "conf_parser.c"
     break;
 
   case 229: /* class_sendq: SENDQ '=' sizespec ';'  */
-#line 1405 "conf_parser.y"
+#line 1404 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_sendq.value = (yyvsp[-1].number);
 }
-#line 4772 "conf_parser.c"
+#line 4771 "conf_parser.c"
     break;
 
   case 230: /* class_recvq: T_RECVQ '=' sizespec ';'  */
-#line 1411 "conf_parser.y"
+#line 1410 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     if ((yyvsp[-1].number) >= CLIENT_FLOOD_MIN)
       block_state.max_recvq.value = (yyvsp[-1].number);
 }
-#line 4782 "conf_parser.c"
+#line 4781 "conf_parser.c"
     break;
 
   case 231: /* class_cidr_bitlen_ipv4: CIDR_BITLEN_IPV4 '=' NUMBER ';'  */
-#line 1418 "conf_parser.y"
+#line 1417 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.cidr_bitlen_ipv4.value = (yyvsp[-1].number) > 32 ? 32 : (yyvsp[-1].number);
 }
-#line 4791 "conf_parser.c"
+#line 4790 "conf_parser.c"
     break;
 
   case 232: /* class_cidr_bitlen_ipv6: CIDR_BITLEN_IPV6 '=' NUMBER ';'  */
-#line 1424 "conf_parser.y"
+#line 1423 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.cidr_bitlen_ipv6.value = (yyvsp[-1].number) > 128 ? 128 : (yyvsp[-1].number);
 }
-#line 4800 "conf_parser.c"
+#line 4799 "conf_parser.c"
     break;
 
   case 233: /* class_number_per_cidr: NUMBER_PER_CIDR '=' NUMBER ';'  */
-#line 1430 "conf_parser.y"
+#line 1429 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 1)
     block_state.number_per_cidr.value = (yyvsp[-1].number);
 }
-#line 4809 "conf_parser.c"
+#line 4808 "conf_parser.c"
     break;
 
   case 234: /* $@8: %empty  */
-#line 1439 "conf_parser.y"
+#line 1438 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     reset_block_state();
 }
-#line 4818 "conf_parser.c"
+#line 4817 "conf_parser.c"
     break;
 
   case 236: /* $@9: %empty  */
-#line 1445 "conf_parser.y"
+#line 1444 "conf_parser.y"
 {
   block_state.flags.value = 0;
 }
-#line 4826 "conf_parser.c"
+#line 4825 "conf_parser.c"
     break;
 
   case 240: /* listen_flags_item: T_TLS  */
-#line 1451 "conf_parser.y"
+#line 1450 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= LISTENER_TLS;
 }
-#line 4835 "conf_parser.c"
+#line 4834 "conf_parser.c"
     break;
 
   case 241: /* listen_flags_item: HIDDEN  */
-#line 1455 "conf_parser.y"
+#line 1454 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= LISTENER_HIDDEN;
 }
-#line 4844 "conf_parser.c"
+#line 4843 "conf_parser.c"
     break;
 
   case 242: /* listen_flags_item: T_SERVER  */
-#line 1459 "conf_parser.y"
+#line 1458 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
    block_state.flags.value |= LISTENER_SERVER;
 }
-#line 4853 "conf_parser.c"
+#line 4852 "conf_parser.c"
     break;
 
   case 243: /* listen_flags_item: CLIENT  */
-#line 1463 "conf_parser.y"
+#line 1462 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
    block_state.flags.value |= LISTENER_CLIENT;
 }
-#line 4862 "conf_parser.c"
+#line 4861 "conf_parser.c"
     break;
 
   case 244: /* listen_flags_item: DEFER  */
-#line 1467 "conf_parser.y"
+#line 1466 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
    block_state.flags.value |= LISTENER_DEFER;
 }
-#line 4871 "conf_parser.c"
+#line 4870 "conf_parser.c"
     break;
 
   case 252: /* $@10: %empty  */
-#line 1475 "conf_parser.y"
+#line 1474 "conf_parser.y"
                                  { reset_block_state(); }
-#line 4877 "conf_parser.c"
+#line 4876 "conf_parser.c"
     break;
 
   case 256: /* port_item: port_number  */
-#line 1480 "conf_parser.y"
+#line 1479 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     _conf_parser_add_listeners((uint16_t)(yyvsp[0].number), (uint16_t)(yyvsp[0].number), block_state.addr.buf, block_state.flags.value);
 }
-#line 4886 "conf_parser.c"
+#line 4885 "conf_parser.c"
     break;
 
   case 257: /* port_item: port_number TWODOTS port_number  */
-#line 1484 "conf_parser.y"
+#line 1483 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     _conf_parser_add_listeners((uint16_t)(yyvsp[-2].number), (uint16_t)(yyvsp[0].number), block_state.addr.buf, block_state.flags.value);
 }
-#line 4895 "conf_parser.c"
+#line 4894 "conf_parser.c"
     break;
 
   case 258: /* listen_address: IP '=' QSTRING ';'  */
-#line 1490 "conf_parser.y"
+#line 1489 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.addr.buf, yylval.string, sizeof(block_state.addr.buf));
 }
-#line 4904 "conf_parser.c"
+#line 4903 "conf_parser.c"
     break;
 
   case 259: /* listen_host: HOST '=' QSTRING ';'  */
-#line 1496 "conf_parser.y"
+#line 1495 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.addr.buf, yylval.string, sizeof(block_state.addr.buf));
 }
-#line 4913 "conf_parser.c"
+#line 4912 "conf_parser.c"
     break;
 
   case 260: /* $@11: %empty  */
-#line 1506 "conf_parser.y"
+#line 1505 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     reset_block_state();
 }
-#line 4922 "conf_parser.c"
+#line 4921 "conf_parser.c"
     break;
 
   case 261: /* auth_entry: IRCD_AUTH $@11 '{' auth_items '}' ';'  */
-#line 1510 "conf_parser.y"
+#line 1509 "conf_parser.y"
 {
   struct conf_auth *auth = NULL;
   list_node_t *node;
@@ -4973,38 +4972,38 @@ yyreduce:
       conf_report_error("Unable to add auth block");
   }
 }
-#line 4977 "conf_parser.c"
+#line 4976 "conf_parser.c"
     break;
 
   case 271: /* auth_user: USER '=' QSTRING ';'  */
-#line 1571 "conf_parser.y"
+#line 1570 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     list_add(io_strdup(yylval.string), list_make_node(), &block_state.mask.list);
 }
-#line 4986 "conf_parser.c"
+#line 4985 "conf_parser.c"
     break;
 
   case 272: /* auth_passwd: PASSWORD '=' QSTRING ';'  */
-#line 1577 "conf_parser.y"
+#line 1576 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.rpass.buf, yylval.string, sizeof(block_state.rpass.buf));
 }
-#line 4995 "conf_parser.c"
+#line 4994 "conf_parser.c"
     break;
 
   case 273: /* auth_class: CLASS '=' QSTRING ';'  */
-#line 1583 "conf_parser.y"
+#line 1582 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.klass.buf, yylval.string, sizeof(block_state.klass.buf));
 }
-#line 5004 "conf_parser.c"
+#line 5003 "conf_parser.c"
     break;
 
   case 274: /* auth_encrypted: ENCRYPTED '=' TBOOL ';'  */
-#line 1589 "conf_parser.y"
+#line 1588 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -5014,101 +5013,101 @@ yyreduce:
       block_state.flags.value &= ~CONF_AUTH_FLAG_ENCRYPTED_PASSWORD;
   }
 }
-#line 5018 "conf_parser.c"
+#line 5017 "conf_parser.c"
     break;
 
   case 275: /* $@12: %empty  */
-#line 1600 "conf_parser.y"
+#line 1599 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value &= CONF_AUTH_FLAG_ENCRYPTED_PASSWORD;
 }
-#line 5027 "conf_parser.c"
+#line 5026 "conf_parser.c"
     break;
 
   case 279: /* auth_flags_item: EXCEED_LIMIT  */
-#line 1608 "conf_parser.y"
+#line 1607 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_EXEMPT_LIMITS;
 }
-#line 5036 "conf_parser.c"
+#line 5035 "conf_parser.c"
     break;
 
   case 280: /* auth_flags_item: KLINE_EXEMPT  */
-#line 1612 "conf_parser.y"
+#line 1611 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_EXEMPT_KLINE;
 }
-#line 5045 "conf_parser.c"
+#line 5044 "conf_parser.c"
     break;
 
   case 281: /* auth_flags_item: XLINE_EXEMPT  */
-#line 1616 "conf_parser.y"
+#line 1615 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_EXEMPT_XLINE;
 }
-#line 5054 "conf_parser.c"
+#line 5053 "conf_parser.c"
     break;
 
   case 282: /* auth_flags_item: NEED_IDENT  */
-#line 1620 "conf_parser.y"
+#line 1619 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_REQUIRE_IDENT;
 }
-#line 5063 "conf_parser.c"
+#line 5062 "conf_parser.c"
     break;
 
   case 283: /* auth_flags_item: CAN_FLOOD  */
-#line 1624 "conf_parser.y"
+#line 1623 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_CAN_FLOOD;
 }
-#line 5072 "conf_parser.c"
+#line 5071 "conf_parser.c"
     break;
 
   case 284: /* auth_flags_item: NO_TILDE  */
-#line 1628 "conf_parser.y"
+#line 1627 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_NO_TILDE;
 }
-#line 5081 "conf_parser.c"
+#line 5080 "conf_parser.c"
     break;
 
   case 285: /* auth_flags_item: RESV_EXEMPT  */
-#line 1632 "conf_parser.y"
+#line 1631 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_EXEMPT_RESV;
 }
-#line 5090 "conf_parser.c"
+#line 5089 "conf_parser.c"
     break;
 
   case 286: /* auth_flags_item: T_WEBIRC  */
-#line 1636 "conf_parser.y"
+#line 1635 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_WEBIRC;
 }
-#line 5099 "conf_parser.c"
+#line 5098 "conf_parser.c"
     break;
 
   case 287: /* auth_flags_item: NEED_PASSWORD  */
-#line 1640 "conf_parser.y"
+#line 1639 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONF_AUTH_FLAG_REJECT_PASSWORD_MISMATCH;
 }
-#line 5108 "conf_parser.c"
+#line 5107 "conf_parser.c"
     break;
 
   case 288: /* auth_spoof: SPOOF '=' QSTRING ';'  */
-#line 1646 "conf_parser.y"
+#line 1645 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5118,11 +5117,11 @@ yyreduce:
   else
     conf_report_warning("Invalid auth::spoof; ignoring value");
 }
-#line 5122 "conf_parser.c"
+#line 5121 "conf_parser.c"
     break;
 
   case 289: /* $@13: %empty  */
-#line 1660 "conf_parser.y"
+#line 1659 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5130,11 +5129,11 @@ yyreduce:
   reset_block_state();
   strlcpy(block_state.rpass.buf, CONF_NOREASON, sizeof(block_state.rpass.buf));
 }
-#line 5134 "conf_parser.c"
+#line 5133 "conf_parser.c"
     break;
 
   case 290: /* resv_entry: RESV $@13 '{' resv_items '}' ';'  */
-#line 1667 "conf_parser.y"
+#line 1666 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5149,38 +5148,38 @@ yyreduce:
   if (conf_resv_add(&spec) == NULL)
     conf_report_error("Unable to add reservation");
 }
-#line 5153 "conf_parser.c"
+#line 5152 "conf_parser.c"
     break;
 
   case 297: /* resv_mask: MASK '=' QSTRING ';'  */
-#line 1686 "conf_parser.y"
+#line 1685 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
 }
-#line 5162 "conf_parser.c"
+#line 5161 "conf_parser.c"
     break;
 
   case 298: /* resv_reason: REASON '=' QSTRING ';'  */
-#line 1692 "conf_parser.y"
+#line 1691 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.rpass.buf, yylval.string, sizeof(block_state.rpass.buf));
 }
-#line 5171 "conf_parser.c"
+#line 5170 "conf_parser.c"
     break;
 
   case 299: /* resv_exempt: EXEMPT '=' QSTRING ';'  */
-#line 1698 "conf_parser.y"
+#line 1697 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     list_add(io_strdup(yylval.string), list_make_node(), &block_state.mask.list);
 }
-#line 5180 "conf_parser.c"
+#line 5179 "conf_parser.c"
     break;
 
   case 305: /* service_name: NAME '=' QSTRING ';'  */
-#line 1713 "conf_parser.y"
+#line 1712 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5191,11 +5190,11 @@ yyreduce:
     service->name = io_strdup(yylval.string);
   }
 }
-#line 5195 "conf_parser.c"
+#line 5194 "conf_parser.c"
     break;
 
   case 306: /* $@14: %empty  */
-#line 1729 "conf_parser.y"
+#line 1728 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5207,11 +5206,11 @@ yyreduce:
   strlcpy(block_state.host.buf, "*", sizeof(block_state.host.buf));
   block_state.flags.value = SHARED_ALL;
 }
-#line 5211 "conf_parser.c"
+#line 5210 "conf_parser.c"
     break;
 
   case 307: /* shared_entry: T_SHARED $@14 '{' shared_items '}' ';'  */
-#line 1740 "conf_parser.y"
+#line 1739 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5222,20 +5221,20 @@ yyreduce:
   shared->user = io_strdup(block_state.user.buf);
   shared->host = io_strdup(block_state.host.buf);
 }
-#line 5226 "conf_parser.c"
+#line 5225 "conf_parser.c"
     break;
 
   case 314: /* shared_name: NAME '=' QSTRING ';'  */
-#line 1755 "conf_parser.y"
+#line 1754 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
 }
-#line 5235 "conf_parser.c"
+#line 5234 "conf_parser.c"
     break;
 
   case 315: /* shared_user: USER '=' QSTRING ';'  */
-#line 1761 "conf_parser.y"
+#line 1760 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -5253,119 +5252,119 @@ yyreduce:
     nuh_split(&nuh);
   }
 }
-#line 5257 "conf_parser.c"
+#line 5256 "conf_parser.c"
     break;
 
   case 316: /* $@15: %empty  */
-#line 1780 "conf_parser.y"
+#line 1779 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value = 0;
 }
-#line 5266 "conf_parser.c"
+#line 5265 "conf_parser.c"
     break;
 
   case 320: /* shared_type_item: KLINE  */
-#line 1787 "conf_parser.y"
+#line 1786 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_KLINE;
 }
-#line 5275 "conf_parser.c"
+#line 5274 "conf_parser.c"
     break;
 
   case 321: /* shared_type_item: UNKLINE  */
-#line 1791 "conf_parser.y"
+#line 1790 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_UNKLINE;
 }
-#line 5284 "conf_parser.c"
+#line 5283 "conf_parser.c"
     break;
 
   case 322: /* shared_type_item: T_DLINE  */
-#line 1795 "conf_parser.y"
+#line 1794 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_DLINE;
 }
-#line 5293 "conf_parser.c"
+#line 5292 "conf_parser.c"
     break;
 
   case 323: /* shared_type_item: T_UNDLINE  */
-#line 1799 "conf_parser.y"
+#line 1798 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_UNDLINE;
 }
-#line 5302 "conf_parser.c"
+#line 5301 "conf_parser.c"
     break;
 
   case 324: /* shared_type_item: XLINE  */
-#line 1803 "conf_parser.y"
+#line 1802 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_XLINE;
 }
-#line 5311 "conf_parser.c"
+#line 5310 "conf_parser.c"
     break;
 
   case 325: /* shared_type_item: T_UNXLINE  */
-#line 1807 "conf_parser.y"
+#line 1806 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_UNXLINE;
 }
-#line 5320 "conf_parser.c"
+#line 5319 "conf_parser.c"
     break;
 
   case 326: /* shared_type_item: REHASH  */
-#line 1811 "conf_parser.y"
+#line 1810 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_REHASH;
 }
-#line 5329 "conf_parser.c"
+#line 5328 "conf_parser.c"
     break;
 
   case 327: /* shared_type_item: RESV  */
-#line 1815 "conf_parser.y"
+#line 1814 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_RESV;
 }
-#line 5338 "conf_parser.c"
+#line 5337 "conf_parser.c"
     break;
 
   case 328: /* shared_type_item: T_UNRESV  */
-#line 1819 "conf_parser.y"
+#line 1818 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_UNRESV;
 }
-#line 5347 "conf_parser.c"
+#line 5346 "conf_parser.c"
     break;
 
   case 329: /* shared_type_item: T_LOCOPS  */
-#line 1823 "conf_parser.y"
+#line 1822 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= SHARED_LOCOPS;
 }
-#line 5356 "conf_parser.c"
+#line 5355 "conf_parser.c"
     break;
 
   case 330: /* shared_type_item: T_ALL  */
-#line 1827 "conf_parser.y"
+#line 1826 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value = SHARED_ALL;
 }
-#line 5365 "conf_parser.c"
+#line 5364 "conf_parser.c"
     break;
 
   case 331: /* $@16: %empty  */
-#line 1837 "conf_parser.y"
+#line 1836 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5375,11 +5374,11 @@ yyreduce:
   strlcpy(block_state.name.buf, "*", sizeof(block_state.name.buf));
   block_state.flags.value = CLUSTER_ALL;
 }
-#line 5379 "conf_parser.c"
+#line 5378 "conf_parser.c"
     break;
 
   case 332: /* cluster_entry: T_CLUSTER $@16 '{' cluster_items '}' ';'  */
-#line 1846 "conf_parser.y"
+#line 1845 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5388,119 +5387,119 @@ yyreduce:
   cluster->type = block_state.flags.value;
   cluster->server = io_strdup(block_state.name.buf);
 }
-#line 5392 "conf_parser.c"
+#line 5391 "conf_parser.c"
     break;
 
   case 338: /* cluster_name: NAME '=' QSTRING ';'  */
-#line 1859 "conf_parser.y"
+#line 1858 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
 }
-#line 5401 "conf_parser.c"
+#line 5400 "conf_parser.c"
     break;
 
   case 339: /* $@17: %empty  */
-#line 1865 "conf_parser.y"
+#line 1864 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value = 0;
 }
-#line 5410 "conf_parser.c"
+#line 5409 "conf_parser.c"
     break;
 
   case 343: /* cluster_type_item: KLINE  */
-#line 1872 "conf_parser.y"
+#line 1871 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_KLINE;
 }
-#line 5419 "conf_parser.c"
+#line 5418 "conf_parser.c"
     break;
 
   case 344: /* cluster_type_item: UNKLINE  */
-#line 1876 "conf_parser.y"
+#line 1875 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_UNKLINE;
 }
-#line 5428 "conf_parser.c"
+#line 5427 "conf_parser.c"
     break;
 
   case 345: /* cluster_type_item: T_DLINE  */
-#line 1880 "conf_parser.y"
+#line 1879 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_DLINE;
 }
-#line 5437 "conf_parser.c"
+#line 5436 "conf_parser.c"
     break;
 
   case 346: /* cluster_type_item: T_UNDLINE  */
-#line 1884 "conf_parser.y"
+#line 1883 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_UNDLINE;
 }
-#line 5446 "conf_parser.c"
+#line 5445 "conf_parser.c"
     break;
 
   case 347: /* cluster_type_item: XLINE  */
-#line 1888 "conf_parser.y"
+#line 1887 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_XLINE;
 }
-#line 5455 "conf_parser.c"
+#line 5454 "conf_parser.c"
     break;
 
   case 348: /* cluster_type_item: T_UNXLINE  */
-#line 1892 "conf_parser.y"
+#line 1891 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_UNXLINE;
 }
-#line 5464 "conf_parser.c"
+#line 5463 "conf_parser.c"
     break;
 
   case 349: /* cluster_type_item: RESV  */
-#line 1896 "conf_parser.y"
+#line 1895 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_RESV;
 }
-#line 5473 "conf_parser.c"
+#line 5472 "conf_parser.c"
     break;
 
   case 350: /* cluster_type_item: T_UNRESV  */
-#line 1900 "conf_parser.y"
+#line 1899 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_UNRESV;
 }
-#line 5482 "conf_parser.c"
+#line 5481 "conf_parser.c"
     break;
 
   case 351: /* cluster_type_item: T_LOCOPS  */
-#line 1904 "conf_parser.y"
+#line 1903 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CLUSTER_LOCOPS;
 }
-#line 5491 "conf_parser.c"
+#line 5490 "conf_parser.c"
     break;
 
   case 352: /* cluster_type_item: T_ALL  */
-#line 1908 "conf_parser.y"
+#line 1907 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value = CLUSTER_ALL;
 }
-#line 5500 "conf_parser.c"
+#line 5499 "conf_parser.c"
     break;
 
   case 353: /* $@18: %empty  */
-#line 1918 "conf_parser.y"
+#line 1917 "conf_parser.y"
 {
 
   if (conf_parser_ctx.pass != 2)
@@ -5511,11 +5510,11 @@ yyreduce:
   block_state.timeout.value = CONNECT_DEFAULT_TIMEOUT_SEC;
   block_state.retry_delay_sec.value = CONNECT_DEFAULT_RETRY_DELAY_SEC;
 }
-#line 5515 "conf_parser.c"
+#line 5514 "conf_parser.c"
     break;
 
   case 354: /* connect_entry: CONNECT $@18 '{' connect_items '}' ';'  */
-#line 1928 "conf_parser.y"
+#line 1927 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5560,56 +5559,56 @@ yyreduce:
   connect_assign_class(connect, block_state.klass.buf);
   connect_dns_lookup(connect);
 }
-#line 5564 "conf_parser.c"
+#line 5563 "conf_parser.c"
     break;
 
   case 373: /* connect_name: NAME '=' QSTRING ';'  */
-#line 1992 "conf_parser.y"
+#line 1991 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
 }
-#line 5573 "conf_parser.c"
+#line 5572 "conf_parser.c"
     break;
 
   case 374: /* connect_host: HOST '=' QSTRING ';'  */
-#line 1998 "conf_parser.y"
+#line 1997 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.host.buf, yylval.string, sizeof(block_state.host.buf));
 }
-#line 5582 "conf_parser.c"
+#line 5581 "conf_parser.c"
     break;
 
   case 375: /* connect_timeout: TIMEOUT '=' timespec ';'  */
-#line 2004 "conf_parser.y"
+#line 2003 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.timeout.value = (yyvsp[-1].number);
 }
-#line 5591 "conf_parser.c"
+#line 5590 "conf_parser.c"
     break;
 
   case 376: /* connect_retry_delay: RETRY_DELAY '=' timespec ';'  */
-#line 2010 "conf_parser.y"
+#line 2009 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.retry_delay_sec.value = (yyvsp[-1].number);
 }
-#line 5600 "conf_parser.c"
+#line 5599 "conf_parser.c"
     break;
 
   case 377: /* connect_bind: T_BIND '=' QSTRING ';'  */
-#line 2016 "conf_parser.y"
+#line 2015 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.bind.buf, yylval.string, sizeof(block_state.bind.buf));
 }
-#line 5609 "conf_parser.c"
+#line 5608 "conf_parser.c"
     break;
 
   case 378: /* connect_send_password: SEND_PASSWORD '=' QSTRING ';'  */
-#line 2022 "conf_parser.y"
+#line 2021 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5621,11 +5620,11 @@ yyreduce:
   else
     strlcpy(block_state.spass.buf, yylval.string, sizeof(block_state.spass.buf));
 }
-#line 5625 "conf_parser.c"
+#line 5624 "conf_parser.c"
     break;
 
   case 379: /* connect_accept_password: ACCEPT_PASSWORD '=' QSTRING ';'  */
-#line 2035 "conf_parser.y"
+#line 2034 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5637,73 +5636,73 @@ yyreduce:
   else
     strlcpy(block_state.rpass.buf, yylval.string, sizeof(block_state.rpass.buf));
 }
-#line 5641 "conf_parser.c"
+#line 5640 "conf_parser.c"
     break;
 
   case 380: /* connect_tls_certificate_fingerprint: TLS_CERTIFICATE_FINGERPRINT '=' QSTRING ';'  */
-#line 2048 "conf_parser.y"
+#line 2047 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.cert.buf, yylval.string, sizeof(block_state.cert.buf));
 }
-#line 5650 "conf_parser.c"
+#line 5649 "conf_parser.c"
     break;
 
   case 381: /* connect_port: PORT '=' port_number ';'  */
-#line 2054 "conf_parser.y"
+#line 2053 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value = (yyvsp[-1].number);
 }
-#line 5659 "conf_parser.c"
+#line 5658 "conf_parser.c"
     break;
 
   case 382: /* connect_aftype: AFTYPE '=' T_IPV4 ';'  */
-#line 2060 "conf_parser.y"
+#line 2059 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.aftype.value = AF_INET;
 }
-#line 5668 "conf_parser.c"
+#line 5667 "conf_parser.c"
     break;
 
   case 383: /* connect_aftype: AFTYPE '=' T_IPV6 ';'  */
-#line 2064 "conf_parser.y"
+#line 2063 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.aftype.value = AF_INET6;
 }
-#line 5677 "conf_parser.c"
+#line 5676 "conf_parser.c"
     break;
 
   case 384: /* $@19: %empty  */
-#line 2070 "conf_parser.y"
+#line 2069 "conf_parser.y"
 {
   block_state.flags.value &= CONNECT_FLAG_ENCRYPTED_PASSWORD;
 }
-#line 5685 "conf_parser.c"
+#line 5684 "conf_parser.c"
     break;
 
   case 388: /* connect_flags_item: AUTOCONN  */
-#line 2076 "conf_parser.y"
+#line 2075 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONNECT_FLAG_ALLOW_AUTO_CONN;
 }
-#line 5694 "conf_parser.c"
+#line 5693 "conf_parser.c"
     break;
 
   case 389: /* connect_flags_item: T_TLS  */
-#line 2080 "conf_parser.y"
+#line 2079 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= CONNECT_FLAG_USE_TLS;
 }
-#line 5703 "conf_parser.c"
+#line 5702 "conf_parser.c"
     break;
 
   case 390: /* connect_encrypted: ENCRYPTED '=' TBOOL ';'  */
-#line 2086 "conf_parser.y"
+#line 2085 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -5713,47 +5712,47 @@ yyreduce:
       block_state.flags.value &= ~CONNECT_FLAG_ENCRYPTED_PASSWORD;
   }
 }
-#line 5717 "conf_parser.c"
+#line 5716 "conf_parser.c"
     break;
 
   case 391: /* connect_hub_mask: HUB_MASK '=' QSTRING ';'  */
-#line 2097 "conf_parser.y"
+#line 2096 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     list_add(io_strdup(yylval.string), list_make_node(), &block_state.hub.list);
 }
-#line 5726 "conf_parser.c"
+#line 5725 "conf_parser.c"
     break;
 
   case 392: /* connect_leaf_mask: LEAF_MASK '=' QSTRING ';'  */
-#line 2103 "conf_parser.y"
+#line 2102 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     list_add(io_strdup(yylval.string), list_make_node(), &block_state.leaf.list);
 }
-#line 5735 "conf_parser.c"
+#line 5734 "conf_parser.c"
     break;
 
   case 393: /* connect_class: CLASS '=' QSTRING ';'  */
-#line 2109 "conf_parser.y"
+#line 2108 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.klass.buf, yylval.string, sizeof(block_state.klass.buf));
 }
-#line 5744 "conf_parser.c"
+#line 5743 "conf_parser.c"
     break;
 
   case 394: /* $@20: %empty  */
-#line 2119 "conf_parser.y"
+#line 2118 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     reset_block_state();
 }
-#line 5753 "conf_parser.c"
+#line 5752 "conf_parser.c"
     break;
 
   case 395: /* kill_entry: KILL $@20 '{' kill_items '}' ';'  */
-#line 2123 "conf_parser.y"
+#line 2122 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5773,11 +5772,11 @@ yyreduce:
   if (conf_kill_add(&spec) == NULL)
     conf_report_error("Unable to add K-line");
 }
-#line 5777 "conf_parser.c"
+#line 5776 "conf_parser.c"
     break;
 
   case 401: /* kill_user: USER '=' QSTRING ';'  */
-#line 2147 "conf_parser.y"
+#line 2146 "conf_parser.y"
 {
 
   if (conf_parser_ctx.pass == 2)
@@ -5796,29 +5795,29 @@ yyreduce:
     nuh_split(&nuh);
   }
 }
-#line 5800 "conf_parser.c"
+#line 5799 "conf_parser.c"
     break;
 
   case 402: /* kill_reason: REASON '=' QSTRING ';'  */
-#line 2167 "conf_parser.y"
+#line 2166 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.rpass.buf, yylval.string, sizeof(block_state.rpass.buf));
 }
-#line 5809 "conf_parser.c"
+#line 5808 "conf_parser.c"
     break;
 
   case 403: /* $@21: %empty  */
-#line 2177 "conf_parser.y"
+#line 2176 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     reset_block_state();
 }
-#line 5818 "conf_parser.c"
+#line 5817 "conf_parser.c"
     break;
 
   case 404: /* deny_entry: DENY $@21 '{' deny_items '}' ';'  */
-#line 2181 "conf_parser.y"
+#line 2180 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5836,29 +5835,29 @@ yyreduce:
   if (conf_deny_add(&spec) == NULL)
     conf_report_error("Unable to add D-line");
 }
-#line 5840 "conf_parser.c"
+#line 5839 "conf_parser.c"
     break;
 
   case 410: /* deny_ip: IP '=' QSTRING ';'  */
-#line 2203 "conf_parser.y"
+#line 2202 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.addr.buf, yylval.string, sizeof(block_state.addr.buf));
 }
-#line 5849 "conf_parser.c"
+#line 5848 "conf_parser.c"
     break;
 
   case 411: /* deny_reason: REASON '=' QSTRING ';'  */
-#line 2209 "conf_parser.y"
+#line 2208 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.rpass.buf, yylval.string, sizeof(block_state.rpass.buf));
 }
-#line 5858 "conf_parser.c"
+#line 5857 "conf_parser.c"
     break;
 
   case 417: /* exempt_ip: IP '=' QSTRING ';'  */
-#line 2224 "conf_parser.y"
+#line 2223 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5866,20 +5865,20 @@ yyreduce:
   if (conf_exempt_add(yylval.string) == NULL)
     conf_report_error("Unable to add D-line exemption");
 }
-#line 5870 "conf_parser.c"
+#line 5869 "conf_parser.c"
     break;
 
   case 418: /* $@22: %empty  */
-#line 2237 "conf_parser.y"
+#line 2236 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     reset_block_state();
 }
-#line 5879 "conf_parser.c"
+#line 5878 "conf_parser.c"
     break;
 
   case 419: /* gecos_entry: GECOS $@22 '{' gecos_items '}' ';'  */
-#line 2241 "conf_parser.y"
+#line 2240 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -5893,288 +5892,288 @@ yyreduce:
   if (conf_gecos_add(&spec) == NULL)
     conf_report_error("Unable to add X-line");
 }
-#line 5897 "conf_parser.c"
+#line 5896 "conf_parser.c"
     break;
 
   case 425: /* gecos_name: NAME '=' QSTRING ';'  */
-#line 2259 "conf_parser.y"
+#line 2258 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
 }
-#line 5906 "conf_parser.c"
+#line 5905 "conf_parser.c"
     break;
 
   case 426: /* gecos_reason: REASON '=' QSTRING ';'  */
-#line 2265 "conf_parser.y"
+#line 2264 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     strlcpy(block_state.rpass.buf, yylval.string, sizeof(block_state.rpass.buf));
 }
-#line 5915 "conf_parser.c"
+#line 5914 "conf_parser.c"
     break;
 
   case 471: /* general_away_count: AWAY_COUNT '=' NUMBER ';'  */
-#line 2321 "conf_parser.y"
+#line 2320 "conf_parser.y"
 {
   ConfigGeneral.away_count = (yyvsp[-1].number);
 }
-#line 5923 "conf_parser.c"
+#line 5922 "conf_parser.c"
     break;
 
   case 472: /* general_away_time: AWAY_TIME '=' timespec ';'  */
-#line 2326 "conf_parser.y"
+#line 2325 "conf_parser.y"
 {
   ConfigGeneral.away_time = (yyvsp[-1].number);
 }
-#line 5931 "conf_parser.c"
+#line 5930 "conf_parser.c"
     break;
 
   case 473: /* general_max_monitor: MAX_MONITOR '=' NUMBER ';'  */
-#line 2331 "conf_parser.y"
+#line 2330 "conf_parser.y"
 {
   ConfigGeneral.max_monitor = (yyvsp[-1].number);
 }
-#line 5939 "conf_parser.c"
+#line 5938 "conf_parser.c"
     break;
 
   case 474: /* general_whowas_history_length: WHOWAS_HISTORY_LENGTH '=' NUMBER ';'  */
-#line 2336 "conf_parser.y"
+#line 2335 "conf_parser.y"
 {
   ConfigGeneral.whowas_history_length = (yyvsp[-1].number);
 }
-#line 5947 "conf_parser.c"
+#line 5946 "conf_parser.c"
     break;
 
   case 475: /* general_dline_min_cidr: DLINE_MIN_CIDR '=' NUMBER ';'  */
-#line 2341 "conf_parser.y"
+#line 2340 "conf_parser.y"
 {
   ConfigGeneral.dline_min_cidr = (yyvsp[-1].number);
 }
-#line 5955 "conf_parser.c"
+#line 5954 "conf_parser.c"
     break;
 
   case 476: /* general_dline_min_cidr6: DLINE_MIN_CIDR6 '=' NUMBER ';'  */
-#line 2346 "conf_parser.y"
+#line 2345 "conf_parser.y"
 {
   ConfigGeneral.dline_min_cidr6 = (yyvsp[-1].number);
 }
-#line 5963 "conf_parser.c"
+#line 5962 "conf_parser.c"
     break;
 
   case 477: /* general_kline_min_cidr: KLINE_MIN_CIDR '=' NUMBER ';'  */
-#line 2351 "conf_parser.y"
+#line 2350 "conf_parser.y"
 {
   ConfigGeneral.kline_min_cidr = (yyvsp[-1].number);
 }
-#line 5971 "conf_parser.c"
+#line 5970 "conf_parser.c"
     break;
 
   case 478: /* general_kline_min_cidr6: KLINE_MIN_CIDR6 '=' NUMBER ';'  */
-#line 2356 "conf_parser.y"
+#line 2355 "conf_parser.y"
 {
   ConfigGeneral.kline_min_cidr6 = (yyvsp[-1].number);
 }
-#line 5979 "conf_parser.c"
+#line 5978 "conf_parser.c"
     break;
 
   case 479: /* general_kill_chase_time_limit: KILL_CHASE_TIME_LIMIT '=' timespec ';'  */
-#line 2361 "conf_parser.y"
+#line 2360 "conf_parser.y"
 {
   ConfigGeneral.kill_chase_time_limit = (yyvsp[-1].number);
 }
-#line 5987 "conf_parser.c"
+#line 5986 "conf_parser.c"
     break;
 
   case 480: /* general_max_nick_time: MAX_NICK_TIME '=' timespec ';'  */
-#line 2366 "conf_parser.y"
+#line 2365 "conf_parser.y"
 {
   ConfigGeneral.max_nick_time = (yyvsp[-1].number);
 }
-#line 5995 "conf_parser.c"
+#line 5994 "conf_parser.c"
     break;
 
   case 481: /* general_max_nick_changes: MAX_NICK_CHANGES '=' NUMBER ';'  */
-#line 2371 "conf_parser.y"
+#line 2370 "conf_parser.y"
 {
   ConfigGeneral.max_nick_changes = (yyvsp[-1].number);
 }
-#line 6003 "conf_parser.c"
+#line 6002 "conf_parser.c"
     break;
 
   case 482: /* general_max_accept: MAX_ACCEPT '=' NUMBER ';'  */
-#line 2376 "conf_parser.y"
+#line 2375 "conf_parser.y"
 {
   ConfigGeneral.max_accept = (yyvsp[-1].number);
 }
-#line 6011 "conf_parser.c"
+#line 6010 "conf_parser.c"
     break;
 
   case 483: /* general_max_away_length: MAX_AWAY_LENGTH '=' NUMBER ';'  */
-#line 2381 "conf_parser.y"
+#line 2380 "conf_parser.y"
 {
   if ((yyvsp[-1].number) < 1 || (yyvsp[-1].number) > AWAYLEN)
     ConfigGeneral.max_away_length = AWAYLEN;
   else
     ConfigGeneral.max_away_length = (yyvsp[-1].number);
 }
-#line 6022 "conf_parser.c"
+#line 6021 "conf_parser.c"
     break;
 
   case 484: /* general_anti_spam_exit_message_time: ANTI_SPAM_EXIT_MESSAGE_TIME '=' timespec ';'  */
-#line 2389 "conf_parser.y"
+#line 2388 "conf_parser.y"
 {
   ConfigGeneral.anti_spam_exit_message_time = (yyvsp[-1].number);
 }
-#line 6030 "conf_parser.c"
+#line 6029 "conf_parser.c"
     break;
 
   case 485: /* general_ts_warn_delta: TS_WARN_DELTA '=' timespec ';'  */
-#line 2394 "conf_parser.y"
+#line 2393 "conf_parser.y"
 {
   ConfigGeneral.ts_warn_delta = (yyvsp[-1].number);
 }
-#line 6038 "conf_parser.c"
+#line 6037 "conf_parser.c"
     break;
 
   case 486: /* general_ts_max_delta: TS_MAX_DELTA '=' timespec ';'  */
-#line 2399 "conf_parser.y"
+#line 2398 "conf_parser.y"
 {
   ConfigGeneral.ts_max_delta = (yyvsp[-1].number);
 }
-#line 6046 "conf_parser.c"
+#line 6045 "conf_parser.c"
     break;
 
   case 487: /* general_invisible_on_connect: INVISIBLE_ON_CONNECT '=' TBOOL ';'  */
-#line 2404 "conf_parser.y"
+#line 2403 "conf_parser.y"
 {
   ConfigGeneral.invisible_on_connect = (yyvsp[-1].boolean);
 }
-#line 6054 "conf_parser.c"
+#line 6053 "conf_parser.c"
     break;
 
   case 488: /* general_warn_no_connect_block: WARN_NO_CONNECT_BLOCK '=' TBOOL ';'  */
-#line 2409 "conf_parser.y"
+#line 2408 "conf_parser.y"
 {
   ConfigGeneral.warn_no_connect_block = (yyvsp[-1].boolean);
 }
-#line 6062 "conf_parser.c"
+#line 6061 "conf_parser.c"
     break;
 
   case 489: /* general_stats_e_disabled: STATS_E_DISABLED '=' TBOOL ';'  */
-#line 2414 "conf_parser.y"
+#line 2413 "conf_parser.y"
 {
   ConfigGeneral.stats_e_disabled = (yyvsp[-1].boolean);
 }
-#line 6070 "conf_parser.c"
+#line 6069 "conf_parser.c"
     break;
 
   case 490: /* general_stats_u_oper_only: STATS_U_OPER_ONLY '=' TBOOL ';'  */
-#line 2419 "conf_parser.y"
+#line 2418 "conf_parser.y"
 {
   ConfigGeneral.stats_u_oper_only = (yyvsp[-1].boolean);
 }
-#line 6078 "conf_parser.c"
+#line 6077 "conf_parser.c"
     break;
 
   case 491: /* general_pace_wait: PACE_WAIT '=' timespec ';'  */
-#line 2424 "conf_parser.y"
+#line 2423 "conf_parser.y"
 {
   ConfigGeneral.pace_wait = (yyvsp[-1].number);
 }
-#line 6086 "conf_parser.c"
+#line 6085 "conf_parser.c"
     break;
 
   case 492: /* general_caller_id_wait: CALLER_ID_WAIT '=' timespec ';'  */
-#line 2429 "conf_parser.y"
+#line 2428 "conf_parser.y"
 {
   ConfigGeneral.caller_id_wait = (yyvsp[-1].number);
 }
-#line 6094 "conf_parser.c"
+#line 6093 "conf_parser.c"
     break;
 
   case 493: /* general_opers_bypass_callerid: OPERS_BYPASS_CALLERID '=' TBOOL ';'  */
-#line 2434 "conf_parser.y"
+#line 2433 "conf_parser.y"
 {
   ConfigGeneral.opers_bypass_callerid = (yyvsp[-1].boolean);
 }
-#line 6102 "conf_parser.c"
+#line 6101 "conf_parser.c"
     break;
 
   case 494: /* general_pace_wait_simple: PACE_WAIT_SIMPLE '=' timespec ';'  */
-#line 2439 "conf_parser.y"
+#line 2438 "conf_parser.y"
 {
   ConfigGeneral.pace_wait_simple = (yyvsp[-1].number);
 }
-#line 6110 "conf_parser.c"
+#line 6109 "conf_parser.c"
     break;
 
   case 495: /* general_short_motd: SHORT_MOTD '=' TBOOL ';'  */
-#line 2444 "conf_parser.y"
+#line 2443 "conf_parser.y"
 {
   ConfigGeneral.short_motd = (yyvsp[-1].boolean);
 }
-#line 6118 "conf_parser.c"
+#line 6117 "conf_parser.c"
     break;
 
   case 496: /* general_specials_in_ident: SPECIALS_IN_IDENT '=' NUMBER ';'  */
-#line 2449 "conf_parser.y"
+#line 2448 "conf_parser.y"
 {
   ConfigGeneral.specials_in_ident = (yyvsp[-1].number);
 }
-#line 6126 "conf_parser.c"
+#line 6125 "conf_parser.c"
     break;
 
   case 497: /* general_max_targets: MAX_TARGETS '=' NUMBER ';'  */
-#line 2454 "conf_parser.y"
+#line 2453 "conf_parser.y"
 {
   ConfigGeneral.max_targets = (yyvsp[-1].number);
 }
-#line 6134 "conf_parser.c"
+#line 6133 "conf_parser.c"
     break;
 
   case 498: /* general_ping_cookie: PING_COOKIE '=' TBOOL ';'  */
-#line 2459 "conf_parser.y"
+#line 2458 "conf_parser.y"
 {
   ConfigGeneral.ping_cookie = (yyvsp[-1].boolean);
 }
-#line 6142 "conf_parser.c"
+#line 6141 "conf_parser.c"
     break;
 
   case 499: /* general_disable_ident: DISABLE_IDENT '=' TBOOL ';'  */
-#line 2464 "conf_parser.y"
+#line 2463 "conf_parser.y"
 {
   ConfigGeneral.disable_ident = (yyvsp[-1].boolean);
 }
-#line 6150 "conf_parser.c"
+#line 6149 "conf_parser.c"
     break;
 
   case 500: /* general_disable_dns: DISABLE_DNS '=' TBOOL ';'  */
-#line 2469 "conf_parser.y"
+#line 2468 "conf_parser.y"
 {
   ConfigGeneral.disable_dns = (yyvsp[-1].boolean);
 }
-#line 6158 "conf_parser.c"
+#line 6157 "conf_parser.c"
     break;
 
   case 501: /* general_throttle_count: THROTTLE_COUNT '=' NUMBER ';'  */
-#line 2474 "conf_parser.y"
+#line 2473 "conf_parser.y"
 {
   ConfigGeneral.throttle_count = (yyvsp[-1].number);
 }
-#line 6166 "conf_parser.c"
+#line 6165 "conf_parser.c"
     break;
 
   case 502: /* general_throttle_time: THROTTLE_TIME '=' timespec ';'  */
-#line 2479 "conf_parser.y"
+#line 2478 "conf_parser.y"
 {
   ConfigGeneral.throttle_time = (yyvsp[-1].number);
 }
-#line 6174 "conf_parser.c"
+#line 6173 "conf_parser.c"
     break;
 
   case 503: /* general_oper_umodes: OPER_UMODES '=' QSTRING ';'  */
-#line 2484 "conf_parser.y"
+#line 2483 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6182,62 +6181,62 @@ yyreduce:
   io_free(ConfigGeneral.oper_umodes);
   ConfigGeneral.oper_umodes = io_strdup(yylval.string);
 }
-#line 6186 "conf_parser.c"
+#line 6185 "conf_parser.c"
     break;
 
   case 504: /* general_min_nonwildcard: MIN_NONWILDCARD '=' NUMBER ';'  */
-#line 2493 "conf_parser.y"
+#line 2492 "conf_parser.y"
 {
   ConfigGeneral.min_nonwildcard = (yyvsp[-1].number);
 }
-#line 6194 "conf_parser.c"
+#line 6193 "conf_parser.c"
     break;
 
   case 505: /* general_min_nonwildcard_simple: MIN_NONWILDCARD_SIMPLE '=' NUMBER ';'  */
-#line 2498 "conf_parser.y"
+#line 2497 "conf_parser.y"
 {
   ConfigGeneral.min_nonwildcard_simple = (yyvsp[-1].number);
 }
-#line 6202 "conf_parser.c"
+#line 6201 "conf_parser.c"
     break;
 
   case 506: /* general_default_floodcount: DEFAULT_FLOODCOUNT '=' NUMBER ';'  */
-#line 2503 "conf_parser.y"
+#line 2502 "conf_parser.y"
 {
   ConfigGeneral.default_floodcount = (yyvsp[-1].number);
 }
-#line 6210 "conf_parser.c"
+#line 6209 "conf_parser.c"
     break;
 
   case 507: /* general_default_floodtime: DEFAULT_FLOODTIME '=' timespec ';'  */
-#line 2508 "conf_parser.y"
+#line 2507 "conf_parser.y"
 {
   ConfigGeneral.default_floodtime = (yyvsp[-1].number);
 }
-#line 6218 "conf_parser.c"
+#line 6217 "conf_parser.c"
     break;
 
   case 508: /* general_ident_timeout: IDENT_TIMEOUT '=' timespec ';'  */
-#line 2513 "conf_parser.y"
+#line 2512 "conf_parser.y"
 {
   if ((yyvsp[-1].number) < 1 || (yyvsp[-1].number) > 30)
     break;
 
   ConfigGeneral.ident_timeout = (yyvsp[-1].number);
 }
-#line 6229 "conf_parser.c"
+#line 6228 "conf_parser.c"
     break;
 
   case 509: /* general_registration_timeout: REGISTRATION_TIMEOUT '=' timespec ';'  */
-#line 2521 "conf_parser.y"
+#line 2520 "conf_parser.y"
 {
   ConfigGeneral.registration_timeout = (yyvsp[-1].number);
 }
-#line 6237 "conf_parser.c"
+#line 6236 "conf_parser.c"
     break;
 
   case 510: /* general_sasl_service: SASL_SERVICE '=' QSTRING ';'  */
-#line 2526 "conf_parser.y"
+#line 2525 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6256,11 +6255,11 @@ yyreduce:
 
   ConfigGeneral.sasl_service = io_strdup((yyvsp[-1].string));
 }
-#line 6260 "conf_parser.c"
+#line 6259 "conf_parser.c"
     break;
 
   case 521: /* cloak_enabled: ENABLED '=' TBOOL ';'  */
-#line 2561 "conf_parser.y"
+#line 2560 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6271,11 +6270,11 @@ yyreduce:
   else
     cloak_set_disabled();
 }
-#line 6275 "conf_parser.c"
+#line 6274 "conf_parser.c"
     break;
 
   case 522: /* cloak_cidr_len_ipv4: CIDR_LEN_IPV4 '=' NUMBER ';'  */
-#line 2573 "conf_parser.y"
+#line 2572 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6283,11 +6282,11 @@ yyreduce:
   ConfigCloak.cidr_len_ipv4 = (yyvsp[-1].number);
   cloak_set_cidr_len_ipv4((yyvsp[-1].number));
 }
-#line 6287 "conf_parser.c"
+#line 6286 "conf_parser.c"
     break;
 
   case 523: /* cloak_cidr_len_ipv6: CIDR_LEN_IPV6 '=' NUMBER ';'  */
-#line 2582 "conf_parser.y"
+#line 2581 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6295,11 +6294,11 @@ yyreduce:
   ConfigCloak.cidr_len_ipv6 = (yyvsp[-1].number);
   cloak_set_cidr_len_ipv6((yyvsp[-1].number));
 }
-#line 6299 "conf_parser.c"
+#line 6298 "conf_parser.c"
     break;
 
   case 524: /* cloak_num_bits: NUM_BITS '=' NUMBER ';'  */
-#line 2591 "conf_parser.y"
+#line 2590 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6307,11 +6306,11 @@ yyreduce:
   ConfigCloak.num_bits = (yyvsp[-1].number);
   cloak_set_num_bits((yyvsp[-1].number));
 }
-#line 6311 "conf_parser.c"
+#line 6310 "conf_parser.c"
     break;
 
   case 525: /* cloak_secret: SECRET '=' QSTRING ';'  */
-#line 2600 "conf_parser.y"
+#line 2599 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6320,11 +6319,11 @@ yyreduce:
   ConfigCloak.secret = io_strdup((yyvsp[-1].string));
   cloak_set_secret((yyvsp[-1].string));
 }
-#line 6324 "conf_parser.c"
+#line 6323 "conf_parser.c"
     break;
 
   case 526: /* cloak_suffix: SUFFIX '=' QSTRING ';'  */
-#line 2610 "conf_parser.y"
+#line 2609 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6333,107 +6332,107 @@ yyreduce:
   ConfigCloak.suffix = io_strdup((yyvsp[-1].string));
   cloak_set_suffix((yyvsp[-1].string));
 }
-#line 6337 "conf_parser.c"
+#line 6336 "conf_parser.c"
     break;
 
   case 547: /* channel_disable_fake_channels: DISABLE_FAKE_CHANNELS '=' TBOOL ';'  */
-#line 2645 "conf_parser.y"
+#line 2644 "conf_parser.y"
 {
   ConfigChannel.disable_fake_channels = (yyvsp[-1].boolean);
 }
-#line 6345 "conf_parser.c"
+#line 6344 "conf_parser.c"
     break;
 
   case 548: /* channel_invite_client_count: INVITE_CLIENT_COUNT '=' NUMBER ';'  */
-#line 2650 "conf_parser.y"
+#line 2649 "conf_parser.y"
 {
   ConfigChannel.invite_client_count = (yyvsp[-1].number);
 }
-#line 6353 "conf_parser.c"
+#line 6352 "conf_parser.c"
     break;
 
   case 549: /* channel_invite_client_time: INVITE_CLIENT_TIME '=' timespec ';'  */
-#line 2655 "conf_parser.y"
+#line 2654 "conf_parser.y"
 {
   ConfigChannel.invite_client_time = (yyvsp[-1].number);
 }
-#line 6361 "conf_parser.c"
+#line 6360 "conf_parser.c"
     break;
 
   case 550: /* channel_invite_delay_channel: INVITE_DELAY_CHANNEL '=' timespec ';'  */
-#line 2660 "conf_parser.y"
+#line 2659 "conf_parser.y"
 {
   ConfigChannel.invite_delay_channel = (yyvsp[-1].number);
 }
-#line 6369 "conf_parser.c"
+#line 6368 "conf_parser.c"
     break;
 
   case 551: /* channel_invite_expire_time: INVITE_EXPIRE_TIME '=' timespec ';'  */
-#line 2665 "conf_parser.y"
+#line 2664 "conf_parser.y"
 {
   ConfigChannel.invite_expire_time = (yyvsp[-1].number);
 }
-#line 6377 "conf_parser.c"
+#line 6376 "conf_parser.c"
     break;
 
   case 552: /* channel_knock_client_count: KNOCK_CLIENT_COUNT '=' NUMBER ';'  */
-#line 2670 "conf_parser.y"
+#line 2669 "conf_parser.y"
 {
   ConfigChannel.knock_client_count = (yyvsp[-1].number);
 }
-#line 6385 "conf_parser.c"
+#line 6384 "conf_parser.c"
     break;
 
   case 553: /* channel_knock_client_time: KNOCK_CLIENT_TIME '=' timespec ';'  */
-#line 2675 "conf_parser.y"
+#line 2674 "conf_parser.y"
 {
   ConfigChannel.knock_client_time = (yyvsp[-1].number);
 }
-#line 6393 "conf_parser.c"
+#line 6392 "conf_parser.c"
     break;
 
   case 554: /* channel_knock_delay_channel: KNOCK_DELAY_CHANNEL '=' timespec ';'  */
-#line 2680 "conf_parser.y"
+#line 2679 "conf_parser.y"
 {
   ConfigChannel.knock_delay_channel = (yyvsp[-1].number);
 }
-#line 6401 "conf_parser.c"
+#line 6400 "conf_parser.c"
     break;
 
   case 555: /* channel_max_channels: MAX_CHANNELS '=' NUMBER ';'  */
-#line 2685 "conf_parser.y"
+#line 2684 "conf_parser.y"
 {
   ConfigChannel.max_channels = (yyvsp[-1].number);
 }
-#line 6409 "conf_parser.c"
+#line 6408 "conf_parser.c"
     break;
 
   case 556: /* channel_max_invites: MAX_INVITES '=' NUMBER ';'  */
-#line 2690 "conf_parser.y"
+#line 2689 "conf_parser.y"
 {
   ConfigChannel.max_invites = (yyvsp[-1].number);
 }
-#line 6417 "conf_parser.c"
+#line 6416 "conf_parser.c"
     break;
 
   case 557: /* channel_max_bans: MAX_BANS '=' NUMBER ';'  */
-#line 2695 "conf_parser.y"
+#line 2694 "conf_parser.y"
 {
   ConfigChannel.max_bans = (yyvsp[-1].number);
 }
-#line 6425 "conf_parser.c"
+#line 6424 "conf_parser.c"
     break;
 
   case 558: /* channel_max_bans_large: MAX_BANS_LARGE '=' NUMBER ';'  */
-#line 2700 "conf_parser.y"
+#line 2699 "conf_parser.y"
 {
   ConfigChannel.max_bans_large = (yyvsp[-1].number);
 }
-#line 6433 "conf_parser.c"
+#line 6432 "conf_parser.c"
     break;
 
   case 559: /* channel_max_kick_length: MAX_KICK_LENGTH '=' NUMBER ';'  */
-#line 2705 "conf_parser.y"
+#line 2704 "conf_parser.y"
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -6450,61 +6449,56 @@ yyreduce:
   else
     ConfigChannel.max_kick_length = (yyvsp[-1].number);
 }
-#line 6454 "conf_parser.c"
+#line 6453 "conf_parser.c"
     break;
 
   case 560: /* channel_max_topic_length: MAX_TOPIC_LENGTH '=' NUMBER ';'  */
-#line 2723 "conf_parser.y"
+#line 2722 "conf_parser.y"
 {
   if ((yyvsp[-1].number) < 1 || (yyvsp[-1].number) > TOPICLEN)
     ConfigChannel.max_topic_length = TOPICLEN;
   else
     ConfigChannel.max_topic_length = (yyvsp[-1].number);
 }
-#line 6465 "conf_parser.c"
+#line 6464 "conf_parser.c"
     break;
 
   case 561: /* channel_default_join_flood_count: DEFAULT_JOIN_FLOOD_COUNT '=' NUMBER ';'  */
-#line 2731 "conf_parser.y"
+#line 2730 "conf_parser.y"
 {
   ConfigChannel.default_join_flood_count = (yyvsp[-1].number);
 }
-#line 6473 "conf_parser.c"
+#line 6472 "conf_parser.c"
     break;
 
   case 562: /* channel_default_join_flood_time: DEFAULT_JOIN_FLOOD_TIME '=' timespec ';'  */
-#line 2736 "conf_parser.y"
+#line 2735 "conf_parser.y"
 {
   ConfigChannel.default_join_flood_time = (yyvsp[-1].number);
 }
-#line 6481 "conf_parser.c"
+#line 6480 "conf_parser.c"
     break;
 
   case 575: /* serverhide_flatten_links: FLATTEN_LINKS '=' TBOOL ';'  */
-#line 2758 "conf_parser.y"
+#line 2757 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     ConfigServerHide.flatten_links = (yyvsp[-1].boolean);
 }
-#line 6490 "conf_parser.c"
+#line 6489 "conf_parser.c"
     break;
 
   case 576: /* serverhide_flatten_links_delay: FLATTEN_LINKS_DELAY '=' timespec ';'  */
-#line 2764 "conf_parser.y"
+#line 2763 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
-  {
-    uintmax_t interval_seconds = (yyvsp[-1].number);
-    ConfigServerHide.flatten_links_delay = interval_seconds;
-
-    links_cache_set_timer(interval_seconds);
-  }
+    ConfigServerHide.flatten_links_delay = (yyvsp[-1].number);
 }
-#line 6504 "conf_parser.c"
+#line 6498 "conf_parser.c"
     break;
 
   case 577: /* serverhide_flatten_links_file: FLATTEN_LINKS_FILE '=' QSTRING ';'  */
-#line 2775 "conf_parser.y"
+#line 2769 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -6512,38 +6506,38 @@ yyreduce:
     ConfigServerHide.flatten_links_file = io_strdup(yylval.string);
   }
 }
-#line 6516 "conf_parser.c"
+#line 6510 "conf_parser.c"
     break;
 
   case 578: /* serverhide_disable_remote_commands: DISABLE_REMOTE_COMMANDS '=' TBOOL ';'  */
-#line 2784 "conf_parser.y"
+#line 2778 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     ConfigServerHide.disable_remote_commands = (yyvsp[-1].boolean);
 }
-#line 6525 "conf_parser.c"
+#line 6519 "conf_parser.c"
     break;
 
   case 579: /* serverhide_hide_servers: HIDE_SERVERS '=' TBOOL ';'  */
-#line 2790 "conf_parser.y"
+#line 2784 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     ConfigServerHide.hide_servers = (yyvsp[-1].boolean);
 }
-#line 6534 "conf_parser.c"
+#line 6528 "conf_parser.c"
     break;
 
   case 580: /* serverhide_hide_services: HIDE_SERVICES '=' TBOOL ';'  */
-#line 2796 "conf_parser.y"
+#line 2790 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     ConfigServerHide.hide_services = (yyvsp[-1].boolean);
 }
-#line 6543 "conf_parser.c"
+#line 6537 "conf_parser.c"
     break;
 
   case 581: /* serverhide_hidden_name: HIDDEN_NAME '=' QSTRING ';'  */
-#line 2802 "conf_parser.y"
+#line 2796 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
   {
@@ -6551,20 +6545,20 @@ yyreduce:
     ConfigServerHide.hidden_name = io_strdup(yylval.string);
   }
 }
-#line 6555 "conf_parser.c"
+#line 6549 "conf_parser.c"
     break;
 
   case 582: /* serverhide_hidden: HIDDEN '=' TBOOL ';'  */
-#line 2811 "conf_parser.y"
+#line 2805 "conf_parser.y"
 {
   if (conf_parser_ctx.pass == 2)
     ConfigServerHide.hidden = (yyvsp[-1].boolean);
 }
-#line 6564 "conf_parser.c"
+#line 6558 "conf_parser.c"
     break;
 
 
-#line 6568 "conf_parser.c"
+#line 6562 "conf_parser.c"
 
       default: break;
     }

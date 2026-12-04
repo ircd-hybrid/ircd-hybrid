@@ -19,7 +19,6 @@
 #include "memory.h"
 
 #include "client.h"
-#include "conf.h"
 #include "ircd.h"
 #include "links_cache.h"
 
@@ -34,6 +33,8 @@ static const char *const LINKS_CACHE_KEY_USER_COUNT = "user_count";
 
 
 static event_handle_t update_timer;
+static char *cache_file_path;
+static bool cache_hide_services;
 static list_t cache_buffer_A;
 static list_t cache_buffer_B;
 static list_t *live_cache_ptr = &cache_buffer_A;
@@ -41,7 +42,7 @@ static links_cache_metadata_t cache_metadata;
 
 static void _links_cache_update(void *unused);
 static void _links_cache_write_file(void);
-static void _links_cache_read_file(void);
+static void _links_cache_read_file(const char *file_path);
 static void _links_cache_clear_buffer(list_t *buffer);
 
 static void
@@ -56,20 +57,21 @@ _links_cache_destroy_entry(links_cache_entry_t *entry)
 }
 
 void
-links_cache_set_timer(uintmax_t new_interval_seconds)
+links_cache_configure(const char *file_path, unsigned int interval_seconds, bool hide_services)
 {
-  assert(live_cache_ptr == &cache_buffer_A || live_cache_ptr == &cache_buffer_B);
+  char *const new_file_path = string_is_empty(file_path) ? NULL : io_strdup(file_path);
 
-  const uintmax_t interval_ms = new_interval_seconds * 1000ULL;
-  if (interval_ms > 0)
+  io_free(cache_file_path);
+  cache_file_path = new_file_path;
+  cache_hide_services = hide_services;
+
+  if (interval_seconds > 0)
   {
+    const uintmax_t interval_ms = (uintmax_t)interval_seconds * 1000ULL;
     if (update_timer == NULL)
       update_timer = event_create(ircd_event_manager, "links_cache_update", _links_cache_update, interval_ms, false, NULL, NULL);
     else
       event_set_interval_ms(update_timer, interval_ms);
-
-    if (list_is_empty(live_cache_ptr))
-      _links_cache_update(NULL);
 
     event_schedule(update_timer);
   }
@@ -85,14 +87,10 @@ links_cache_set_timer(uintmax_t new_interval_seconds)
 }
 
 void
-links_cache_init(void)
+links_cache_init(const char *file_path, unsigned int interval_seconds, bool hide_services)
 {
-  static bool initialized = false;
-  if (initialized)
-    return;
-  initialized = true;
-
-  _links_cache_read_file();
+  _links_cache_read_file(file_path);
+  links_cache_configure(file_path, interval_seconds, hide_services);
 }
 
 const list_t *
@@ -137,7 +135,7 @@ _links_cache_update(void *unused)
     const struct Client *const server = node->data;
     if (client_is_hidden(server) || client_is_me(server))
       continue;
-    if (client_is_service(server) && ConfigServerHide.hide_services)
+    if (client_is_service(server) && cache_hide_services)
       continue;
 
     links_cache_entry_t *const entry = io_calloc(sizeof(*entry));
@@ -163,7 +161,7 @@ _links_cache_update(void *unused)
 static void
 _links_cache_write_file(void)
 {
-  if (string_is_empty(ConfigServerHide.flatten_links_file))
+  if (cache_file_path == NULL)
     return;
 
   json_t *root = json_object();
@@ -194,25 +192,25 @@ _links_cache_write_file(void)
     json_array_append_new(servers_array, json_entry);
   }
 
-  if (json_dump_file(root, ConfigServerHide.flatten_links_file, JSON_INDENT(4)))
-    log_write(LOG_TYPE_IRCD, "Error writing links_cache JSON data to '%s'", ConfigServerHide.flatten_links_file);
+  if (json_dump_file(root, cache_file_path, JSON_INDENT(4)))
+    log_write(LOG_TYPE_IRCD, "Error writing links_cache JSON data to '%s'", cache_file_path);
 
   json_decref(root);
 }
 
 static void
-_links_cache_read_file(void)
+_links_cache_read_file(const char *file_path)
 {
-  if (string_is_empty(ConfigServerHide.flatten_links_file))
+  if (string_is_empty(file_path))
     return;
 
   json_error_t error;
-  json_t *root = json_load_file(ConfigServerHide.flatten_links_file, 0, &error);
+  json_t *root = json_load_file(file_path, 0, &error);
   if (root == NULL)
   {
     if (errno != ENOENT)
       log_write(LOG_TYPE_IRCD, "Could not load links_cache file '%s': %s (line %d)",
-                ConfigServerHide.flatten_links_file, error.text, error.line);
+                file_path, error.text, error.line);
     return;
   }
 
@@ -226,7 +224,7 @@ _links_cache_read_file(void)
   if (json_is_array(servers_array) == 0)
   {
     log_write(LOG_TYPE_IRCD, "Error in '%s': '%s' is not a JSON array.",
-              ConfigServerHide.flatten_links_file, LINKS_CACHE_KEY_SERVERS);
+              file_path, LINKS_CACHE_KEY_SERVERS);
     json_decref(root);
     return;
   }

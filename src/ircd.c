@@ -486,8 +486,9 @@ main(int argc, char *argv[])
   channel_mode_init();
   capab_init();
   _initialize_global_set_options();  /* Has to be called after conf_read_files() */
-  links_cache_init();
   _ircd_init_me();
+  links_cache_init(ConfigServerHide.flatten_links_file, ConfigServerHide.flatten_links_delay,
+                   ConfigServerHide.hide_services);
 
   conf_db_load_all();
 

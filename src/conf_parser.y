@@ -50,7 +50,6 @@
 #include "ircd.h"
 #include "ircd_module.h"
 #include "ircd_defs.h"
-#include "links_cache.h"
 #include "listener.h"
 #include "motd.h"
 #include "nuh.h"
@@ -2763,12 +2762,7 @@ serverhide_flatten_links: FLATTEN_LINKS '=' TBOOL ';'
 serverhide_flatten_links_delay: FLATTEN_LINKS_DELAY '=' timespec ';'
 {
   if (conf_parser_ctx.pass == 2)
-  {
-    uintmax_t interval_seconds = $3;
-    ConfigServerHide.flatten_links_delay = interval_seconds;
-
-    links_cache_set_timer(interval_seconds);
-  }
+    ConfigServerHide.flatten_links_delay = $3;
 };
 
 serverhide_flatten_links_file: FLATTEN_LINKS_FILE '=' QSTRING ';'

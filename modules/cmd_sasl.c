@@ -42,7 +42,7 @@ enum
   SASL_MECHANISM_LIST_LENGTH_MAX = IRCD_BUFSIZE - 2,
   SASL_ATTEMPTS_MAX = 10,
   SASL_ATTEMPT_WINDOW_SEC = 60,
-  SASL_TIMEOUT_SEC = 60,
+  SASL_ATTEMPT_TIMEOUT_MS = 60000,
   SASL_SESSION_BUCKET_COUNT_INITIAL = 256,
   SASL_SESSION_LOAD_FACTOR_MAX = 4
 };
@@ -70,7 +70,7 @@ struct SaslSession
   enum sasl_state state;
   unsigned int attempt_count;
   uintmax_t attempt_window_start_time;
-  uintmax_t attempt_start_time;
+  uintmax_t attempt_deadline_ms;
   size_t message_length;
   bool message_padded;
   char agent_uid[IDLEN + 1];
@@ -279,10 +279,26 @@ sasl_session_release_uid(struct SaslSession *session)
 }
 
 static void
+_sasl_update_session_expiry(void)
+{
+  const struct SaslSession *const session = list_peek_head(&pending_sessions);
+  const event_status_t status = session
+    ? event_schedule_at(session_expiry_event, session->attempt_deadline_ms)
+    : event_unschedule(session_expiry_event);
+  assert(status == EVENT_SUCCESS);
+  (void)status;
+}
+
+static void
 sasl_session_reset(struct SaslSession *session)
 {
   if (sasl_session_is_pending(session))
+  {
+    const bool was_head = list_peek_head(&pending_sessions) == session;
     list_remove(&session->pending_node, &pending_sessions);
+    if (was_head)
+      _sasl_update_session_expiry();
+  }
 
   session->state = SASL_STATE_IDLE;
   session->agent_uid[0] = '\0';
@@ -453,13 +469,14 @@ static void
 sasl_session_start(struct SaslSession *session, const char *mechanism)
 {
   struct Client *const client = session->client;
-  const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
+  const uintmax_t now_ms = io_time_get_monotonic_ms_total();
+  const uintmax_t now_sec = now_ms / 1000;
 
   assert(!sasl_session_is_pending(session));
 
-  if (session->attempt_count == 0 || now - session->attempt_window_start_time >= SASL_ATTEMPT_WINDOW_SEC)
+  if (session->attempt_count == 0 || now_sec - session->attempt_window_start_time >= SASL_ATTEMPT_WINDOW_SEC)
   {
-    session->attempt_window_start_time = now;
+    session->attempt_window_start_time = now_sec;
     session->attempt_count = 0;
   }
 
@@ -493,11 +510,14 @@ sasl_session_start(struct SaslSession *session, const char *mechanism)
   assert(client_id_has_valid_uid(client));
 
   session->state = SASL_STATE_WAIT_SERVER;
-  session->attempt_start_time = now;
+  session->attempt_deadline_ms =
+    IO_MIN(now_ms, EVENT_TIME_NEVER - 1 - SASL_ATTEMPT_TIMEOUT_MS) + SASL_ATTEMPT_TIMEOUT_MS;
   ++session->attempt_count;
 
   /* A fixed timeout keeps insertion order equal to deadline order. */
   list_add_tail(session, &session->pending_node, &pending_sessions);
+  if (list_peek_head(&pending_sessions) == session)
+    _sasl_update_session_expiry();
 
   struct Client *const server = sasl_server;
   sendto_one(server, ":%s ENCAP %s SASL %s * H %s %s %c",
@@ -765,17 +785,13 @@ sasl_client_exit_hook(void *ctx_)
 }
 
 static void
-sasl_expire_sessions(void *unused)
+_sasl_expire_session(void *unused)
 {
-  const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
-  struct SaslSession *session;
+  (void)unused;
 
-  while ((session = list_peek_head(&pending_sessions)))
-  {
-    if (now - session->attempt_start_time < SASL_TIMEOUT_SEC)
-      break;
-    sasl_session_abort(session, ERR_SASLFAIL);
-  }
+  struct SaslSession *const session = list_peek_head(&pending_sessions);
+  assert(session);
+  sasl_session_abort(session, ERR_SASLFAIL);
 }
 
 static struct Command command_table[] =
@@ -827,19 +843,8 @@ init_handler(void *context, char *error_message, size_t error_message_size)
   }
 
   session_expiry_event =
-    event_create(ircd_event_manager, "sasl_expire_sessions", sasl_expire_sessions, 1000, false, NULL, NULL);
-  const event_status_t status = event_schedule(session_expiry_event);
-  if (status != EVENT_SUCCESS)
-  {
-    event_destroy(session_expiry_event);
-    session_expiry_event = NULL;
-    command_del_array(command_table, IO_ARRAY_LENGTH(command_table));
-    cap_unregister(&sasl_capability);
-
-    snprintf(error_message, error_message_size, "could not schedule SASL session expiry: %s",
-             event_status_to_string(status));
-    return false;
-  }
+    event_create(ircd_event_manager, "sasl_session_expiry", _sasl_expire_session, SASL_ATTEMPT_TIMEOUT_MS, true, NULL, NULL);
+  assert(session_expiry_event);
 
   hook_install(ircd_hook_cap_change, sasl_cap_change_hook, HOOK_PRIORITY_DEFAULT);
   hook_install(ircd_hook_conf_read, sasl_conf_read_hook, HOOK_PRIORITY_DEFAULT);
@@ -852,8 +857,6 @@ init_handler(void *context, char *error_message, size_t error_message_size)
 static void
 exit_handler(void *context)
 {
-  event_destroy(session_expiry_event);
-
   hook_uninstall(ircd_hook_cap_change, sasl_cap_change_hook);
   hook_uninstall(ircd_hook_conf_read, sasl_conf_read_hook);
   hook_uninstall(ircd_hook_user_register_local_prepare, sasl_user_register_local_prepare_hook);
@@ -876,6 +879,9 @@ exit_handler(void *context)
   session_table = NULL;
   session_bucket_count = 0;
   assert(session_count == 0 && list_is_empty(&pending_sessions));
+
+  event_destroy(session_expiry_event);
+  session_expiry_event = NULL;
 
   sasl_server_reset();
 

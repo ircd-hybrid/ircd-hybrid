@@ -274,7 +274,6 @@ _conf_parser_quantity_from_decimal(const char *text, unsigned int unit, unsigned
 %token  HOST
 %token  HUB
 %token  HUB_MASK
-%token  IDENT_TIMEOUT
 %token  INPUT_FLOOD
 %token  INVISIBLE_ON_CONNECT
 %token  INVITE_CLIENT_COUNT
@@ -2310,7 +2309,6 @@ general_item:       general_away_count |
                     general_kline_min_cidr6 |
                     general_stats_e_disabled |
                     general_max_monitor |
-                    general_ident_timeout |
                     general_registration_timeout |
                     general_sasl_service |
                     error;
@@ -2506,14 +2504,6 @@ general_default_floodcount: DEFAULT_FLOODCOUNT '=' NUMBER ';'
 general_default_floodtime: DEFAULT_FLOODTIME '=' timespec ';'
 {
   ConfigGeneral.default_floodtime = $3;
-};
-
-general_ident_timeout: IDENT_TIMEOUT '=' timespec ';'
-{
-  if ($3 < 1 || $3 > 30)
-    break;
-
-  ConfigGeneral.ident_timeout = $3;
 };
 
 general_registration_timeout: REGISTRATION_TIMEOUT '=' timespec ';'

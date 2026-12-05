@@ -74,7 +74,6 @@ struct config_general_entry
   unsigned int default_floodtime;
   unsigned int throttle_count;
   unsigned int throttle_time;
-  unsigned int ident_timeout;
   unsigned int registration_timeout;
   bool warn_no_connect_block;
   bool invisible_on_connect;

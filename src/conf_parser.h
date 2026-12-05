@@ -119,153 +119,152 @@ extern int yydebug;
     HOST = 314,                    /* HOST  */
     HUB = 315,                     /* HUB  */
     HUB_MASK = 316,                /* HUB_MASK  */
-    IDENT_TIMEOUT = 317,           /* IDENT_TIMEOUT  */
-    INPUT_FLOOD = 318,             /* INPUT_FLOOD  */
-    INVISIBLE_ON_CONNECT = 319,    /* INVISIBLE_ON_CONNECT  */
-    INVITE_CLIENT_COUNT = 320,     /* INVITE_CLIENT_COUNT  */
-    INVITE_CLIENT_TIME = 321,      /* INVITE_CLIENT_TIME  */
-    INVITE_DELAY_CHANNEL = 322,    /* INVITE_DELAY_CHANNEL  */
-    INVITE_EXPIRE_TIME = 323,      /* INVITE_EXPIRE_TIME  */
-    IP = 324,                      /* IP  */
-    IRCD_AUTH = 325,               /* IRCD_AUTH  */
-    IRCD_FLAGS = 326,              /* IRCD_FLAGS  */
-    IRCD_SID = 327,                /* IRCD_SID  */
-    JOIN = 328,                    /* JOIN  */
-    KILL = 329,                    /* KILL  */
-    KILL_CHASE_TIME_LIMIT = 330,   /* KILL_CHASE_TIME_LIMIT  */
-    KLINE = 331,                   /* KLINE  */
-    KLINE_EXEMPT = 332,            /* KLINE_EXEMPT  */
-    KLINE_MIN_CIDR = 333,          /* KLINE_MIN_CIDR  */
-    KLINE_MIN_CIDR6 = 334,         /* KLINE_MIN_CIDR6  */
-    KNOCK_CLIENT_COUNT = 335,      /* KNOCK_CLIENT_COUNT  */
-    KNOCK_CLIENT_TIME = 336,       /* KNOCK_CLIENT_TIME  */
-    KNOCK_DELAY_CHANNEL = 337,     /* KNOCK_DELAY_CHANNEL  */
-    LEAF_MASK = 338,               /* LEAF_MASK  */
-    LISTEN = 339,                  /* LISTEN  */
-    LOADMODULE = 340,              /* LOADMODULE  */
-    MASK = 341,                    /* MASK  */
-    MASS = 342,                    /* MASS  */
-    MAX_ACCEPT = 343,              /* MAX_ACCEPT  */
-    MAX_AWAY_LENGTH = 344,         /* MAX_AWAY_LENGTH  */
-    MAX_BANS = 345,                /* MAX_BANS  */
-    MAX_BANS_LARGE = 346,          /* MAX_BANS_LARGE  */
-    MAX_CHANNELS = 347,            /* MAX_CHANNELS  */
-    MAX_INVITES = 348,             /* MAX_INVITES  */
-    MAX_KICK_LENGTH = 349,         /* MAX_KICK_LENGTH  */
-    MAX_MONITOR = 350,             /* MAX_MONITOR  */
-    MAX_NICK_CHANGES = 351,        /* MAX_NICK_CHANGES  */
-    MAX_NICK_LENGTH = 352,         /* MAX_NICK_LENGTH  */
-    MAX_NICK_TIME = 353,           /* MAX_NICK_TIME  */
-    MAX_NUMBER = 354,              /* MAX_NUMBER  */
-    MAX_TARGETS = 355,             /* MAX_TARGETS  */
-    MAX_TOPIC_LENGTH = 356,        /* MAX_TOPIC_LENGTH  */
-    MESSAGE = 357,                 /* MESSAGE  */
-    MIN_NONWILDCARD = 358,         /* MIN_NONWILDCARD  */
-    MIN_NONWILDCARD_SIMPLE = 359,  /* MIN_NONWILDCARD_SIMPLE  */
-    MODULE = 360,                  /* MODULE  */
-    MODULE_BASE_PATH = 361,        /* MODULE_BASE_PATH  */
-    MOTD = 362,                    /* MOTD  */
-    MOTD_FILE = 363,               /* MOTD_FILE  */
-    NAME = 364,                    /* NAME  */
-    NEED_IDENT = 365,              /* NEED_IDENT  */
-    NEED_PASSWORD = 366,           /* NEED_PASSWORD  */
-    NETWORK_DESCRIPTION = 367,     /* NETWORK_DESCRIPTION  */
-    NETWORK_NAME = 368,            /* NETWORK_NAME  */
-    NICK = 369,                    /* NICK  */
-    NO_TILDE = 370,                /* NO_TILDE  */
-    NUM_BITS = 371,                /* NUM_BITS  */
-    NUMBER_PER_CIDR = 372,         /* NUMBER_PER_CIDR  */
-    NUMBER_PER_IP_GLOBAL = 373,    /* NUMBER_PER_IP_GLOBAL  */
-    NUMBER_PER_IP_LOCAL = 374,     /* NUMBER_PER_IP_LOCAL  */
-    OPER_UMODES = 375,             /* OPER_UMODES  */
-    OPERATOR = 376,                /* OPERATOR  */
-    OPERS_BYPASS_CALLERID = 377,   /* OPERS_BYPASS_CALLERID  */
-    PACE_WAIT = 378,               /* PACE_WAIT  */
-    PACE_WAIT_SIMPLE = 379,        /* PACE_WAIT_SIMPLE  */
-    PASSWORD = 380,                /* PASSWORD  */
-    PING_COOKIE = 381,             /* PING_COOKIE  */
-    PING_TIME = 382,               /* PING_TIME  */
-    PORT = 383,                    /* PORT  */
-    REASON = 384,                  /* REASON  */
-    REGISTRATION_TIMEOUT = 385,    /* REGISTRATION_TIMEOUT  */
-    REHASH = 386,                  /* REHASH  */
-    REMOTE = 387,                  /* REMOTE  */
-    REMOTEBAN = 388,               /* REMOTEBAN  */
-    REQUIRED = 389,                /* REQUIRED  */
-    RESIDENT = 390,                /* RESIDENT  */
-    RESV = 391,                    /* RESV  */
-    RESV_EXEMPT = 392,             /* RESV_EXEMPT  */
-    RETRY_DELAY = 393,             /* RETRY_DELAY  */
-    SASL_SERVICE = 394,            /* SASL_SERVICE  */
-    SECRET = 395,                  /* SECRET  */
-    SECONDS = 396,                 /* SECONDS  */
-    MINUTES = 397,                 /* MINUTES  */
-    HOURS = 398,                   /* HOURS  */
-    DAYS = 399,                    /* DAYS  */
-    WEEKS = 400,                   /* WEEKS  */
-    SEND_PASSWORD = 401,           /* SEND_PASSWORD  */
-    SENDQ = 402,                   /* SENDQ  */
-    SERVERHIDE = 403,              /* SERVERHIDE  */
-    SERVERINFO = 404,              /* SERVERINFO  */
-    SHORT_MOTD = 405,              /* SHORT_MOTD  */
-    SPECIALS_IN_IDENT = 406,       /* SPECIALS_IN_IDENT  */
-    SPOOF = 407,                   /* SPOOF  */
-    SQUIT = 408,                   /* SQUIT  */
-    STATS_E_DISABLED = 409,        /* STATS_E_DISABLED  */
-    STATS_U_OPER_ONLY = 410,       /* STATS_U_OPER_ONLY  */
-    SUFFIX = 411,                  /* SUFFIX  */
-    T_ALL = 412,                   /* T_ALL  */
-    T_BIND = 413,                  /* T_BIND  */
-    T_COMMAND = 414,               /* T_COMMAND  */
-    T_CLUSTER = 415,               /* T_CLUSTER  */
-    T_DEBUG = 416,                 /* T_DEBUG  */
-    T_DLINE = 417,                 /* T_DLINE  */
-    T_FILE = 418,                  /* T_FILE  */
-    T_GLOBOPS = 419,               /* T_GLOBOPS  */
-    T_IPV4 = 420,                  /* T_IPV4  */
-    T_IPV6 = 421,                  /* T_IPV6  */
-    T_LOCOPS = 422,                /* T_LOCOPS  */
-    T_LOG = 423,                   /* T_LOG  */
-    T_PREPEND = 424,               /* T_PREPEND  */
-    T_PSEUDO = 425,                /* T_PSEUDO  */
-    T_RECVQ = 426,                 /* T_RECVQ  */
-    T_RESTART = 427,               /* T_RESTART  */
-    T_SERVER = 428,                /* T_SERVER  */
-    T_SERVICE = 429,               /* T_SERVICE  */
-    T_SET = 430,                   /* T_SET  */
-    T_SHARED = 431,                /* T_SHARED  */
-    T_SIZE = 432,                  /* T_SIZE  */
-    T_TARGET = 433,                /* T_TARGET  */
-    T_TLS = 434,                   /* T_TLS  */
-    T_UMODES = 435,                /* T_UMODES  */
-    T_UNDLINE = 436,               /* T_UNDLINE  */
-    T_UNLIMITED = 437,             /* T_UNLIMITED  */
-    T_UNRESV = 438,                /* T_UNRESV  */
-    T_UNXLINE = 439,               /* T_UNXLINE  */
-    T_WEBIRC = 440,                /* T_WEBIRC  */
-    TBOOL = 441,                   /* TBOOL  */
-    THROTTLE_COUNT = 442,          /* THROTTLE_COUNT  */
-    THROTTLE_TIME = 443,           /* THROTTLE_TIME  */
-    TIMEOUT = 444,                 /* TIMEOUT  */
-    TLS_CERTIFICATE_FILE = 445,    /* TLS_CERTIFICATE_FILE  */
-    TLS_CERTIFICATE_FINGERPRINT = 446, /* TLS_CERTIFICATE_FINGERPRINT  */
-    TLS_PRIVATE_KEY_FILE = 447,    /* TLS_PRIVATE_KEY_FILE  */
-    TLS_CONNECTION_REQUIRED = 448, /* TLS_CONNECTION_REQUIRED  */
-    TS_MAX_DELTA = 449,            /* TS_MAX_DELTA  */
-    TS_WARN_DELTA = 450,           /* TS_WARN_DELTA  */
-    TWODOTS = 451,                 /* TWODOTS  */
-    TYPE = 452,                    /* TYPE  */
-    UNKLINE = 453,                 /* UNKLINE  */
-    USE_LOGGING = 454,             /* USE_LOGGING  */
-    USER = 455,                    /* USER  */
-    WARN_NO_CONNECT_BLOCK = 456,   /* WARN_NO_CONNECT_BLOCK  */
-    WHOIS = 457,                   /* WHOIS  */
-    WHOWAS_HISTORY_LENGTH = 458,   /* WHOWAS_HISTORY_LENGTH  */
-    XLINE = 459,                   /* XLINE  */
-    XLINE_EXEMPT = 460,            /* XLINE_EXEMPT  */
-    QSTRING = 461,                 /* QSTRING  */
-    DECIMAL = 462,                 /* DECIMAL  */
-    NUMBER = 463                   /* NUMBER  */
+    INPUT_FLOOD = 317,             /* INPUT_FLOOD  */
+    INVISIBLE_ON_CONNECT = 318,    /* INVISIBLE_ON_CONNECT  */
+    INVITE_CLIENT_COUNT = 319,     /* INVITE_CLIENT_COUNT  */
+    INVITE_CLIENT_TIME = 320,      /* INVITE_CLIENT_TIME  */
+    INVITE_DELAY_CHANNEL = 321,    /* INVITE_DELAY_CHANNEL  */
+    INVITE_EXPIRE_TIME = 322,      /* INVITE_EXPIRE_TIME  */
+    IP = 323,                      /* IP  */
+    IRCD_AUTH = 324,               /* IRCD_AUTH  */
+    IRCD_FLAGS = 325,              /* IRCD_FLAGS  */
+    IRCD_SID = 326,                /* IRCD_SID  */
+    JOIN = 327,                    /* JOIN  */
+    KILL = 328,                    /* KILL  */
+    KILL_CHASE_TIME_LIMIT = 329,   /* KILL_CHASE_TIME_LIMIT  */
+    KLINE = 330,                   /* KLINE  */
+    KLINE_EXEMPT = 331,            /* KLINE_EXEMPT  */
+    KLINE_MIN_CIDR = 332,          /* KLINE_MIN_CIDR  */
+    KLINE_MIN_CIDR6 = 333,         /* KLINE_MIN_CIDR6  */
+    KNOCK_CLIENT_COUNT = 334,      /* KNOCK_CLIENT_COUNT  */
+    KNOCK_CLIENT_TIME = 335,       /* KNOCK_CLIENT_TIME  */
+    KNOCK_DELAY_CHANNEL = 336,     /* KNOCK_DELAY_CHANNEL  */
+    LEAF_MASK = 337,               /* LEAF_MASK  */
+    LISTEN = 338,                  /* LISTEN  */
+    LOADMODULE = 339,              /* LOADMODULE  */
+    MASK = 340,                    /* MASK  */
+    MASS = 341,                    /* MASS  */
+    MAX_ACCEPT = 342,              /* MAX_ACCEPT  */
+    MAX_AWAY_LENGTH = 343,         /* MAX_AWAY_LENGTH  */
+    MAX_BANS = 344,                /* MAX_BANS  */
+    MAX_BANS_LARGE = 345,          /* MAX_BANS_LARGE  */
+    MAX_CHANNELS = 346,            /* MAX_CHANNELS  */
+    MAX_INVITES = 347,             /* MAX_INVITES  */
+    MAX_KICK_LENGTH = 348,         /* MAX_KICK_LENGTH  */
+    MAX_MONITOR = 349,             /* MAX_MONITOR  */
+    MAX_NICK_CHANGES = 350,        /* MAX_NICK_CHANGES  */
+    MAX_NICK_LENGTH = 351,         /* MAX_NICK_LENGTH  */
+    MAX_NICK_TIME = 352,           /* MAX_NICK_TIME  */
+    MAX_NUMBER = 353,              /* MAX_NUMBER  */
+    MAX_TARGETS = 354,             /* MAX_TARGETS  */
+    MAX_TOPIC_LENGTH = 355,        /* MAX_TOPIC_LENGTH  */
+    MESSAGE = 356,                 /* MESSAGE  */
+    MIN_NONWILDCARD = 357,         /* MIN_NONWILDCARD  */
+    MIN_NONWILDCARD_SIMPLE = 358,  /* MIN_NONWILDCARD_SIMPLE  */
+    MODULE = 359,                  /* MODULE  */
+    MODULE_BASE_PATH = 360,        /* MODULE_BASE_PATH  */
+    MOTD = 361,                    /* MOTD  */
+    MOTD_FILE = 362,               /* MOTD_FILE  */
+    NAME = 363,                    /* NAME  */
+    NEED_IDENT = 364,              /* NEED_IDENT  */
+    NEED_PASSWORD = 365,           /* NEED_PASSWORD  */
+    NETWORK_DESCRIPTION = 366,     /* NETWORK_DESCRIPTION  */
+    NETWORK_NAME = 367,            /* NETWORK_NAME  */
+    NICK = 368,                    /* NICK  */
+    NO_TILDE = 369,                /* NO_TILDE  */
+    NUM_BITS = 370,                /* NUM_BITS  */
+    NUMBER_PER_CIDR = 371,         /* NUMBER_PER_CIDR  */
+    NUMBER_PER_IP_GLOBAL = 372,    /* NUMBER_PER_IP_GLOBAL  */
+    NUMBER_PER_IP_LOCAL = 373,     /* NUMBER_PER_IP_LOCAL  */
+    OPER_UMODES = 374,             /* OPER_UMODES  */
+    OPERATOR = 375,                /* OPERATOR  */
+    OPERS_BYPASS_CALLERID = 376,   /* OPERS_BYPASS_CALLERID  */
+    PACE_WAIT = 377,               /* PACE_WAIT  */
+    PACE_WAIT_SIMPLE = 378,        /* PACE_WAIT_SIMPLE  */
+    PASSWORD = 379,                /* PASSWORD  */
+    PING_COOKIE = 380,             /* PING_COOKIE  */
+    PING_TIME = 381,               /* PING_TIME  */
+    PORT = 382,                    /* PORT  */
+    REASON = 383,                  /* REASON  */
+    REGISTRATION_TIMEOUT = 384,    /* REGISTRATION_TIMEOUT  */
+    REHASH = 385,                  /* REHASH  */
+    REMOTE = 386,                  /* REMOTE  */
+    REMOTEBAN = 387,               /* REMOTEBAN  */
+    REQUIRED = 388,                /* REQUIRED  */
+    RESIDENT = 389,                /* RESIDENT  */
+    RESV = 390,                    /* RESV  */
+    RESV_EXEMPT = 391,             /* RESV_EXEMPT  */
+    RETRY_DELAY = 392,             /* RETRY_DELAY  */
+    SASL_SERVICE = 393,            /* SASL_SERVICE  */
+    SECRET = 394,                  /* SECRET  */
+    SECONDS = 395,                 /* SECONDS  */
+    MINUTES = 396,                 /* MINUTES  */
+    HOURS = 397,                   /* HOURS  */
+    DAYS = 398,                    /* DAYS  */
+    WEEKS = 399,                   /* WEEKS  */
+    SEND_PASSWORD = 400,           /* SEND_PASSWORD  */
+    SENDQ = 401,                   /* SENDQ  */
+    SERVERHIDE = 402,              /* SERVERHIDE  */
+    SERVERINFO = 403,              /* SERVERINFO  */
+    SHORT_MOTD = 404,              /* SHORT_MOTD  */
+    SPECIALS_IN_IDENT = 405,       /* SPECIALS_IN_IDENT  */
+    SPOOF = 406,                   /* SPOOF  */
+    SQUIT = 407,                   /* SQUIT  */
+    STATS_E_DISABLED = 408,        /* STATS_E_DISABLED  */
+    STATS_U_OPER_ONLY = 409,       /* STATS_U_OPER_ONLY  */
+    SUFFIX = 410,                  /* SUFFIX  */
+    T_ALL = 411,                   /* T_ALL  */
+    T_BIND = 412,                  /* T_BIND  */
+    T_COMMAND = 413,               /* T_COMMAND  */
+    T_CLUSTER = 414,               /* T_CLUSTER  */
+    T_DEBUG = 415,                 /* T_DEBUG  */
+    T_DLINE = 416,                 /* T_DLINE  */
+    T_FILE = 417,                  /* T_FILE  */
+    T_GLOBOPS = 418,               /* T_GLOBOPS  */
+    T_IPV4 = 419,                  /* T_IPV4  */
+    T_IPV6 = 420,                  /* T_IPV6  */
+    T_LOCOPS = 421,                /* T_LOCOPS  */
+    T_LOG = 422,                   /* T_LOG  */
+    T_PREPEND = 423,               /* T_PREPEND  */
+    T_PSEUDO = 424,                /* T_PSEUDO  */
+    T_RECVQ = 425,                 /* T_RECVQ  */
+    T_RESTART = 426,               /* T_RESTART  */
+    T_SERVER = 427,                /* T_SERVER  */
+    T_SERVICE = 428,               /* T_SERVICE  */
+    T_SET = 429,                   /* T_SET  */
+    T_SHARED = 430,                /* T_SHARED  */
+    T_SIZE = 431,                  /* T_SIZE  */
+    T_TARGET = 432,                /* T_TARGET  */
+    T_TLS = 433,                   /* T_TLS  */
+    T_UMODES = 434,                /* T_UMODES  */
+    T_UNDLINE = 435,               /* T_UNDLINE  */
+    T_UNLIMITED = 436,             /* T_UNLIMITED  */
+    T_UNRESV = 437,                /* T_UNRESV  */
+    T_UNXLINE = 438,               /* T_UNXLINE  */
+    T_WEBIRC = 439,                /* T_WEBIRC  */
+    TBOOL = 440,                   /* TBOOL  */
+    THROTTLE_COUNT = 441,          /* THROTTLE_COUNT  */
+    THROTTLE_TIME = 442,           /* THROTTLE_TIME  */
+    TIMEOUT = 443,                 /* TIMEOUT  */
+    TLS_CERTIFICATE_FILE = 444,    /* TLS_CERTIFICATE_FILE  */
+    TLS_CERTIFICATE_FINGERPRINT = 445, /* TLS_CERTIFICATE_FINGERPRINT  */
+    TLS_PRIVATE_KEY_FILE = 446,    /* TLS_PRIVATE_KEY_FILE  */
+    TLS_CONNECTION_REQUIRED = 447, /* TLS_CONNECTION_REQUIRED  */
+    TS_MAX_DELTA = 448,            /* TS_MAX_DELTA  */
+    TS_WARN_DELTA = 449,           /* TS_WARN_DELTA  */
+    TWODOTS = 450,                 /* TWODOTS  */
+    TYPE = 451,                    /* TYPE  */
+    UNKLINE = 452,                 /* UNKLINE  */
+    USE_LOGGING = 453,             /* USE_LOGGING  */
+    USER = 454,                    /* USER  */
+    WARN_NO_CONNECT_BLOCK = 455,   /* WARN_NO_CONNECT_BLOCK  */
+    WHOIS = 456,                   /* WHOIS  */
+    WHOWAS_HISTORY_LENGTH = 457,   /* WHOWAS_HISTORY_LENGTH  */
+    XLINE = 458,                   /* XLINE  */
+    XLINE_EXEMPT = 459,            /* XLINE_EXEMPT  */
+    QSTRING = 460,                 /* QSTRING  */
+    DECIMAL = 461,                 /* DECIMAL  */
+    NUMBER = 462                   /* NUMBER  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -333,153 +332,152 @@ extern int yydebug;
 #define HOST 314
 #define HUB 315
 #define HUB_MASK 316
-#define IDENT_TIMEOUT 317
-#define INPUT_FLOOD 318
-#define INVISIBLE_ON_CONNECT 319
-#define INVITE_CLIENT_COUNT 320
-#define INVITE_CLIENT_TIME 321
-#define INVITE_DELAY_CHANNEL 322
-#define INVITE_EXPIRE_TIME 323
-#define IP 324
-#define IRCD_AUTH 325
-#define IRCD_FLAGS 326
-#define IRCD_SID 327
-#define JOIN 328
-#define KILL 329
-#define KILL_CHASE_TIME_LIMIT 330
-#define KLINE 331
-#define KLINE_EXEMPT 332
-#define KLINE_MIN_CIDR 333
-#define KLINE_MIN_CIDR6 334
-#define KNOCK_CLIENT_COUNT 335
-#define KNOCK_CLIENT_TIME 336
-#define KNOCK_DELAY_CHANNEL 337
-#define LEAF_MASK 338
-#define LISTEN 339
-#define LOADMODULE 340
-#define MASK 341
-#define MASS 342
-#define MAX_ACCEPT 343
-#define MAX_AWAY_LENGTH 344
-#define MAX_BANS 345
-#define MAX_BANS_LARGE 346
-#define MAX_CHANNELS 347
-#define MAX_INVITES 348
-#define MAX_KICK_LENGTH 349
-#define MAX_MONITOR 350
-#define MAX_NICK_CHANGES 351
-#define MAX_NICK_LENGTH 352
-#define MAX_NICK_TIME 353
-#define MAX_NUMBER 354
-#define MAX_TARGETS 355
-#define MAX_TOPIC_LENGTH 356
-#define MESSAGE 357
-#define MIN_NONWILDCARD 358
-#define MIN_NONWILDCARD_SIMPLE 359
-#define MODULE 360
-#define MODULE_BASE_PATH 361
-#define MOTD 362
-#define MOTD_FILE 363
-#define NAME 364
-#define NEED_IDENT 365
-#define NEED_PASSWORD 366
-#define NETWORK_DESCRIPTION 367
-#define NETWORK_NAME 368
-#define NICK 369
-#define NO_TILDE 370
-#define NUM_BITS 371
-#define NUMBER_PER_CIDR 372
-#define NUMBER_PER_IP_GLOBAL 373
-#define NUMBER_PER_IP_LOCAL 374
-#define OPER_UMODES 375
-#define OPERATOR 376
-#define OPERS_BYPASS_CALLERID 377
-#define PACE_WAIT 378
-#define PACE_WAIT_SIMPLE 379
-#define PASSWORD 380
-#define PING_COOKIE 381
-#define PING_TIME 382
-#define PORT 383
-#define REASON 384
-#define REGISTRATION_TIMEOUT 385
-#define REHASH 386
-#define REMOTE 387
-#define REMOTEBAN 388
-#define REQUIRED 389
-#define RESIDENT 390
-#define RESV 391
-#define RESV_EXEMPT 392
-#define RETRY_DELAY 393
-#define SASL_SERVICE 394
-#define SECRET 395
-#define SECONDS 396
-#define MINUTES 397
-#define HOURS 398
-#define DAYS 399
-#define WEEKS 400
-#define SEND_PASSWORD 401
-#define SENDQ 402
-#define SERVERHIDE 403
-#define SERVERINFO 404
-#define SHORT_MOTD 405
-#define SPECIALS_IN_IDENT 406
-#define SPOOF 407
-#define SQUIT 408
-#define STATS_E_DISABLED 409
-#define STATS_U_OPER_ONLY 410
-#define SUFFIX 411
-#define T_ALL 412
-#define T_BIND 413
-#define T_COMMAND 414
-#define T_CLUSTER 415
-#define T_DEBUG 416
-#define T_DLINE 417
-#define T_FILE 418
-#define T_GLOBOPS 419
-#define T_IPV4 420
-#define T_IPV6 421
-#define T_LOCOPS 422
-#define T_LOG 423
-#define T_PREPEND 424
-#define T_PSEUDO 425
-#define T_RECVQ 426
-#define T_RESTART 427
-#define T_SERVER 428
-#define T_SERVICE 429
-#define T_SET 430
-#define T_SHARED 431
-#define T_SIZE 432
-#define T_TARGET 433
-#define T_TLS 434
-#define T_UMODES 435
-#define T_UNDLINE 436
-#define T_UNLIMITED 437
-#define T_UNRESV 438
-#define T_UNXLINE 439
-#define T_WEBIRC 440
-#define TBOOL 441
-#define THROTTLE_COUNT 442
-#define THROTTLE_TIME 443
-#define TIMEOUT 444
-#define TLS_CERTIFICATE_FILE 445
-#define TLS_CERTIFICATE_FINGERPRINT 446
-#define TLS_PRIVATE_KEY_FILE 447
-#define TLS_CONNECTION_REQUIRED 448
-#define TS_MAX_DELTA 449
-#define TS_WARN_DELTA 450
-#define TWODOTS 451
-#define TYPE 452
-#define UNKLINE 453
-#define USE_LOGGING 454
-#define USER 455
-#define WARN_NO_CONNECT_BLOCK 456
-#define WHOIS 457
-#define WHOWAS_HISTORY_LENGTH 458
-#define XLINE 459
-#define XLINE_EXEMPT 460
-#define QSTRING 461
-#define DECIMAL 462
-#define NUMBER 463
+#define INPUT_FLOOD 317
+#define INVISIBLE_ON_CONNECT 318
+#define INVITE_CLIENT_COUNT 319
+#define INVITE_CLIENT_TIME 320
+#define INVITE_DELAY_CHANNEL 321
+#define INVITE_EXPIRE_TIME 322
+#define IP 323
+#define IRCD_AUTH 324
+#define IRCD_FLAGS 325
+#define IRCD_SID 326
+#define JOIN 327
+#define KILL 328
+#define KILL_CHASE_TIME_LIMIT 329
+#define KLINE 330
+#define KLINE_EXEMPT 331
+#define KLINE_MIN_CIDR 332
+#define KLINE_MIN_CIDR6 333
+#define KNOCK_CLIENT_COUNT 334
+#define KNOCK_CLIENT_TIME 335
+#define KNOCK_DELAY_CHANNEL 336
+#define LEAF_MASK 337
+#define LISTEN 338
+#define LOADMODULE 339
+#define MASK 340
+#define MASS 341
+#define MAX_ACCEPT 342
+#define MAX_AWAY_LENGTH 343
+#define MAX_BANS 344
+#define MAX_BANS_LARGE 345
+#define MAX_CHANNELS 346
+#define MAX_INVITES 347
+#define MAX_KICK_LENGTH 348
+#define MAX_MONITOR 349
+#define MAX_NICK_CHANGES 350
+#define MAX_NICK_LENGTH 351
+#define MAX_NICK_TIME 352
+#define MAX_NUMBER 353
+#define MAX_TARGETS 354
+#define MAX_TOPIC_LENGTH 355
+#define MESSAGE 356
+#define MIN_NONWILDCARD 357
+#define MIN_NONWILDCARD_SIMPLE 358
+#define MODULE 359
+#define MODULE_BASE_PATH 360
+#define MOTD 361
+#define MOTD_FILE 362
+#define NAME 363
+#define NEED_IDENT 364
+#define NEED_PASSWORD 365
+#define NETWORK_DESCRIPTION 366
+#define NETWORK_NAME 367
+#define NICK 368
+#define NO_TILDE 369
+#define NUM_BITS 370
+#define NUMBER_PER_CIDR 371
+#define NUMBER_PER_IP_GLOBAL 372
+#define NUMBER_PER_IP_LOCAL 373
+#define OPER_UMODES 374
+#define OPERATOR 375
+#define OPERS_BYPASS_CALLERID 376
+#define PACE_WAIT 377
+#define PACE_WAIT_SIMPLE 378
+#define PASSWORD 379
+#define PING_COOKIE 380
+#define PING_TIME 381
+#define PORT 382
+#define REASON 383
+#define REGISTRATION_TIMEOUT 384
+#define REHASH 385
+#define REMOTE 386
+#define REMOTEBAN 387
+#define REQUIRED 388
+#define RESIDENT 389
+#define RESV 390
+#define RESV_EXEMPT 391
+#define RETRY_DELAY 392
+#define SASL_SERVICE 393
+#define SECRET 394
+#define SECONDS 395
+#define MINUTES 396
+#define HOURS 397
+#define DAYS 398
+#define WEEKS 399
+#define SEND_PASSWORD 400
+#define SENDQ 401
+#define SERVERHIDE 402
+#define SERVERINFO 403
+#define SHORT_MOTD 404
+#define SPECIALS_IN_IDENT 405
+#define SPOOF 406
+#define SQUIT 407
+#define STATS_E_DISABLED 408
+#define STATS_U_OPER_ONLY 409
+#define SUFFIX 410
+#define T_ALL 411
+#define T_BIND 412
+#define T_COMMAND 413
+#define T_CLUSTER 414
+#define T_DEBUG 415
+#define T_DLINE 416
+#define T_FILE 417
+#define T_GLOBOPS 418
+#define T_IPV4 419
+#define T_IPV6 420
+#define T_LOCOPS 421
+#define T_LOG 422
+#define T_PREPEND 423
+#define T_PSEUDO 424
+#define T_RECVQ 425
+#define T_RESTART 426
+#define T_SERVER 427
+#define T_SERVICE 428
+#define T_SET 429
+#define T_SHARED 430
+#define T_SIZE 431
+#define T_TARGET 432
+#define T_TLS 433
+#define T_UMODES 434
+#define T_UNDLINE 435
+#define T_UNLIMITED 436
+#define T_UNRESV 437
+#define T_UNXLINE 438
+#define T_WEBIRC 439
+#define TBOOL 440
+#define THROTTLE_COUNT 441
+#define THROTTLE_TIME 442
+#define TIMEOUT 443
+#define TLS_CERTIFICATE_FILE 444
+#define TLS_CERTIFICATE_FINGERPRINT 445
+#define TLS_PRIVATE_KEY_FILE 446
+#define TLS_CONNECTION_REQUIRED 447
+#define TS_MAX_DELTA 448
+#define TS_WARN_DELTA 449
+#define TWODOTS 450
+#define TYPE 451
+#define UNKLINE 452
+#define USE_LOGGING 453
+#define USER 454
+#define WARN_NO_CONNECT_BLOCK 455
+#define WHOIS 456
+#define WHOWAS_HISTORY_LENGTH 457
+#define XLINE 458
+#define XLINE_EXEMPT 459
+#define QSTRING 460
+#define DECIMAL 461
+#define NUMBER 462
 
 /* Value type.  */
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
@@ -491,7 +489,7 @@ union YYSTYPE
   unsigned int number;
   char *string;
 
-#line 495 "conf_parser.h"
+#line 493 "conf_parser.h"
 
 };
 typedef union YYSTYPE YYSTYPE;

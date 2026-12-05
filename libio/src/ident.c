@@ -24,6 +24,7 @@
 enum
 {
   IDENT_SERVICE_PORT = 113,
+  IDENT_LOOKUP_TIMEOUT_MS = 4000,
   IDENT_QUERY_CAPACITY = 16,
   IDENT_REPLY_CAPACITY = 1000,
   IDENT_USER_ID_MAX_LENGTH = 512,
@@ -579,11 +580,11 @@ _ident_connect_complete(struct io_socket *socket, enum io_socket_connect_status 
 bool
 ident_start(struct io_socket_context *socket_context, event_manager_t event_manager,
             ident_callback_fn callback, void *callback_ctx,
-            const struct io_socket *connection, uintmax_t timeout_ms)
+            const struct io_socket *connection)
 {
   assert(callback);
 
-  if (socket_context == NULL || event_manager == NULL || connection == NULL || timeout_ms == 0)
+  if (socket_context == NULL || event_manager == NULL || connection == NULL)
     return false;
 
   struct io_addr local_endpoint;
@@ -632,7 +633,8 @@ ident_start(struct io_socket_context *socket_context, event_manager_t event_mana
   }
 
   request->timeout_event =
-    event_create(event_manager, "ident_timeout", _ident_timeout_expire, timeout_ms, true, request, NULL);
+    event_create(event_manager, "ident_timeout", _ident_timeout_expire,
+                 IDENT_LOOKUP_TIMEOUT_MS, true, request, NULL);
   if (request->timeout_event == NULL || event_schedule(request->timeout_event) != EVENT_SUCCESS)
   {
     _ident_request_destroy(request);

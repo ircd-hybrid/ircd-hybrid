@@ -100,7 +100,6 @@ static const struct config_entry config_entries[] =
   CONFIG_ENTRY_BOOLEAN("general::disable_ident", &ConfigGeneral.disable_ident),
   CONFIG_ENTRY_UNSIGNED("general::dline_min_cidr", &ConfigGeneral.dline_min_cidr),
   CONFIG_ENTRY_UNSIGNED("general::dline_min_cidr6", &ConfigGeneral.dline_min_cidr6),
-  CONFIG_ENTRY_SECONDS("general::ident_timeout", &ConfigGeneral.ident_timeout),
   CONFIG_ENTRY_BOOLEAN("general::invisible_on_connect", &ConfigGeneral.invisible_on_connect),
   CONFIG_ENTRY_SECONDS("general::kill_chase_time_limit", &ConfigGeneral.kill_chase_time_limit),
   CONFIG_ENTRY_UNSIGNED("general::kline_min_cidr", &ConfigGeneral.kline_min_cidr),

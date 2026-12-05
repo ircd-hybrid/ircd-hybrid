@@ -198,7 +198,6 @@ _conf_set_defaults(void)
   ConfigGeneral.oper_umodes = io_strdup("+flsw");
   ConfigGeneral.throttle_count = 1;
   ConfigGeneral.throttle_time = 1;
-  ConfigGeneral.ident_timeout = 3;
   ConfigGeneral.registration_timeout = 30;
 
   ConfigCloak.enabled = false;

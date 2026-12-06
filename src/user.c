@@ -318,20 +318,15 @@ user_register_local(struct Client *client)
   assert(list_find(&unknown_list, client));
   assert(list_find(&local_client_list, client) == NULL);
 
-  if (ConfigGeneral.ping_cookie)
+  if (ConfigGeneral.ping_cookie && client->connection->ping_cookie_token == 0)
   {
-    if (client->connection->ping_cookie_token == 0)
-    {
-      do
-        client->connection->ping_cookie_token = genrand_int32();
-      while (client->connection->ping_cookie_token == 0);
+    do
+      client->connection->ping_cookie_token = genrand_int32();
+    while (client->connection->ping_cookie_token == 0);
 
-      sendto_one(client, "PING :%u", client->connection->ping_cookie_token);
-      return;  /* Wait for the PONG reply. */
-    }
-
-    if (!client_has_flag(client, FLAGS_PING_COOKIE))
-      return;
+    client->connection->registration_flags |= REG_NEED_PONG;
+    sendto_one(client, "PING :%u", (unsigned int)client->connection->ping_cookie_token);
+    return;
   }
 
   enum conf_auth_result authorize_result = CONF_AUTH_SUCCESS;

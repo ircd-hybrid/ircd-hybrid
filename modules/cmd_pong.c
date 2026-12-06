@@ -8,6 +8,7 @@
  */
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include "io_parse.h"
 #include "io_string.h"
@@ -15,7 +16,6 @@
 
 #include "client.h"
 #include "client_find.h"
-#include "conf.h"
 #include "ircd.h"
 #include "ircd_module.h"
 #include "numeric.h"
@@ -72,21 +72,22 @@ mr_pong(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  if (ConfigGeneral.ping_cookie == 0 || source->connection->ping_cookie_token == 0)
+  struct Connection *const connection = source->connection;
+  if (!(connection->registration_flags & REG_NEED_PONG))
     return;
+  assert(connection->ping_cookie_token);
 
-  unsigned int received_cookie;
-  if (io_parse_uint(parv[1], &received_cookie) != IO_PARSE_OK ||
-      received_cookie != source->connection->ping_cookie_token)
+  uint32_t received_cookie;
+  if (io_parse_uint32(parv[1], &received_cookie) != IO_PARSE_OK ||
+      received_cookie != connection->ping_cookie_token)
   {
     sendto_one_numeric(source, &me, ERR_WRONGPONG,
-                       source->connection->ping_cookie_token);
+                       (unsigned int)connection->ping_cookie_token);
     return;
   }
 
-  client_set_flag(source, FLAGS_PING_COOKIE);
-
-  if (source->connection->registration_flags == 0)
+  connection->registration_flags &= ~REG_NEED_PONG;
+  if (connection->registration_flags == 0)
     user_register_local(source);
 }
 

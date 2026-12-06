@@ -70,6 +70,7 @@ enum
   REG_NEED_USER = 1 << 0,  /**< User must send USER command */
   REG_NEED_NICK = 1 << 1,  /**< User must send NICK command */
   REG_NEED_CAP  = 1 << 2,  /**< In middle of CAP negotiations */
+  REG_NEED_PONG = 1 << 3,  /**< Waiting for the ping cookie reply */
   REG_INIT      = REG_NEED_USER | REG_NEED_NICK
 };
 
@@ -85,7 +86,6 @@ enum
   FLAGS_MARK            = 1 <<  6,  /**< Marked user */
   FLAGS_CANFLOOD        = 1 <<  7,  /**< User has the ability to flood */
   FLAGS_EXEMPTKLINE     = 1 <<  8,  /**< User is exempt from k-lines */
-  FLAGS_PING_COOKIE     = 1 << 10,  /**< PING Cookie */
   FLAGS_FLOODDONE       = 1 << 11,  /**< Flood grace period has been ended. */
   FLAGS_EOB             = 1 << 12,  /**< Server has sent us an EOB */
   FLAGS_HIDDEN          = 1 << 13,  /**< A hidden server. Not shown in /links */

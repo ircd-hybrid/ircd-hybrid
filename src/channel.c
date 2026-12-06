@@ -381,7 +381,7 @@ channel_send_join_local(const struct Client *client, const struct Channel *chann
 }
 
 void
-channel_send_namereply(struct Client *client, struct Channel *channel)
+channel_send_namereply(struct Client *client, const struct Channel *channel)
 {
   assert(client_is_user(client));
 
@@ -397,7 +397,7 @@ channel_send_namereply(struct Client *client, struct Channel *channel)
     /* 1       23456            789             01                        2 3  */
     const size_t len = strlen(me.name) + strlen(client->name) + channel->name_len + 13;
 
-    list_node_t *node;
+    const list_node_t *node;
     LIST_FOREACH(node, channel->member_list.head)
     {
       const struct ChannelMember *const member = node->data;
@@ -577,7 +577,7 @@ _msg_has_ctrls(const char *message)
 }
 
 channel_send_perm_t
-channel_send_qualifies(struct Channel *channel, struct Client *client, struct ChannelMember *member,
+channel_send_qualifies(struct Channel *channel, const struct Client *client, struct ChannelMember *member,
                        unsigned int statusmsg, const char *message, bool notice, const char **error)
 {
   if (client_is_server(client) || client_is_service(client))

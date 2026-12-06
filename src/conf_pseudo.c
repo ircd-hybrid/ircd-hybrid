@@ -41,7 +41,7 @@ pseudo_get_list(void)
   return &pseudo_list;
 }
 
-static struct Client *
+static const struct Client *
 _pseudo_find_target_server(const char *name)
 {
   if (client_id_is_valid_sid(name))

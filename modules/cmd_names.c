@@ -41,7 +41,7 @@ m_names(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  struct Channel *const channel = channel_find(channel_name);
+  const struct Channel *const channel = channel_find(channel_name);
   if (channel == NULL)
   {
     sendto_one_numeric(source, &me, RPL_ENDOFNAMES, channel_name);

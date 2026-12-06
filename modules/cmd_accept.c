@@ -109,7 +109,7 @@ m_accept(struct Client *source, size_t parc, char *parv[])
       nuh.nuhmask = mask;
       nuh_split(&nuh);
 
-      struct AcceptItem *accept =
+      struct AcceptItem *const accept =
         accept_find(nick, user, host, &source->connection->accept_list, io_strcasecmp);
       if (accept == NULL)
       {
@@ -130,7 +130,7 @@ m_accept(struct Client *source, size_t parc, char *parv[])
       nuh.nuhmask = mask;
       nuh_split(&nuh);
 
-      struct AcceptItem *accept =
+      const struct AcceptItem *const accept =
         accept_find(nick, user, host, &source->connection->accept_list, io_strcasecmp);
       if (accept)
       {

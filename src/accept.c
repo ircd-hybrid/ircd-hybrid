@@ -62,10 +62,10 @@ accept_clear_list(list_t *list)
 }
 
 struct AcceptItem *
-accept_find(const char *nick, const char *user, const char *host, list_t *list,
+accept_find(const char *nick, const char *user, const char *host, const list_t *list,
             int (*compare)(const char *, const char *))
 {
-  list_node_t *node;
+  const list_node_t *node;
 
   LIST_FOREACH(node, list->head)
   {
@@ -80,7 +80,7 @@ accept_find(const char *nick, const char *user, const char *host, list_t *list,
 }
 
 bool
-accept_message(struct Client *source, struct Client *target)
+accept_message(const struct Client *source, const struct Client *target)
 {
   if (client_is_service(source) || (client_is_oper(source) && ConfigGeneral.opers_bypass_callerid))
     return true;

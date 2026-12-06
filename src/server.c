@@ -421,7 +421,7 @@ server_schedule_reconnect(struct Client *client)
   assert(client && client_is_local(client));
   assert(client_is_server(client));
 
-  struct ConnectItem *const connect = server_conf_get(client);
+  struct ConnectItem *const connect = client->server ? client->server->conf : NULL;
   if (connect == NULL)
     return;
 
@@ -429,7 +429,7 @@ server_schedule_reconnect(struct Client *client)
     io_time_get(IO_TIME_MONOTONIC_SEC) + connect->retry_delay_sec;
 }
 
-struct ConnectItem *
+const struct ConnectItem *
 server_conf_get(const struct Client *client)
 {
   return client->server ? client->server->conf : NULL;
@@ -438,15 +438,16 @@ server_conf_get(const struct Client *client)
 void
 server_conf_set(struct Client *client, struct ConnectItem *new_connect)
 {
-  if (client->server == NULL)
+  struct Server *const server = client->server;
+  if (server == NULL)
     return;
 
-  struct ConnectItem *const old_connect = server_conf_get(client);
+  struct ConnectItem *const old_connect = server->conf;
   if (old_connect == new_connect)
     return;
 
   connect_incref(new_connect);
   connect_decref(old_connect);
 
-  client->server->conf = new_connect;
+  server->conf = new_connect;
 }

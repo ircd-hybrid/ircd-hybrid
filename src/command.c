@@ -270,41 +270,25 @@ command_find(const char *name)
   return _command_trie_find(name);
 }
 
-void
-command_report(struct Client *client)
+static void
+_command_trie_foreach(const struct CommandTrieNode *node, command_foreach_fn callback, void *context)
 {
-  const struct CommandTrieNode *const node = &command_trie_root;
-  const struct CommandTrieNode *stack[128];
-  unsigned int top = 0;
+  if (node->command)
+    callback(node->command, context);
 
-  /* Initialize stack with the root node. */
-  stack[top++] = node;
-
-  while (top > 0)
+  for (size_t i = 0; i < IO_ARRAY_LENGTH(node->children); ++i)
   {
-    /* Pop the top of the stack. */
-    const struct CommandTrieNode *const current = stack[--top];
-    if (current->command)
-      sendto_one_numeric(client, &me, RPL_STATSCOMMANDS,
-                         current->command->name,
-                         current->command->count,
-                         current->command->bytes,
-                         current->command->rcount,
-                         current->command->ecount);
-
-    /* Push non-null pointers onto the stack in descending order. */
-    for (int i = COMMAND_TRIE_CHILD_COUNT - 1; i >= 0; --i)
-    {
-      const struct CommandTrieNode *const ptr = current->children[i];
-      if (ptr)
-      {
-        if (top >= IO_ARRAY_LENGTH(stack))
-          return;
-
-        stack[top++] = ptr;
-      }
-    }
+    const struct CommandTrieNode *const child = node->children[i];
+    if (child)
+      _command_trie_foreach(child, callback, context);
   }
+}
+
+void
+command_foreach(command_foreach_fn callback, void *context)
+{
+  assert(callback);
+  _command_trie_foreach(&command_trie_root, callback, context);
 }
 
 void

@@ -82,15 +82,17 @@ struct Command
   struct CommandHandler handlers[COMMAND_HANDLER_TYPE_COUNT];  /**< Command dispatch handlers. */
 };
 
+typedef void (*command_foreach_fn)(const struct Command *, void *);
+
 extern void command_del(struct Command *);
 extern void command_del_array(struct Command *, size_t);
-extern void command_report(struct Client *);
-extern struct Command *command_find(const char *);
+extern void command_foreach(command_foreach_fn, void *);
 extern void command_handler_ignore(struct Client *, size_t, char *[]);
+extern void command_handler_reject_already_registered(struct Client *, size_t, char *[]);
 extern void command_handler_reject_not_oper(struct Client *, size_t, char *[]);
 extern void command_handler_reject_not_registered(struct Client *, size_t, char *[]);
-extern void command_handler_reject_already_registered(struct Client *, size_t, char *[]);
 extern command_result_t command_add(struct Command *);
 extern command_result_t command_add_array(struct Command *, size_t, size_t *);
+extern struct Command *command_find(const char *);
 extern const char *command_result_to_string(command_result_t);
 #endif  /* INCLUDED_command_h */

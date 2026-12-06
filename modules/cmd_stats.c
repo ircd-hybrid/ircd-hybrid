@@ -31,6 +31,7 @@
 #include "channel_member.h"
 #include "client.h"
 #include "client_format.h"
+#include "command.h"
 #include "conf.h"
 #include "conf_auth.h"
 #include "conf_class.h"
@@ -476,9 +477,17 @@ stats_tkill(struct Client *client, size_t parc, char *parv[])
 }
 
 static void
+_stats_report_command(const struct Command *command, void *context)
+{
+  struct Client *const client = context;
+  sendto_one_numeric(client, &me, RPL_STATSCOMMANDS,
+                     command->name, command->count, command->bytes, command->rcount, command->ecount);
+}
+
+static void
 stats_messages(struct Client *client, size_t parc, char *parv[])
 {
-  command_report(client);
+  command_foreach(_stats_report_command, client);
 }
 
 static void

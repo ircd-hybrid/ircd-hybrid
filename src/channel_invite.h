@@ -32,5 +32,5 @@ extern void channel_invite_clear_channel(struct Channel *);
 extern void channel_invite_clear_client(struct Client *);
 extern void channel_invite_expire_client(struct Client *, uintmax_t);
 extern bool channel_invite_consume(struct Channel *, struct Client *);
-extern const struct ChannelInvite *channel_invite_find(const struct Channel *, const struct Client *);
+extern bool channel_invite_is_pending(const struct Channel *, const struct Client *);
 #endif  /* INCLUDED_channel_invite_h */

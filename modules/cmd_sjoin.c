@@ -137,7 +137,7 @@ ms_sjoin(struct Client *source, size_t parc, char *parv[])
 
       default:
       {
-        const struct chan_mode *const cmode = cmode_map[(unsigned char)*modes];
+        const struct chan_mode *const cmode = channel_mode_find((unsigned char)*modes);
         if (cmode)
           incoming_mode.flags |= cmode->mode;
         break;
@@ -210,7 +210,7 @@ ms_sjoin(struct Client *source, size_t parc, char *parv[])
     clear_ban_cache_list(&channel->local_member_list);
     channel_invite_clear_channel(channel);
 
-    channel_set_mode_lock(source, channel, NULL);
+    channel_set_mode_lock(channel, NULL);
 
     if (!string_is_empty(channel->topic))
     {

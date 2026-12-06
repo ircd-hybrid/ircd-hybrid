@@ -93,7 +93,7 @@ m_kick(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  struct ChannelMember *const member_source = channel_member_find(channel, source);
+  const struct ChannelMember *const member_source = channel_member_find(channel, source);
   if (member_source == NULL)
   {
     sendto_one_numeric(source, &me, ERR_NOTONCHANNEL, channel->name);

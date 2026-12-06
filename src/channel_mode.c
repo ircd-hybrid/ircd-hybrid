@@ -39,10 +39,44 @@
 #include "server_capab.h"
 #include "user_mode.h"
 
-/** Buffer holding a list of channel modes to be used for RPL_MYINFO */
-char cmode_rpl04[2][256];
-/** Buffer holding a list of channel modes to be used for RPL_ISUPPORT */
-char cmode_class[4][256];
+static const struct chan_mode *channel_mode_by_letter[256];
+static char myinfo_modes[256];
+static char myinfo_parameter_modes[256];
+
+static void chm_mask(struct ChannelModeContext *, const struct chan_mode *, enum channel_mode_action, const char *);
+static void chm_simple(struct ChannelModeContext *, const struct chan_mode *, enum channel_mode_action, const char *);
+static void chm_key(struct ChannelModeContext *, const struct chan_mode *, enum channel_mode_action, const char *);
+static void chm_limit(struct ChannelModeContext *, const struct chan_mode *, enum channel_mode_action, const char *);
+
+static const struct chan_mode channel_mode_table[] =
+{
+  { .letter = 'b', .flag = CHFL_BAN, .required_rank = CHACCESS_HALFOP, .func = chm_mask, .class = MODE_CLASS_A },
+  { .letter = 'c', .mode = CHANNEL_MODE_NOCTRL, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'e', .flag = CHFL_EXCEPTION, .required_rank = CHACCESS_HALFOP, .func = chm_mask, .class = MODE_CLASS_A },
+  { .letter = 'i', .mode = CHANNEL_MODE_INVITEONLY, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'k', .func = chm_key, .required_rank = CHACCESS_HALFOP, .class = MODE_CLASS_B },
+  { .letter = 'l', .func = chm_limit, .required_rank = CHACCESS_HALFOP, .class = MODE_CLASS_C },
+  { .letter = 'm', .mode = CHANNEL_MODE_MODERATED, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'n', .mode = CHANNEL_MODE_NOPRIVMSGS, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'p', .mode = CHANNEL_MODE_PRIVATE, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'r', .mode = CHANNEL_MODE_REGISTERED, .required_rank = CHACCESS_REMOTE, .only_servers = true, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 's', .mode = CHANNEL_MODE_SECRET, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 't', .mode = CHANNEL_MODE_TOPICLIMIT, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'z', .mode = CHANNEL_MODE_SECUREONLY, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'C', .mode = CHANNEL_MODE_NOCTCP, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'I', .flag = CHFL_INVEX, .required_rank = CHACCESS_HALFOP, .func = chm_mask, .class = MODE_CLASS_A },
+  { .letter = 'K', .mode = CHANNEL_MODE_NOKNOCK, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'L', .mode = CHANNEL_MODE_EXTLIMIT, .required_rank = CHACCESS_OP, .only_opers = true, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'M', .mode = CHANNEL_MODE_MODREG, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'N', .mode = CHANNEL_MODE_NONICKCHANGE, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'O', .mode = CHANNEL_MODE_OPERONLY, .required_rank = CHACCESS_OP, .only_opers = true, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'Q', .mode = CHANNEL_MODE_NOKICK, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'R', .mode = CHANNEL_MODE_REGONLY, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'T', .mode = CHANNEL_MODE_NONOTICE, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'V', .mode = CHANNEL_MODE_NOINVITE, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = 'Z', .mode = CHANNEL_MODE_ISSECURE, .required_rank = CHACCESS_REMOTE, .only_servers = true, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = '\0' }
+};
 
 struct ChannelModeChange
 {
@@ -410,7 +444,7 @@ channel_mode_format(const struct ChannelMode *mode, char *modes, size_t modes_ca
     .last_action = MODE_ADD
   };
 
-  for (const struct chan_mode *mode_entry = cmode_tab; mode_entry->letter; ++mode_entry)
+  for (const struct chan_mode *mode_entry = channel_mode_table; mode_entry->letter; ++mode_entry)
     if (mode_entry->mode & mode->flags)
       if (!_channel_mode_formatter_append(&formatter, MODE_ADD, mode_entry->letter, NULL))
         goto buffer_too_small;
@@ -463,12 +497,12 @@ channel_mode_format_diff(const struct ChannelMode *old_mode, const struct Channe
     .last_action = MODE_NONE
   };
 
-  for (const struct chan_mode *mode = cmode_tab; mode->letter; ++mode)
+  for (const struct chan_mode *mode = channel_mode_table; mode->letter; ++mode)
     if ((mode->mode & new_mode->flags) && !(mode->mode & old_mode->flags))
       if (!_channel_mode_formatter_append(&formatter, MODE_ADD, mode->letter, NULL))
         goto buffer_too_small;
 
-  for (const struct chan_mode *mode = cmode_tab; mode->letter; ++mode)
+  for (const struct chan_mode *mode = channel_mode_table; mode->letter; ++mode)
     if ((mode->mode & old_mode->flags) && !(mode->mode & new_mode->flags))
       if (!_channel_mode_formatter_append(&formatter, MODE_DEL, mode->letter, NULL))
         goto buffer_too_small;
@@ -536,9 +570,9 @@ fix_key(char *arg)
 }
 
 void
-clear_ban_cache_list(list_t *list)
+clear_ban_cache_list(const list_t *list)
 {
-  list_node_t *node;
+  const list_node_t *node;
 
   LIST_FOREACH(node, list->head)
   {
@@ -952,37 +986,6 @@ send_mode_changes_client(const struct ChannelModeContext *ctx)
   _channel_mode_flush_local_batch(ctx->channel, header, &batch);
 }
 
-const struct chan_mode *cmode_map[256];
-const struct chan_mode cmode_tab[] =
-{
-  { .letter = 'b', .flag = CHFL_BAN, .required_rank = CHACCESS_HALFOP, .func = chm_mask, .class = MODE_CLASS_A },
-  { .letter = 'c', .mode = CHANNEL_MODE_NOCTRL, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'e', .flag = CHFL_EXCEPTION, .required_rank = CHACCESS_HALFOP, .func = chm_mask, .class = MODE_CLASS_A },
-  { .letter = 'i', .mode = CHANNEL_MODE_INVITEONLY, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'k', .func = chm_key, .required_rank = CHACCESS_HALFOP, .class = MODE_CLASS_B },
-  { .letter = 'l', .func = chm_limit, .required_rank = CHACCESS_HALFOP, .class = MODE_CLASS_C },
-  { .letter = 'm', .mode = CHANNEL_MODE_MODERATED, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'n', .mode = CHANNEL_MODE_NOPRIVMSGS, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'p', .mode = CHANNEL_MODE_PRIVATE, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'r', .mode = CHANNEL_MODE_REGISTERED, .required_rank = CHACCESS_REMOTE, .only_servers = true, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 's', .mode = CHANNEL_MODE_SECRET, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 't', .mode = CHANNEL_MODE_TOPICLIMIT, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'z', .mode = CHANNEL_MODE_SECUREONLY, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'C', .mode = CHANNEL_MODE_NOCTCP, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'I', .flag = CHFL_INVEX, .required_rank = CHACCESS_HALFOP, .func = chm_mask, .class = MODE_CLASS_A },
-  { .letter = 'K', .mode = CHANNEL_MODE_NOKNOCK, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'L', .mode = CHANNEL_MODE_EXTLIMIT, .required_rank = CHACCESS_OP, .only_opers = true, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'M', .mode = CHANNEL_MODE_MODREG, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'N', .mode = CHANNEL_MODE_NONICKCHANGE, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'O', .mode = CHANNEL_MODE_OPERONLY, .required_rank = CHACCESS_OP, .only_opers = true, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'Q', .mode = CHANNEL_MODE_NOKICK, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'R', .mode = CHANNEL_MODE_REGONLY, .required_rank = CHACCESS_HALFOP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'T', .mode = CHANNEL_MODE_NONOTICE, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'V', .mode = CHANNEL_MODE_NOINVITE, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = 'Z', .mode = CHANNEL_MODE_ISSECURE, .required_rank = CHACCESS_REMOTE, .only_servers = true, .func = chm_simple, .class = MODE_CLASS_D },
-  { .letter = '\0' }
-};
-
 /*
  * XXX: Currently this needs to be sorted from highest to lowest rank.
  */
@@ -996,19 +999,32 @@ const struct chan_mode cflag_tab[] =
   { .letter = '\0' }
 };
 
+const char *
+channel_mode_get_myinfo_modes(bool parameterized_only)
+{
+  return parameterized_only ? myinfo_parameter_modes : myinfo_modes;
+}
+
+const struct chan_mode *
+channel_mode_find(unsigned char letter)
+{
+  return channel_mode_by_letter[letter];
+}
+
 void
 channel_mode_init(void)
 {
+  char class_modes[MODE_CLASS_D + 1][256] = { 0 };
   char status_letters[IO_ARRAY_LENGTH(cflag_tab)];
   char status_prefixes[IO_ARRAY_LENGTH(cflag_tab)];
   size_t status_count = 0;
 
-  for (const struct chan_mode *tab = cmode_tab; tab->letter; ++tab)
-    cmode_map[tab->letter] = tab;
+  for (const struct chan_mode *tab = channel_mode_table; tab->letter; ++tab)
+    channel_mode_by_letter[tab->letter] = tab;
 
   for (const struct chan_mode *status_mode = cflag_tab; status_mode->letter; ++status_mode)
   {
-    cmode_map[status_mode->letter] = status_mode;
+    channel_mode_by_letter[status_mode->letter] = status_mode;
 
     status_letters[status_count] = status_mode->letter;
     status_prefixes[status_count] = status_mode->prefix;
@@ -1018,17 +1034,17 @@ channel_mode_init(void)
   status_letters[status_count] = '\0';
   status_prefixes[status_count] = '\0';
 
-  for (unsigned int i = 0; i < 256; ++i)
+  for (size_t i = 0; i < IO_ARRAY_LENGTH(channel_mode_by_letter); ++i)
   {
-    const struct chan_mode *cmode = cmode_map[i];
+    const struct chan_mode *const cmode = channel_mode_by_letter[i];
     if (cmode == NULL)
       continue;
 
     const char str[] = { cmode->letter, '\0' };
-    strlcat(cmode_rpl04[0], str, sizeof(cmode_rpl04[0]));
+    strlcat(myinfo_modes, str, sizeof(myinfo_modes));
 
     if (cmode->class != MODE_CLASS_D)
-      strlcat(cmode_rpl04[1], str, sizeof(cmode_rpl04[1]));
+      strlcat(myinfo_parameter_modes, str, sizeof(myinfo_parameter_modes));
 
    /*
     * from draft-brocklesby-irc-isupport-03:
@@ -1037,12 +1053,12 @@ channel_mode_init(void)
     * described in PREFIX may be treated as type B modes.
     */
     if (cmode->prefix == '\0')
-      strlcat(cmode_class[cmode->class], str, sizeof(cmode_class[cmode->class]));
+      strlcat(class_modes[cmode->class], str, sizeof(class_modes[cmode->class]));
   }
 
   isupport_add("CHANMODES", "%s,%s,%s,%s",
-               cmode_class[MODE_CLASS_A], cmode_class[MODE_CLASS_B],
-               cmode_class[MODE_CLASS_C], cmode_class[MODE_CLASS_D]);
+               class_modes[MODE_CLASS_A], class_modes[MODE_CLASS_B],
+               class_modes[MODE_CLASS_C], class_modes[MODE_CLASS_D]);
 
   isupport_add("PREFIX", "(%s)%s", status_letters, status_prefixes);
   isupport_add("STATUSMSG", "%s", status_prefixes);
@@ -1057,7 +1073,7 @@ channel_mode_init(void)
 
 static const char *
 _channel_mode_next_parameter(const struct chan_mode *mode, enum channel_mode_action action,
-                             size_t parc, char *parv[], size_t *index)
+                             size_t parc, char *const parv[], size_t *index)
 {
   if (mode->class == MODE_CLASS_D || (mode->class == MODE_CLASS_C && action == MODE_DEL))
     return NULL;
@@ -1083,7 +1099,7 @@ _channel_mode_check_input_limit(struct ChannelModeContext *ctx, const struct cha
 }
 
 void
-channel_mode_set(struct Client *client, struct Channel *channel, size_t parc, char *parv[])
+channel_mode_set(struct Client *client, struct Channel *channel, size_t parc, char *const parv[])
 {
   assert(parc > 0 && parc <= PARSE_MAX_PARAMETERS);
   assert(strlen(parv[0]) < IRCD_BUFSIZE);
@@ -1110,7 +1126,7 @@ channel_mode_set(struct Client *client, struct Channel *channel, size_t parc, ch
         break;
       default:
       {
-        const struct chan_mode *const mode = cmode_map[(unsigned char)*ml];
+        const struct chan_mode *const mode = channel_mode_find((unsigned char)*ml);
         if (mode)
         {
           const char *const parameter = _channel_mode_next_parameter(mode, action, parc, parv, &parameter_index);

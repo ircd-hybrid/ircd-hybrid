@@ -265,7 +265,8 @@ user_welcome(struct Client *client)
   sendto_one_numeric(client, &me, RPL_YOURHOST, me.name, IRCD_VERSION);
   sendto_one_numeric(client, &me, RPL_CREATED, built_date);
   sendto_one_numeric(client, &me, RPL_MYINFO,
-                     me.name, IRCD_VERSION, user_mode_get_string(), cmode_rpl04[0], cmode_rpl04[1]);
+                     me.name, IRCD_VERSION, user_mode_get_string(),
+                     channel_mode_get_myinfo_modes(false), channel_mode_get_myinfo_modes(true));
 
   isupport_show(client);
   show_lusers(client);

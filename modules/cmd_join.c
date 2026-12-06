@@ -131,7 +131,7 @@ ms_join(struct Client *source, size_t parc, char *parv[])
 
     channel_invite_clear_channel(channel);
 
-    channel_set_mode_lock(source->nexthop, channel, NULL);
+    channel_set_mode_lock(channel, NULL);
 
     if (modebuf[0])
       sendto_channel_local(NULL, channel, 0, 0, 0,

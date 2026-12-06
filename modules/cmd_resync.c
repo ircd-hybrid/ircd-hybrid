@@ -38,7 +38,7 @@ ms_resync(struct Client *source, size_t parc, char *parv[])
   if (!client_is_local_server(source))
     return;
 
-  struct Channel *const channel = channel_find(parv[1]);
+  const struct Channel *const channel = channel_find(parv[1]);
   if (channel == NULL)
     return;
 

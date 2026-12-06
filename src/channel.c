@@ -521,7 +521,7 @@ is_extbanned(const struct Channel *channel, const struct Client *client, uint64_
 }
 
 static int
-_can_join(struct Client *client, struct Channel *channel, const char *key)
+_can_join(const struct Client *client, const struct Channel *channel, const char *key)
 {
   if (channel_has_mode(channel, CHANNEL_MODE_SECUREONLY) && !user_mode_has_flag(client, USER_MODE_SECURE))
     return ERR_SECUREONLYCHAN;
@@ -533,7 +533,7 @@ _can_join(struct Client *client, struct Channel *channel, const char *key)
     return ERR_OPERONLYCHAN;
 
   if (channel_has_mode(channel, CHANNEL_MODE_INVITEONLY))
-    if (channel_invite_find(channel, client) == NULL)
+    if (!channel_invite_is_pending(channel, client))
       if (!find_bmask(client, channel, &channel->invite_exception_list, 0))
         return ERR_INVITEONLYCHAN;
 
@@ -740,7 +740,7 @@ channel_set_topic(struct Channel *channel, const char *topic, const char *topic_
 }
 
 void
-channel_set_mode_lock(struct Client *client, struct Channel *channel, const char *mode_lock)
+channel_set_mode_lock(struct Channel *channel, const char *mode_lock)
 {
   io_free(channel->mode_lock);
   channel->mode_lock = NULL;

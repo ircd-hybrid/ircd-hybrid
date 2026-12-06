@@ -389,7 +389,7 @@ _who_global(struct Client *source, const char *mask, struct WhoQuery *who)
  * \param who Pointer to struct WhoQuery item that defines the options for this query.
  */
 static void
-_who_on_channel(struct Client *source, struct Channel *channel, const struct WhoQuery *who)
+_who_on_channel(struct Client *source, const struct Channel *channel, const struct WhoQuery *who)
 {
   bool is_member = false;
 
@@ -398,11 +398,11 @@ _who_on_channel(struct Client *source, struct Channel *channel, const struct Who
   else if (channel_is_secret(channel))
     return;
 
-  list_node_t *node;
+  const list_node_t *node;
   LIST_FOREACH(node, channel->member_list.head)
   {
-    struct ChannelMember *const member = node->data;
-    struct Client *const target = member->client;
+    const struct ChannelMember *const member = node->data;
+    const struct Client *const target = member->client;
 
     if (is_member || !user_mode_has_flag(target, USER_MODE_INVISIBLE))
     {
@@ -591,7 +591,7 @@ _who_handle_channel_query(struct Client *source, const char *mask, const struct 
   if (!channel_is_valid_prefix_char(*mask))
     return false;
 
-  struct Channel *const channel = channel_find(mask);
+  const struct Channel *const channel = channel_find(mask);
   if (channel)
     _who_on_channel(source, channel, who);
 

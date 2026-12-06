@@ -52,12 +52,12 @@ _channel_invite_remove(struct ChannelInvite *invite)
   io_free(invite);
 }
 
-const struct ChannelInvite *
-channel_invite_find(const struct Channel *channel, const struct Client *client)
+bool
+channel_invite_is_pending(const struct Channel *channel, const struct Client *client)
 {
   assert(channel);
   assert(client_is_local_user(client));
-  return _channel_invite_find(channel, client, io_time_get(IO_TIME_MONOTONIC_SEC));
+  return _channel_invite_find(channel, client, io_time_get(IO_TIME_MONOTONIC_SEC)) != NULL;
 }
 
 bool

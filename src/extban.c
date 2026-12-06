@@ -89,11 +89,11 @@ _extban_flags_are_valid(uint64_t flags)
 static void
 _extban_invalidate_ban_caches(void)
 {
-  list_node_t *node;
+  const list_node_t *node;
 
   LIST_FOREACH(node, channel_get_list()->head)
   {
-    struct Channel *const channel = node->data;
+    const struct Channel *const channel = node->data;
     clear_ban_cache_list(&channel->local_member_list);
   }
 }

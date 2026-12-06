@@ -52,7 +52,7 @@ static void
 _mlock_commit(struct Client *source, struct Channel *channel, uintmax_t channel_ts, uintmax_t mode_lock_ts,
               const char *mode_lock)
 {
-  channel_set_mode_lock(source, channel, mode_lock);
+  channel_set_mode_lock(channel, mode_lock);
   channel->mode_lock_time = mode_lock_ts;
 
   sendto_servers(source, 0, 0, ":%s MLOCK %ju %s %ju :%s",

@@ -180,10 +180,10 @@ _list_task_send_channel(const struct ListTask *task, const struct Channel *chann
 static void
 _list_task_execute_exact(struct ListTask *task)
 {
-  list_node_t *node;
+  const list_node_t *node;
   LIST_FOREACH(node, task->include_masks.head)
   {
-    struct Channel *const channel = channel_find(node->data);
+    const struct Channel *const channel = channel_find(node->data);
     if (channel && _list_task_eval_channel(task, channel))
       _list_task_send_channel(task, channel);
   }
@@ -203,7 +203,7 @@ _list_task_execute_global(struct ListTask *task)
       return LIST_TASK_RUN_PENDING;  /* Yield back to event loop. */
     }
 
-    for (struct Channel *channel = hash_get_bucket(HASH_TYPE_CHANNEL, i); channel; channel = channel->hash_next)
+    for (const struct Channel *channel = hash_get_bucket(HASH_TYPE_CHANNEL, i); channel; channel = channel->hash_next)
     {
       if (_list_task_eval_channel(task, channel))
         _list_task_send_channel(task, channel);

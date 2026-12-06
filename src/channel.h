@@ -98,7 +98,7 @@ extern void channel_part_list(struct Client *, char *, const char *);
 extern void channel_send_join_local(const struct Client *, const struct Channel *);
 extern void channel_send_namereply(struct Client *, const struct Channel *);
 extern void channel_send_state(struct Client *, const struct Channel *);
-extern void channel_set_mode_lock(struct Client *, struct Channel *, const char *);
+extern void channel_set_mode_lock(struct Channel *, const char *);
 extern void channel_set_topic(struct Channel *, const char *, const char *, uintmax_t, bool);
 extern void remove_ban(struct Ban *, list_t *);
 extern bool channel_is_valid_name(const char *, bool);

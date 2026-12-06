@@ -134,19 +134,17 @@ struct chan_mode
                enum channel_mode_action, const char *);
 };
 
-extern const struct chan_mode *cmode_map[];
-extern const struct chan_mode  cmode_tab[];
-extern const struct chan_mode  cflag_tab[];
-extern char cmode_rpl04[][256];
-extern char cmode_class[][256];
+extern const struct chan_mode cflag_tab[];
 
 extern void channel_mode_clear_member_statuses(struct Channel *, const char *);
 extern void channel_mode_init(void);
-extern void channel_mode_set(struct Client *, struct Channel *, size_t, char *[]);
+extern void channel_mode_set(struct Client *, struct Channel *, size_t, char *const []);
 extern bool channel_mode_format(const struct ChannelMode *, char *, size_t, char *, size_t);
 extern bool channel_mode_format_diff(const struct ChannelMode *, const struct ChannelMode *, char *, size_t, char *, size_t);
 extern struct ChannelMode channel_mode_merge(const struct ChannelMode *, const struct ChannelMode *);
+extern const char *channel_mode_get_myinfo_modes(bool parameterized_only);
+extern const struct chan_mode *channel_mode_find(unsigned char);
 
-extern void clear_ban_cache_list(list_t *);
+extern void clear_ban_cache_list(const list_t *);
 extern const char *add_id(struct Client *, struct Channel *, const char *, list_t *, uint32_t);
 #endif  /* INCLUDED_channel_mode_h */

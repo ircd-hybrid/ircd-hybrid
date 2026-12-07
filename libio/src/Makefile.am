@@ -1,5 +1,3 @@
-AM_CPPFLAGS = -I$(top_srcdir)/src
-
 noinst_LTLIBRARIES = libio.la
 
 libio_la_SOURCES =  address.c     \

@@ -40,7 +40,7 @@ _list_age_filter_cutoff(uintmax_t now, unsigned int minutes)
 }
 
 static bool
-_parse_list_user_count_filter(struct ListTask *task, char modifier, const char *value_text)
+_list_parse_user_count_filter(struct ListTask *task, char modifier, const char *value_text)
 {
   assert(modifier == '<' || modifier == '>');
 
@@ -70,7 +70,7 @@ _parse_list_user_count_filter(struct ListTask *task, char modifier, const char *
 }
 
 static bool
-_parse_list_creation_time_filter(struct ListTask *task, char modifier, const char *value_text, uintmax_t now)
+_list_parse_creation_time_filter(struct ListTask *task, char modifier, const char *value_text, uintmax_t now)
 {
   if (modifier != '<' && modifier != '>')
     return false;
@@ -95,7 +95,7 @@ _parse_list_creation_time_filter(struct ListTask *task, char modifier, const cha
 }
 
 static bool
-_parse_list_topic_filter(struct ListTask *task, char modifier, const char *value_text, uintmax_t now)
+_list_parse_topic_filter(struct ListTask *task, char modifier, const char *value_text, uintmax_t now)
 {
   if (modifier == ':')
   {
@@ -130,7 +130,7 @@ _parse_list_topic_filter(struct ListTask *task, char modifier, const char *value
 }
 
 static bool
-_parse_list_mask_filter(struct ListTask *task, const char *option)
+_list_parse_mask_filter(struct ListTask *task, const char *option)
 {
   if (string_is_empty(option))
     return false;
@@ -170,31 +170,31 @@ _parse_list_mask_filter(struct ListTask *task, const char *option)
 }
 
 static bool
-_parse_list_option(struct ListTask *task, const char *option, uintmax_t now)
+_list_parse_option(struct ListTask *task, const char *option, uintmax_t now)
 {
   if (string_is_empty(option))
     return false;
 
   if (option[0] == '<' || option[0] == '>')
-    return _parse_list_user_count_filter(task, option[0], option + 1);
+    return _list_parse_user_count_filter(task, option[0], option + 1);
 
   if (option[0] == 'C' || option[0] == 'c')
   {
     const char modifier = option[1];
-    return _parse_list_creation_time_filter(task, modifier, modifier ? option + 2 : "", now);
+    return _list_parse_creation_time_filter(task, modifier, modifier ? option + 2 : "", now);
   }
 
   if (option[0] == 'T' || option[0] == 't')
   {
     const char modifier = option[1];
-    return _parse_list_topic_filter(task, modifier, modifier ? option + 2 : "", now);
+    return _list_parse_topic_filter(task, modifier, modifier ? option + 2 : "", now);
   }
 
-  return _parse_list_mask_filter(task, option);
+  return _list_parse_mask_filter(task, option);
 }
 
 static bool
-_parse_list_args(struct ListTask *task, char *args)
+_list_parse_args(struct ListTask *task, char *args)
 {
   if (string_is_empty(args))
     return true;
@@ -206,7 +206,7 @@ _parse_list_args(struct ListTask *task, char *args)
   for (char *option = strtok_r(args, ",", &saveptr); option;
              option = strtok_r(NULL, ",", &saveptr))
   {
-    if (!_parse_list_option(task, option, now))
+    if (!_list_parse_option(task, option, now))
       return false;
   }
 
@@ -227,7 +227,7 @@ _list_process_request(struct Client *client, char *arg)
   }
 
   struct ListTask *const task = list_task_create(client);
-  if (!string_is_empty(arg) && !_parse_list_args(task, arg))
+  if (!string_is_empty(arg) && !_list_parse_args(task, arg))
   {
     list_task_destroy(task);
     sendto_one_numeric(client, &me, ERR_LISTSYNTAX);

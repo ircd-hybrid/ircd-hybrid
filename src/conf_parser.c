@@ -170,16 +170,16 @@ static struct
 static void
 reset_block_state(void)
 {
-  list_node_t *node, *node_next;
-  list_t *tab[] = { &block_state.mask.list,
-                        &block_state.leaf.list, &block_state.hub.list, NULL };
+  list_t *const lists[] = { &block_state.mask.list, &block_state.leaf.list,
+                           &block_state.hub.list, NULL };
 
-  for (list_t **list = tab; *list; ++list)
+  for (list_t *const *list = lists; *list; ++list)
   {
-    LIST_FOREACH_SAFE(node, node_next, (*list)->head)
+    list_node_t *node;
+
+    while ((node = list_pop_head(*list)))
     {
       io_free(node->data);
-      list_remove(node, *list);
       list_free_node(node);
     }
   }

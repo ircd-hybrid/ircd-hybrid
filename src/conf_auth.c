@@ -163,19 +163,6 @@ _conf_auth_rule_create(const char *user, const char *host)
 }
 
 static void
-_conf_auth_rule_destroy(struct conf_auth *auth, struct conf_auth_rule *rule)
-{
-  assert(auth);
-  _conf_auth_rule_assert_valid(rule);
-
-  list_remove(&rule->node, &auth->rules);
-
-  io_free(rule->user);
-  io_free(rule->host);
-  io_free(rule);
-}
-
-static void
 _conf_auth_assign_class(struct conf_auth *auth, const char *class_name, const char *user, const char *host)
 {
   assert(auth);
@@ -292,8 +279,15 @@ _conf_auth_destroy(struct conf_auth *auth)
   _conf_auth_assert_initialized();
   _conf_auth_assert_valid(auth);
 
-  while (auth->rules.head)
-    _conf_auth_rule_destroy(auth, auth->rules.head->data);
+  list_node_t *node;
+  while ((node = list_pop_head(&auth->rules)))
+  {
+    struct conf_auth_rule *const rule = node->data;
+    _conf_auth_rule_assert_valid(rule);
+    io_free(rule->user);
+    io_free(rule->host);
+    io_free(rule);
+  }
 
   list_remove(&auth->node, &conf_auth_registry.items);
 
@@ -568,8 +562,9 @@ conf_auth_clear(void)
 {
   _conf_auth_assert_initialized();
 
-  while (conf_auth_registry.items.head)
-    _conf_auth_destroy(conf_auth_registry.items.head->data);
+  struct conf_auth *auth;
+  while ((auth = list_peek_head(&conf_auth_registry.items)))
+    _conf_auth_destroy(auth);
 
   _conf_auth_assert_initialized();
 }

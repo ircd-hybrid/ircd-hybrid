@@ -58,9 +58,9 @@ remove_ban_list(struct Channel *channel, const char *origin_name, list_t *list, 
   struct ChannelModeBatch mode_batch;
   channel_mode_batch_init(&mode_batch, (size_t)mode_header_length);
 
-  while (list->head)
+  struct Ban *ban;
+  while ((ban = list_peek_head(list)))
   {
-    struct Ban *const ban = list->head->data;
     channel_mode_batch_result_t result = channel_mode_batch_append(&mode_batch, MODE_DEL, (unsigned char)c, ban->banstr);
     if (result == CHANNEL_MODE_BATCH_FULL)
     {

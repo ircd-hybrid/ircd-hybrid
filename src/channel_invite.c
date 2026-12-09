@@ -121,8 +121,9 @@ channel_invite_add(struct Channel *channel, struct Client *client)
 static void
 _channel_invite_clear_list(list_t *list)
 {
-  while (list->head)
-    _channel_invite_remove(list->head->data);
+  struct ChannelInvite *invite;
+  while ((invite = list_peek_head(list)))
+    _channel_invite_remove(invite);
 }
 
 void

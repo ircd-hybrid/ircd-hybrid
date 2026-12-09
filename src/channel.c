@@ -276,11 +276,10 @@ remove_ban(struct Ban *ban, list_t *list)
 static void
 _channel_free_mask_list(list_t *list)
 {
-  while (list->head)
-  {
-    struct Ban *const ban = list->head->data;
+  struct Ban *ban;
+
+  while ((ban = list_peek_head(list)))
     remove_ban(ban, list);
-  }
 }
 
 struct Channel *

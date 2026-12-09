@@ -15,14 +15,6 @@
 
 #include "client_svstag.h"
 
-static void
-_svstag_free(struct ServicesTag *svstag, list_t *list)
-{
-  list_remove(&svstag->node, list);
-  io_free(svstag->text);
-  io_free(svstag);
-}
-
 bool
 svstag_attach(list_t *list, const char *text)
 {
@@ -39,6 +31,11 @@ svstag_attach(list_t *list, const char *text)
 void
 svstag_clear_list(list_t *list)
 {
-  while (list->head)
-    _svstag_free(list->head->data, list);
+  list_node_t *node;
+  while ((node = list_pop_head(list)))
+  {
+    struct ServicesTag *const svstag = node->data;
+    io_free(svstag->text);
+    io_free(svstag);
+  }
 }

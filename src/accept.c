@@ -57,8 +57,10 @@ accept_del(struct AcceptItem *accept, list_t *list)
 void
 accept_clear_list(list_t *list)
 {
-  while (list->head)
-    accept_del(list->head->data, list);
+  struct AcceptItem *accept;
+
+  while ((accept = list_peek_head(list)))
+    accept_del(accept, list);
 }
 
 struct AcceptItem *

@@ -119,8 +119,7 @@ sasl_session_table_grow(void)
     LIST_FOREACH_SAFE(node, next, previous_table[i].head)
     {
       struct SaslSession *const session = node->data;
-      list_remove(node, &previous_table[i]);
-      list_add(session, node, sasl_session_get_bucket(session->client));
+      list_move_node(node, sasl_session_get_bucket(session->client), &previous_table[i]);
     }
   }
 

@@ -205,8 +205,9 @@ conf_exempt_clear(void)
 {
   _conf_exempt_assert_initialized();
 
-  while (conf_exempt_registry.items.head)
-    _conf_exempt_destroy(conf_exempt_registry.items.head->data);
+  struct conf_exempt *exempt;
+  while ((exempt = list_peek_head(&conf_exempt_registry.items)))
+    _conf_exempt_destroy(exempt);
 
   _conf_exempt_assert_initialized();
 }

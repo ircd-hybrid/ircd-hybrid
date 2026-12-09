@@ -59,6 +59,12 @@ io_ascii_to_upper(unsigned char c)
 }
 
 static inline bool
+io_ascii_is_graph(unsigned char ch)
+{
+  return ch >= '!' && ch <= '~';
+}
+
+static inline bool
 io_ascii_is_alpha(unsigned char ch)
 {
   return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');

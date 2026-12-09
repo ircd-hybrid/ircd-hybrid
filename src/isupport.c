@@ -122,7 +122,7 @@ _isupport_encode_value(const char *value, size_t length, char *buffer,
   for (size_t i = 0; i < length; ++i)
   {
     const unsigned char ch = (unsigned char)value[i];
-    if (ch < ' ' || ch > '~')
+    if (ch != ' ' && !io_ascii_is_graph(ch))
       return ISUPPORT_INVALID_VALUE;
 
     const bool escaped = ch == ' ' || ch == '\\';

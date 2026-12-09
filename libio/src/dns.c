@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "dns.h"
+#include "io_string.h"
 
 _Static_assert(CHAR_BIT == 8, "DNS handling requires 8-bit bytes");
 _Static_assert(DNS_LABEL_MAX_LENGTH == 0x3f,
@@ -207,7 +208,7 @@ _dns_writer_write_uint16(struct dns_writer *writer, uint16_t value)
 static bool
 _dns_name_text_octet_is_literal(unsigned char octet)
 {
-  return octet >= 0x21 && octet <= 0x7e && octet != '.' && octet != '\\';
+  return io_ascii_is_graph(octet) && octet != '.' && octet != '\\';
 }
 
 static size_t

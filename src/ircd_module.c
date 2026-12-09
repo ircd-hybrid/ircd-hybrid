@@ -368,7 +368,7 @@ ircd_module_register_stats_handlers(const struct StatsHandler *handlers, size_t 
 
   const unsigned char letter = handlers[failed_index].letter;
   char letter_text[sizeof("0xFF")];
-  if (letter >= '!' && letter <= '~')
+  if (io_ascii_is_graph(letter))
     snprintf(letter_text, sizeof(letter_text), "%c", letter);
   else
     snprintf(letter_text, sizeof(letter_text), "0x%02X", (unsigned int)letter);

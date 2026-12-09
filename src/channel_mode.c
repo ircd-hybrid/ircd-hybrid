@@ -545,7 +545,7 @@ _channel_mode_key_is_valid(const char *key)
   for (size_t i = 0; key[i]; ++i)
   {
     const unsigned char ch = (unsigned char)key[i];
-    if (i == KEYLEN || ch < 0x21 || ch > 0x7e || ch == ',' || ch == ':')
+    if (i == KEYLEN || !io_ascii_is_graph(ch) || ch == ',' || ch == ':')
       return false;
   }
 

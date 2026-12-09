@@ -112,7 +112,7 @@ _ident_token_is_valid(struct ident_span token)
   for (size_t i = 0; i < token.length; ++i)
   {
     const unsigned char c = (unsigned char)token.data[i];
-    if (c <= 0x20 || c >= 0x7f || c == ':' || c == ',')
+    if (!io_ascii_is_graph(c) || c == ':' || c == ',')
       return false;
   }
 

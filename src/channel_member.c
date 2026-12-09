@@ -56,11 +56,12 @@ channel_member_remove(struct ChannelMember *member)
 }
 
 void
-channel_member_remove_list(list_t *list)
+channel_member_remove_all(struct Client *client)
 {
-  struct ChannelMember *member;
+  assert(client);
 
-  while ((member = list_peek_head(list)))
+  struct ChannelMember *member;
+  while ((member = list_peek_head(&client->channel_member_list)))
     channel_member_remove(member);
 }
 

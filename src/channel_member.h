@@ -33,7 +33,7 @@ enum
 
 extern void channel_member_clear_statuses(struct ChannelMember *);
 extern void channel_member_remove(struct ChannelMember *);
-extern void channel_member_remove_list(list_t *);
+extern void channel_member_remove_all(struct Client *);
 extern bool channel_member_format_prefix(const struct ChannelMember *, bool, char *, size_t);
 extern bool channel_member_format_status_modes(const struct ChannelMember *, char *, size_t);
 extern char channel_member_rank_to_prefix(int);

@@ -563,7 +563,7 @@ _client_exit_detach(struct Client *client)
     if (user_mode_has_flag(client, USER_MODE_INVISIBLE))
       --Count.invisi;
 
-    channel_member_remove_list(&client->channel_member_list);
+    channel_member_remove_all(client);
 
     svstag_clear_list(&client->svstag_list);
 

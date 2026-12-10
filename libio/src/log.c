@@ -101,27 +101,27 @@ log_open(const char *path)
 struct Log *
 log_add(enum log_type type, bool main, size_t max_file_size, const char *file_name)
 {
-  struct Log *log = io_calloc(sizeof(*log));
+  FILE *const file = log_open(file_name);
+  if (file == NULL)
+  {
+    if (main)
+    {
+      perror(file_name);
+      exit(EXIT_FAILURE);
+    }
+
+    return NULL;
+  }
+
+  struct Log *const log = io_calloc(sizeof(*log));
   log->type = type;
   log->file_name = io_strdup(file_name);
   log->max_file_size = max_file_size;
   log->main = main;
   log->flush_immediately = true;
   log->time_provider = date_iso8601_usec;
-  log->file = log_open(file_name);
+  log->file = file;
   list_add(log, &log->node, &log_list);
-
-  if (log->file == NULL)
-  {
-    if (log->main)
-    {
-      perror(file_name);
-      exit(EXIT_FAILURE);
-    }
-
-    log_destroy(log);
-    return NULL;
-  }
 
   return log;
 }

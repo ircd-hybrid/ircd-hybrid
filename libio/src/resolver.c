@@ -1327,8 +1327,9 @@ resolver_shutdown(void)
   assert(status == EVENT_SUCCESS);
   (void)status;
 
-  while (!list_is_empty(&request_list))
-    _resolver_request_destroy(list_peek_head(&request_list));
+  struct resolver_request *request;
+  while ((request = list_peek_head(&request_list)))
+    _resolver_request_destroy(request);
 
   for (size_t i = 0; i < IO_ARRAY_LENGTH(resolver_sockets); ++i)
     _resolver_socket_close(&resolver_sockets[i]);

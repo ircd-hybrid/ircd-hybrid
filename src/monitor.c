@@ -13,7 +13,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "io_string.h"
 #include "list.h"
@@ -27,64 +26,80 @@
 #include "numeric.h"
 #include "send.h"
 
+struct monitor_target
+{
+  list_node_t node;
+  list_t subscriptions;
+  char *name;
+};
+
+struct monitor_subscription
+{
+  list_node_t subscriber_node;
+  list_node_t target_node;
+  struct Client *subscriber;
+  struct monitor_target *target;
+};
+
 static list_t monitor_hash[HASHSIZE];
 
-/*
- * Rough figure of the datastructures for monitor:
- *
- * MONITOR HASH       client1
- *   |                  |- nick1
- * nick1-|- client1     |- nick2
- *   |   |- client2               client3
- *   |   |- client3   client2       |- nick1
- *   |                  |- nick1
- * nick2-|- client2     |- nick2
- *       |- client1
- */
-
-/*! \brief Looks up the monitor table for a given name
- * \param name Nick name to look up
- */
-static struct Monitor *
-_monitor_find(const char *name)
+static struct monitor_target *
+_monitor_target_find(const char *name)
 {
-  list_node_t *node;
+  const list_node_t *node;
 
   LIST_FOREACH(node, monitor_hash[hash_string(name)].head)
   {
-    struct Monitor *const monitor = node->data;
-    if (io_strcasecmp(monitor->name, name) == 0)
-      return monitor;
+    struct monitor_target *const target = node->data;
+    if (io_strcasecmp(target->name, name) == 0)
+      return target;
   }
 
   return NULL;
 }
 
-/*! \brief Unlinks a Monitor struct from its associated hash table
- *         and frees memory.
- * \param monitor Name to remove
- */
 static void
-_monitor_destroy(struct Monitor *monitor)
+_monitor_target_destroy(struct monitor_target *target)
 {
-  assert(monitor->monitored_by.head == NULL);
-  assert(list_find(&monitor_hash[hash_string(monitor->name)], monitor));
+  assert(list_is_empty(&target->subscriptions));
 
-  list_remove(&monitor->node, &monitor_hash[hash_string(monitor->name)]);
-  io_free(monitor->name);
-  io_free(monitor);
+  list_remove(&target->node, &monitor_hash[hash_string(target->name)]);
+  io_free(target->name);
+  io_free(target);
 }
 
-/*! \brief Notifies common-channel peers and eligible extended-monitor subscribers.
- * \param target           Client whose metadata changed
- * \param notification_cap Capability associated with the notification
- * \param format           Notification format string
- */
-void
-monitor_notify_extended(struct Client *target, uint32_t notification_cap,
-                        const char *format, ...)
+static struct monitor_subscription *
+_monitor_subscription_find(const list_t *subscriptions, const struct monitor_target *target)
 {
-  assert(client_is_user(target));
+  const list_node_t *node;
+
+  LIST_FOREACH(node, subscriptions->head)
+  {
+    struct monitor_subscription *const subscription = node->data;
+    if (subscription->target == target)
+      return subscription;
+  }
+
+  return NULL;
+}
+
+static void
+_monitor_subscription_destroy(struct monitor_subscription *subscription)
+{
+  struct monitor_target *const target = subscription->target;
+
+  list_remove(&subscription->subscriber_node, &subscription->subscriber->connection->monitor_list);
+  list_remove(&subscription->target_node, &target->subscriptions);
+  io_free(subscription);
+
+  if (list_is_empty(&target->subscriptions))
+    _monitor_target_destroy(target);
+}
+
+void
+monitor_notify_extended(struct Client *client, uint32_t notification_cap, const char *format, ...)
+{
+  assert(client_is_user(client));
   assert(notification_cap);
   assert((notification_cap & (notification_cap - 1)) == 0);
   assert((notification_cap & CAP_EXTENDED_MONITOR) == 0);
@@ -101,156 +116,123 @@ monitor_notify_extended(struct Client *target, uint32_t notification_cap,
     return;
 
   const uintmax_t broadcast_id =
-    sendto_common_channels_local(target, true, notification_cap, 0, "%s", message);
+    sendto_common_channels_local(client, true, notification_cap, 0, "%s", message);
 
-  const struct Monitor *const monitor = _monitor_find(target->name);
-  if (monitor == NULL)
+  const struct monitor_target *const target = _monitor_target_find(client->name);
+  if (target == NULL)
     return;
 
   const uint32_t required_caps = CAP_EXTENDED_MONITOR | notification_cap;
-  list_node_t *node;
-  LIST_FOREACH(node, monitor->monitored_by.head)
+  const list_node_t *node;
+  LIST_FOREACH(node, target->subscriptions.head)
   {
-    struct Client *const subscriber = node->data;
+    const struct monitor_subscription *const subscription = node->data;
+    struct Client *const subscriber = subscription->subscriber;
     assert(client_is_local_user(subscriber));
 
     if ((subscriber->connection->cap_flags & required_caps) != required_caps)
       continue;
 
-    if (subscriber == target || subscriber->connection->last_broadcast_id == broadcast_id)
+    if (subscriber == client || subscriber->connection->last_broadcast_id == broadcast_id)
       continue;
 
     sendto_one(subscriber, "%s", message);
   }
 }
 
-/*! \brief Notifies all clients that have client's name on
- *         their monitor list.
- * \param client Pointer to Client struct
- */
 void
 monitor_notify_signon(const struct Client *client)
 {
   assert(client_is_user(client));
 
-  struct Monitor *const monitor = _monitor_find(client->name);
-  if (monitor == NULL)
+  const struct monitor_target *const target = _monitor_target_find(client->name);
+  if (target == NULL)
     return;
 
   char buf[NICKLEN + USERLEN + HOSTLEN + 3];  /* +3 for !, @, \0 */
   snprintf(buf, sizeof(buf), "%s!%s@%s", client->name, client->username, client->host);
 
-  list_node_t *node;
-  LIST_FOREACH(node, monitor->monitored_by.head)
+  const list_node_t *node;
+  LIST_FOREACH(node, target->subscriptions.head)
   {
-    struct Client *const subscriber = node->data;
-    sendto_one_numeric(subscriber, &me, RPL_MONONLINE, buf);
+    const struct monitor_subscription *const subscription = node->data;
+    sendto_one_numeric(subscription->subscriber, &me, RPL_MONONLINE, buf);
   }
 }
 
-/*! \brief Notifies all clients that have client's name on
- *         their monitor list.
- * \param client Pointer to Client struct
- */
 void
 monitor_notify_signoff(const struct Client *client)
 {
   assert(client_is_user(client));
 
-  struct Monitor *const monitor = _monitor_find(client->name);
-  if (monitor == NULL)
+  const struct monitor_target *const target = _monitor_target_find(client->name);
+  if (target == NULL)
     return;
 
-  list_node_t *node;
-  LIST_FOREACH(node, monitor->monitored_by.head)
+  const list_node_t *node;
+  LIST_FOREACH(node, target->subscriptions.head)
   {
-    struct Client *const subscriber = node->data;
-    sendto_one_numeric(subscriber, &me, RPL_MONOFFLINE, client->name);
+    const struct monitor_subscription *const subscription = node->data;
+    sendto_one_numeric(subscription->subscriber, &me, RPL_MONOFFLINE, client->name);
   }
 }
 
 monitor_subscribe_result_t
-monitor_subscribe(struct Client *client, const char *name, size_t limit)
+monitor_subscribe(struct Client *subscriber, const char *name, size_t limit)
 {
-  assert(client_is_local(client));
+  assert(client_is_local(subscriber));
 
-  struct Monitor *monitor = _monitor_find(name);
-  if (monitor && list_find(&monitor->monitored_by, client))
+  list_t *const subscriptions = &subscriber->connection->monitor_list;
+  struct monitor_target *target = _monitor_target_find(name);
+
+  if (target && _monitor_subscription_find(subscriptions, target))
     return MONITOR_SUBSCRIBE_ALREADY_EXISTS;
 
-  if (list_length(&client->connection->monitor_list) >= limit)
+  if (list_length(subscriptions) >= limit)
     return MONITOR_SUBSCRIBE_LIMIT_EXCEEDED;
 
-  if (monitor == NULL)
+  struct monitor_subscription *const subscription = io_calloc(sizeof(*subscription));
+  if (target == NULL)
   {
-    /* Create the shared monitor entry for the first subscriber. */
-    monitor = io_calloc(sizeof(*monitor));
-    monitor->name = io_strdup(name);
-    list_add(monitor, &monitor->node, &monitor_hash[hash_string(monitor->name)]);
+    target = io_calloc(sizeof(*target));
+    target->name = io_strdup(name);
+    list_add(target, &target->node, &monitor_hash[hash_string(name)]);
   }
 
-  /* Link both directions: monitor -> client and client -> monitor. */
-  list_add(client, list_make_node(), &monitor->monitored_by);
-  list_add(monitor, list_make_node(), &client->connection->monitor_list);
+  subscription->subscriber = subscriber;
+  subscription->target = target;
+  list_add(subscription, &subscription->subscriber_node, subscriptions);
+  list_add(subscription, &subscription->target_node, &target->subscriptions);
   return MONITOR_SUBSCRIBE_SUCCESS;
 }
 
-/*! \brief Removes a single entry from client's monitor list
- * \param name   Name to remove
- * \param client Pointer to Client struct
- */
 void
-monitor_unsubscribe(struct Client *client, const char *name)
+monitor_unsubscribe(struct Client *subscriber, const char *name)
 {
-  assert(client_is_local(client));
+  assert(client_is_local(subscriber));
 
-  struct Monitor *const monitor = _monitor_find(name);
-  if (monitor == NULL)
+  const struct monitor_target *const target = _monitor_target_find(name);
+  if (target == NULL)
     return;
 
-  list_node_t *const subscriber_node = list_find_remove(&monitor->monitored_by, client);
-  if (subscriber_node == NULL)
-    return;  /* This name is not being monitored by this client. */
-  list_free_node(subscriber_node);
-
-  list_node_t *const monitor_node = list_find_remove(&client->connection->monitor_list, monitor);
-  assert(monitor_node);
-  if (monitor_node == NULL)
-    return;
-  list_free_node(monitor_node);
-
-  /* Destroy the monitor entry when it has no subscribers left. */
-  if (list_is_empty(&monitor->monitored_by))
-    _monitor_destroy(monitor);
+  struct monitor_subscription *const subscription =
+    _monitor_subscription_find(&subscriber->connection->monitor_list, target);
+  if (subscription)
+    _monitor_subscription_destroy(subscription);
 }
 
-/*! \brief Removes all entries from client's monitor list
- *         and deletes headers that are no longer being monitored.
- * \param client Pointer to Client struct
- */
 void
-monitor_clear_list(struct Client *client)
+monitor_unsubscribe_all(struct Client *subscriber)
 {
-  assert(client_is_local(client));
+  assert(client_is_local(subscriber));
 
-  list_node_t *monitor_node;
-  while ((monitor_node = list_pop_head(&client->connection->monitor_list)))
-  {
-    struct Monitor *const monitor = monitor_node->data;
-    assert(monitor);
+  struct monitor_subscription *subscription;
+  while ((subscription = list_peek_head(&subscriber->connection->monitor_list)))
+    _monitor_subscription_destroy(subscription);
+}
 
-    list_free_node(monitor_node);
-
-    list_node_t *const subscriber_node = list_find_remove(&monitor->monitored_by, client);
-    assert(subscriber_node);
-
-    if (subscriber_node)
-      list_free_node(subscriber_node);
-
-    /* Destroy the monitor entry when it has no subscribers left. */
-    if (list_is_empty(&monitor->monitored_by))
-      _monitor_destroy(monitor);
-  }
-
-  assert(list_is_empty(&client->connection->monitor_list));
+const char *
+monitor_subscription_get_target_name(const struct monitor_subscription *subscription)
+{
+  return subscription->target->name;
 }

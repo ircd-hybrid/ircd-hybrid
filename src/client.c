@@ -687,7 +687,7 @@ _client_exit_cleanup_user_connection(struct Client *client, const char *reason)
 
   channel_invite_clear_client(client);
   accept_clear_list(&client->connection->accept_list);
-  monitor_clear_list(client);
+  monitor_unsubscribe_all(client);
 
   client_set_class(client, NULL, CLIENT_CLASS_BASE);
   client_set_class(client, NULL, CLIENT_CLASS_OPER);

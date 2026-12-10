@@ -122,17 +122,18 @@ monitor_list(struct Client *source)
   /* 1       23456            78               9 0  */
   size_t len = strlen(me.name) + strlen(source->name) + 10;
 
-  list_node_t *node;
+  const list_node_t *node;
   LIST_FOREACH(node, source->connection->monitor_list.head)
   {
-    const struct Monitor *const monitor = node->data;
-    if ((bufptr - buf) + strlen(monitor->name) + 1 /* +1 for comma */ + len > sizeof(buf))
+    const struct monitor_subscription *const subscription = node->data;
+    const char *const name = monitor_subscription_get_target_name(subscription);
+    if ((bufptr - buf) + strlen(name) + 1 /* +1 for comma */ + len > sizeof(buf))
     {
       sendto_one_numeric(source, &me, RPL_MONLIST, buf);
       bufptr = buf;
     }
 
-    bufptr += snprintf(bufptr, sizeof(buf) - (bufptr - buf), bufptr != buf ? ",%s" : "%s", monitor->name);
+    bufptr += snprintf(bufptr, sizeof(buf) - (bufptr - buf), bufptr != buf ? ",%s" : "%s", name);
   }
 
   if (bufptr != buf)
@@ -153,22 +154,23 @@ monitor_status(struct Client *source)
   /* 1       23456            78                  9 0  */
   size_t len = strlen(me.name) + strlen(source->name) + 10;
 
-  list_node_t *node;
+  const list_node_t *node;
   LIST_FOREACH(node, source->connection->monitor_list.head)
   {
-    const struct Monitor *const monitor = node->data;
+    const struct monitor_subscription *const subscription = node->data;
+    const char *const name = monitor_subscription_get_target_name(subscription);
 
-    const struct Client *const target = client_find_user_by_name(monitor->name);
+    const struct Client *const target = client_find_user_by_name(name);
     if (target == NULL)
     {
-      const size_t masklen = strlen(monitor->name) + 1;  /* +1 for comma */
+      const size_t masklen = strlen(name) + 1;  /* +1 for comma */
       if ((ofbufptr - ofbuf) + masklen + len > sizeof(ofbuf))
       {
         sendto_one_numeric(source, &me, RPL_MONOFFLINE, ofbuf);
         ofbufptr = ofbuf;
       }
 
-      ofbufptr += snprintf(ofbufptr, sizeof(ofbuf) - (ofbufptr - ofbuf), ofbufptr != ofbuf ? ",%s" : "%s", monitor->name);
+      ofbufptr += snprintf(ofbufptr, sizeof(ofbuf) - (ofbufptr - ofbuf), ofbufptr != ofbuf ? ",%s" : "%s", name);
     }
     else
     {
@@ -228,7 +230,7 @@ m_monitor(struct Client *source, size_t parc, char *parv[])
       break;
     case 'C':
     case 'c':
-      monitor_clear_list(source);
+      monitor_unsubscribe_all(source);
       break;
     case 'L':
     case 'l':

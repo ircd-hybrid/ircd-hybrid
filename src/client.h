@@ -157,7 +157,7 @@ struct Connection
 
   list_t accept_list;  /**< Users I'll allow to talk to me */
   uintmax_t last_caller_id_time;  /**< Monotonic time */
-  list_t monitor_list;  /**< Chain of Monitor pointer blocks */
+  list_t monitor_list;  /**< List of monitor subscriptions */
   list_t channel_invite_list;  /**< Chain of invite pointer blocks */
   struct ListTask *list_task;  /**< State for an in-progress /LIST command. */
 

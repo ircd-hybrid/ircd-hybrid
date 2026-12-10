@@ -14,17 +14,9 @@
 #include <stdint.h>
 
 #include "io.h"
-#include "list.h"
 
 struct Client;
-
-/** Monitor structure */
-struct Monitor
-{
-  list_node_t node;  /**< List node; linked into monitor_hash */
-  char *name;  /**< Name of the client to monitor */
-  list_t monitored_by;  /**< List of clients that have this entry on their monitor list */
-};
+struct monitor_subscription;
 
 typedef enum
 {
@@ -33,10 +25,11 @@ typedef enum
   MONITOR_SUBSCRIBE_LIMIT_EXCEEDED
 } monitor_subscribe_result_t;
 
-extern void monitor_clear_list(struct Client *);
 extern void monitor_notify_extended(struct Client *, uint32_t, const char *, ...) IO_AFP(3,4);
 extern void monitor_notify_signoff(const struct Client *);
 extern void monitor_notify_signon(const struct Client *);
 extern void monitor_unsubscribe(struct Client *, const char *);
+extern void monitor_unsubscribe_all(struct Client *);
 extern monitor_subscribe_result_t monitor_subscribe(struct Client *, const char *, size_t);
+extern const char *monitor_subscription_get_target_name(const struct monitor_subscription *);
 #endif  /* INCLUDED_monitor_h */

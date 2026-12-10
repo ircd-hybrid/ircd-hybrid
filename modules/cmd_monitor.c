@@ -28,7 +28,6 @@
 #include "numeric.h"
 #include "parse.h"
 #include "send.h"
-#include "user.h"
 
 static void
 monitor_add(struct Client *source, char *list)
@@ -48,11 +47,9 @@ monitor_add(struct Client *source, char *list)
   for (const char *name = strtok_r(list, ",", &saveptr); name;
                    name = strtok_r(NULL, ",", &saveptr))
   {
-    if (!nickname_is_valid(name, true))
-      continue;
-
     switch (monitor_subscribe(source, name, ConfigGeneral.max_monitor))
     {
+      case MONITOR_SUBSCRIBE_INVALID_NAME:
       case MONITOR_SUBSCRIBE_ALREADY_EXISTS:
         continue;
       case MONITOR_SUBSCRIBE_LIMIT_EXCEEDED:

@@ -25,12 +25,13 @@
 #include "monitor.h"
 #include "numeric.h"
 #include "send.h"
+#include "user.h"
 
 struct monitor_target
 {
   list_node_t node;
   list_t subscriptions;
-  char *name;
+  char name[];
 };
 
 struct monitor_subscription
@@ -64,7 +65,6 @@ _monitor_target_destroy(struct monitor_target *target)
   assert(list_is_empty(&target->subscriptions));
 
   list_remove(&target->node, &monitor_hash[hash_string(target->name)]);
-  io_free(target->name);
   io_free(target);
 }
 
@@ -182,6 +182,9 @@ monitor_subscribe(struct Client *subscriber, const char *name, size_t limit)
 {
   assert(client_is_local(subscriber));
 
+  if (!nickname_is_valid(name, true))
+    return MONITOR_SUBSCRIBE_INVALID_NAME;
+
   list_t *const subscriptions = &subscriber->connection->monitor_list;
   struct monitor_target *target = _monitor_target_find(name);
 
@@ -194,8 +197,10 @@ monitor_subscribe(struct Client *subscriber, const char *name, size_t limit)
   struct monitor_subscription *const subscription = io_calloc(sizeof(*subscription));
   if (target == NULL)
   {
-    target = io_calloc(sizeof(*target));
-    target->name = io_strdup(name);
+    const size_t name_size = strlen(name) + 1;
+    target = io_calloc(sizeof(*target) + name_size);
+    memcpy(target->name, name, name_size);
+
     list_add(target, &target->node, &monitor_hash[hash_string(name)]);
   }
 

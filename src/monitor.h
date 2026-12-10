@@ -22,7 +22,8 @@ typedef enum
 {
   MONITOR_SUBSCRIBE_SUCCESS = 0,
   MONITOR_SUBSCRIBE_ALREADY_EXISTS,
-  MONITOR_SUBSCRIBE_LIMIT_EXCEEDED
+  MONITOR_SUBSCRIBE_LIMIT_EXCEEDED,
+  MONITOR_SUBSCRIBE_INVALID_NAME
 } monitor_subscribe_result_t;
 
 extern void monitor_notify_extended(struct Client *, uint32_t, const char *, ...) IO_AFP(3,4);

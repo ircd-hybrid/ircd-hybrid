@@ -15,12 +15,10 @@
 
 #include "event.h"
 #include "io.h"
-#include "io_socket.h"
 #include "io_string.h"
 #include "io_time.h"
 #include "list.h"
 #include "log.h"
-#include "memory.h"
 #include "rng_mt.h"
 
 #include "cap.h"
@@ -428,9 +426,6 @@ user_register_local(struct Client *client)
   if (list_length(&global_client_list) > Count.max_tot)
     Count.max_tot = list_length(&global_client_list);
   ++Count.totalrestartcount;
-
-  if (client_has_tls(client))
-    client->tls_cipher = io_strdup(io_socket_tls_get_cipher(client->connection->socket));
 
   _user_report_and_set_flags(client, auth);
 

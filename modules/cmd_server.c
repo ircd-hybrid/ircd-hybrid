@@ -287,9 +287,6 @@ _server_establish_finalize_local(struct Client *client, struct ConnectItem *conn
   if (service_find(client->name))
     client_set_flag(client, FLAGS_SERVICE);
 
-  if (client_has_tls(client))
-    client->tls_cipher = io_strdup(io_socket_tls_get_cipher(client->connection->socket));
-
   client_set_state(client, CLIENT_STATE_SERVER);
   client_update_activity_timeout(client);
 }

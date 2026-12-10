@@ -985,6 +985,8 @@ _client_tls_handshake_complete(struct io_socket *socket, enum io_socket_tls_hand
       return;
   }
 
+  assert(client->tls_cipher == NULL);
+  client->tls_cipher = io_strdup(io_socket_tls_get_cipher(socket));
   io_socket_tls_get_peer_certificate_fingerprint(socket, &client->tls_certfp);
 
   if (client_is_connecting(client))

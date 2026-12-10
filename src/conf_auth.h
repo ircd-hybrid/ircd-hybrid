@@ -91,7 +91,8 @@ extern void conf_auth_clear(void);
 extern void conf_auth_init(void);
 extern bool conf_auth_add_rule(struct conf_auth *, const char *, const char *);
 extern enum conf_auth_lookup_result conf_auth_find(const char *, const struct io_addr *, const char *, const char *, const struct conf_auth **);
-extern const list_t *conf_auth_get_list(void);
-extern const struct conf_auth *conf_auth_authorize_client(struct Client *, enum conf_auth_result *, const char **);
 extern struct conf_auth *conf_auth_add(const struct conf_auth_spec *);
+extern const char *conf_auth_result_to_string(enum conf_auth_result);
+extern const struct conf_auth *conf_auth_authorize_client(struct Client *, enum conf_auth_result *, const char **);
+extern const list_t *conf_auth_get_list(void);
 #endif  /* INCLUDED_conf_auth_h */

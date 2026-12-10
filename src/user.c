@@ -293,12 +293,12 @@ _user_register_report_rejection(struct Client *client, const char *reason_format
 
 static void
 _user_register_reject_authorization(struct Client *client, enum conf_auth_result result,
-                                    const char *failure_reason)
+                                    const char *reason_override)
 {
   assert(result != CONF_AUTH_SUCCESS);
 
-  if (string_is_empty(failure_reason))
-    failure_reason = "unknown reason";
+  const char *const failure_reason =
+    reason_override ? reason_override : conf_auth_result_to_string(result);
 
   if (result == CONF_AUTH_PASSWORD_MISMATCH)
     sendto_one_numeric(client, &me, ERR_PASSWDMISMATCH);
@@ -330,14 +330,14 @@ user_register_local(struct Client *client)
     return;
   }
 
-  enum conf_auth_result authorize_result = CONF_AUTH_SUCCESS;
-  const char *authorize_failure_reason = NULL;
+  enum conf_auth_result authorize_result;
+  const char *reason_override;
 
   const struct conf_auth *const auth =
-    conf_auth_authorize_client(client, &authorize_result, &authorize_failure_reason);
+    conf_auth_authorize_client(client, &authorize_result, &reason_override);
   if (auth == NULL)
   {
-    _user_register_reject_authorization(client, authorize_result, authorize_failure_reason);
+    _user_register_reject_authorization(client, authorize_result, reason_override);
     return;
   }
 

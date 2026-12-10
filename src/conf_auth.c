@@ -297,23 +297,8 @@ _conf_auth_destroy(struct conf_auth *auth)
   io_free(auth);
 }
 
-static void
-_conf_auth_set_failure(enum conf_auth_result *result_out, const char **failure_reason_out,
-                       enum conf_auth_result result, const char *failure_reason)
-{
-  assert(result_out);
-  assert(failure_reason_out);
-  assert(result != CONF_AUTH_SUCCESS);
-  assert(!string_is_empty(failure_reason));
-
-  *result_out = result;
-  *failure_reason_out = failure_reason;
-}
-
-static bool
-_conf_auth_admit_to_class(struct ClassItem *klass, struct Client *client,
-                          bool exempt_limits, enum conf_auth_result *result_out,
-                          const char **failure_reason_out)
+static enum conf_auth_result
+_conf_auth_admit_to_class(struct ClassItem *klass, struct Client *client, bool exempt_limits)
 {
   assert(klass);
   assert(client);
@@ -326,39 +311,23 @@ _conf_auth_admit_to_class(struct ClassItem *klass, struct Client *client,
   if (exempt_limits)
   {
     class_ip_limit_add(klass, &client->addr, CLASS_IP_LIMIT_ACCOUNT_ONLY);
-    return true;
+    return CONF_AUTH_SUCCESS;
   }
 
   if (klass->max_total && klass->ref_count >= klass->max_total)
-  {
-    _conf_auth_set_failure(result_out, failure_reason_out, CONF_AUTH_CLASS_TOTAL_LIMIT,
-                           "connection class full: total limit reached");
-    return false;
-  }
+    return CONF_AUTH_CLASS_TOTAL_LIMIT;
 
   if (klass->max_perip_local && ipcache->count_local > klass->max_perip_local)
-  {
-    _conf_auth_set_failure(result_out, failure_reason_out, CONF_AUTH_CLASS_LOCAL_IP_LIMIT,
-                           "connection class full: local per-IP limit reached");
-    return false;
-  }
+    return CONF_AUTH_CLASS_LOCAL_IP_LIMIT;
 
   if (klass->max_perip_global &&
       ipcache->count_local + ipcache->count_remote > klass->max_perip_global)
-  {
-    _conf_auth_set_failure(result_out, failure_reason_out, CONF_AUTH_CLASS_GLOBAL_IP_LIMIT,
-                           "connection class full: global per-IP limit reached");
-    return false;
-  }
+    return CONF_AUTH_CLASS_GLOBAL_IP_LIMIT;
 
   if (class_ip_limit_add(klass, &client->addr, CLASS_IP_LIMIT_ENFORCE))
-  {
-    _conf_auth_set_failure(result_out, failure_reason_out, CONF_AUTH_CLASS_CIDR_LIMIT,
-                           "connection class full: CIDR subnet limit reached");
-    return false;
-  }
+    return CONF_AUTH_CLASS_CIDR_LIMIT;
 
-  return true;
+  return CONF_AUTH_SUCCESS;
 }
 
 void
@@ -471,19 +440,18 @@ conf_auth_find(const char *hostname, const struct io_addr *address,
 
 const struct conf_auth *
 conf_auth_authorize_client(struct Client *client, enum conf_auth_result *result_out,
-                           const char **failure_reason_out)
+                           const char **reason_override_out)
 {
   _conf_auth_assert_initialized();
   assert(client);
   assert(client == NULL || client_is_local(client));
   assert(result_out);
-  assert(failure_reason_out);
+  assert(reason_override_out);
 
-  if (client == NULL || result_out == NULL || failure_reason_out == NULL)
+  if (client == NULL || result_out == NULL || reason_override_out == NULL)
     return NULL;
 
-  *result_out = CONF_AUTH_SUCCESS;
-  *failure_reason_out = NULL;
+  *reason_override_out = NULL;
 
   char username[USERLEN + 1] = "~";
 
@@ -498,7 +466,7 @@ conf_auth_authorize_client(struct Client *client, enum conf_auth_result *result_
 
   if (lookup_result == CONF_AUTH_LOOKUP_NONE)
   {
-    _conf_auth_set_failure(result_out, failure_reason_out, CONF_AUTH_NO_BLOCK, "no matching auth block");
+    *result_out = CONF_AUTH_NO_BLOCK;
     return NULL;
   }
 
@@ -509,21 +477,21 @@ conf_auth_authorize_client(struct Client *client, enum conf_auth_result *result_
     const struct conf_kill *const kill = conf_kill_find(&client->addr, username, client->host);
     if (kill)
     {
-      _conf_auth_set_failure(result_out, failure_reason_out, CONF_AUTH_KLINE_MATCH,
-                             string_or_default(kill->reason, "K-lined"));
+      *result_out = CONF_AUTH_KLINE_MATCH;
+      *reason_override_out = string_or_default(kill->reason, NULL);
       return NULL;
     }
   }
 
   if ((auth->flags & CONF_AUTH_FLAG_REQUIRE_IDENT) && !client_has_flag(client, FLAGS_GOTID))
   {
-    _conf_auth_set_failure(result_out, failure_reason_out, CONF_AUTH_IDENT_REQUIRED, "ident required");
+    *result_out = CONF_AUTH_IDENT_REQUIRED;
     return NULL;
   }
 
   if (lookup_result == CONF_AUTH_LOOKUP_PASSWORD_MISMATCH)
   {
-    _conf_auth_set_failure(result_out, failure_reason_out, CONF_AUTH_PASSWORD_MISMATCH, "password mismatch");
+    *result_out = CONF_AUTH_PASSWORD_MISMATCH;
     return NULL;
   }
 
@@ -540,14 +508,33 @@ conf_auth_authorize_client(struct Client *client, enum conf_auth_result *result_
     client_set_flag(client, FLAGS_SPOOF);
   }
 
-  if (!_conf_auth_admit_to_class(auth->klass, client, (auth->flags & CONF_AUTH_FLAG_EXEMPT_LIMITS) != 0,
-        result_out, failure_reason_out))
+  *result_out = _conf_auth_admit_to_class(auth->klass, client, (auth->flags & CONF_AUTH_FLAG_EXEMPT_LIMITS) != 0);
+  if (*result_out != CONF_AUTH_SUCCESS)
     return NULL;
 
   client_set_class(client, auth->klass, CLIENT_CLASS_BASE);
 
   _conf_auth_password_free(&client->connection->password);
   return auth;
+}
+
+const char *
+conf_auth_result_to_string(enum conf_auth_result result)
+{
+  switch (result)
+  {
+    case CONF_AUTH_SUCCESS:               return "Success";
+    case CONF_AUTH_NO_BLOCK:              return "no matching auth block";
+    case CONF_AUTH_KLINE_MATCH:           return "K-lined";
+    case CONF_AUTH_IDENT_REQUIRED:        return "ident required";
+    case CONF_AUTH_PASSWORD_MISMATCH:     return "password mismatch";
+    case CONF_AUTH_CLASS_TOTAL_LIMIT:     return "connection class full: total limit reached";
+    case CONF_AUTH_CLASS_LOCAL_IP_LIMIT:  return "connection class full: local per-IP limit reached";
+    case CONF_AUTH_CLASS_GLOBAL_IP_LIMIT: return "connection class full: global per-IP limit reached";
+    case CONF_AUTH_CLASS_CIDR_LIMIT:      return "connection class full: CIDR subnet limit reached";
+  }
+
+  return "unknown reason";
 }
 
 const list_t *

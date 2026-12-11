@@ -916,8 +916,9 @@ _client_reject_connection_server_full(struct io_socket *client_socket, const str
   assert(remote_addr_str);
 
   static uintmax_t rate = 0;
-  sendto_clients_ratelimited(&rate, "Refused connection from %s on listener [%s/%hu]: server full",
-                             remote_addr_str, listener_get_name(listener), listener_get_port(listener));
+  char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
+  sendto_clients_ratelimited(&rate, "Refused connection from %s on listener %s: server full",
+                             remote_addr_str, listener_format_endpoint(listener, endpoint, sizeof(endpoint)));
 
   io_socket_close(client_socket);
 }
@@ -946,8 +947,9 @@ _client_reject_connection_by_policy(struct io_socket *client_socket, const struc
   assert(remote_addr_str);
   assert(result == CLIENT_CONNECTION_POLICY_DLINED || result == CLIENT_CONNECTION_POLICY_THROTTLED);
 
-  log_write(LOG_TYPE_DEBUG, "Refused connection from %s on listener [%s/%hu]: %s",
-            remote_addr_str, listener_get_name(listener), listener_get_port(listener),
+  char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
+  log_write(LOG_TYPE_DEBUG, "Refused connection from %s on listener %s: %s",
+            remote_addr_str, listener_format_endpoint(listener, endpoint, sizeof(endpoint)),
             result == CLIENT_CONNECTION_POLICY_DLINED ? "D-lined" : "Throttled");
 
   io_socket_close(client_socket);

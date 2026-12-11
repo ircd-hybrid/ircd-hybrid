@@ -39,6 +39,12 @@ listener_get_list(void)
   return &listener_list;
 }
 
+const char *
+listener_format_endpoint(const struct Listener *listener, char *buffer, size_t buffer_size)
+{
+  return address_endpoint_to_string(&listener->addr, buffer, buffer_size) ? buffer : "<unknown>";
+}
+
 static struct Listener *
 _listener_create(const struct io_addr *addr)
 {
@@ -71,8 +77,9 @@ _listener_watch_accept(struct Listener *listener, struct io_socket *socket)
     return true;
 
   const int error = errno;
-  log_write(LOG_TYPE_IRCD, "Failed to register accept watcher for listener %s/%hu: %s",
-            listener_get_name(listener), listener_get_port(listener), strerror(error));
+  char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
+  log_write(LOG_TYPE_IRCD, "Failed to register accept watcher for listener %s: %s",
+            listener_format_endpoint(listener, endpoint, sizeof(endpoint)), strerror(error));
   return false;
 }
 
@@ -97,8 +104,9 @@ _listener_schedule_accept_retry(struct Listener *listener)
   const event_status_t status = event_schedule(listener->accept_retry_event);
   if (status != EVENT_SUCCESS)
   {
-    log_write(LOG_TYPE_IRCD, "Failed to schedule accept retry on listener %s/%hu: %s",
-              listener_get_name(listener), listener_get_port(listener), event_status_to_string(status));
+    char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
+    log_write(LOG_TYPE_IRCD, "Failed to schedule accept retry on listener %s: %s",
+              listener_format_endpoint(listener, endpoint, sizeof(endpoint)), event_status_to_string(status));
     _listener_close(listener);
   }
 }
@@ -145,7 +153,9 @@ _listener_accept_ready(struct io_socket *socket, void *context)
     char remote_addr_str[HOSTIPLEN + 1];
     if (!address_to_string(&remote_addr, remote_addr_str, sizeof(remote_addr_str)))
     {
-      log_write(LOG_TYPE_IRCD, "listener_accept_connection: address_to_string() failed for new connection");
+      char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
+      log_write(LOG_TYPE_IRCD, "Failed to format peer address on listener %s",
+                listener_format_endpoint(listener, endpoint, sizeof(endpoint)));
       io_socket_close(client_socket);
       continue;
     }
@@ -159,8 +169,9 @@ _listener_accept_ready(struct io_socket *socket, void *context)
     {
       const bool resource_exhausted = accept_error == EMFILE || accept_error == ENFILE ||
                                       accept_error == ENOBUFS || accept_error == ENOMEM;
-      log_write(LOG_TYPE_IRCD, "Accept paused on listener %s/%hu (%s): %s",
-                listener_get_name(listener), listener_get_port(listener),
+      char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
+      log_write(LOG_TYPE_IRCD, "Accept paused on listener %s (%s): %s",
+                listener_format_endpoint(listener, endpoint, sizeof(endpoint)),
                 resource_exhausted ? "resource exhaustion" : "accept failed", strerror(accept_error));
       _listener_schedule_accept_retry(listener);
     }
@@ -209,8 +220,9 @@ _listener_finalize(struct Listener *listener)
   if (listener_socket == NULL)
   {
     const int error = errno;
-    log_write(LOG_TYPE_IRCD, "Failed to initialize listener for %s/%hu: %s",
-              listener_get_name(listener), listener_get_port(listener), strerror(error));
+    char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
+    log_write(LOG_TYPE_IRCD, "Failed to initialize listener for %s: %s",
+              listener_format_endpoint(listener, endpoint, sizeof(endpoint)), strerror(error));
     return false;
   }
 

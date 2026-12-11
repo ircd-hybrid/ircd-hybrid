@@ -55,6 +55,7 @@ extern void listener_release(struct Listener *);
 extern void listener_retain(struct Listener *);
 extern void listener_close_all(void);
 extern listener_result_t listener_add(uint16_t, const char *, listener_flag_t);
+extern const char *listener_format_endpoint(const struct Listener *, char *, size_t);
 extern const char *listener_result_to_string(listener_result_t);
 extern const list_t *listener_get_list(void);
 

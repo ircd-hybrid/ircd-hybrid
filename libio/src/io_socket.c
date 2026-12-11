@@ -383,20 +383,20 @@ io_socket_connect_status_to_string(enum io_socket_connect_status status)
 
 static struct io_socket *
 _io_socket_adopt(struct io_socket_context *context, int fd, int family, int protocol,
-                 const char *description, bool connect_available)
+                 const char *description, bool connect_available, int *system_error_out)
 {
+  *system_error_out = 0;
+
   if (fd >= io_poll_fd_limit(context->poller))
   {
     close(fd);
-    errno = EMFILE;
     return NULL;
   }
 
   if (!_io_socket_configure(fd, family, protocol))
   {
-    const int error = errno;
+    *system_error_out = errno;
     close(fd);
-    errno = error;
     return NULL;
   }
 
@@ -431,7 +431,13 @@ _io_socket_create(struct io_socket_context *context, int family, int socket_type
   if (fd < 0)
     return NULL;
 
-  return _io_socket_adopt(context, fd, family, protocol, description, protocol == IPPROTO_TCP);
+  int system_error;
+  struct io_socket *const socket =
+    _io_socket_adopt(context, fd, family, protocol, description, protocol == IPPROTO_TCP, &system_error);
+  if (socket == NULL)
+    errno = system_error ? system_error : EMFILE;
+
+  return socket;
 }
 
 struct io_socket *
@@ -531,39 +537,103 @@ io_socket_close(struct io_socket *socket)
   io_free(socket);
 }
 
-struct io_socket *
+static int
+_io_socket_validate_endpoint(const struct io_addr *endpoint, socklen_t length)
+{
+  const size_t family_end = offsetof(struct sockaddr_storage, ss_family) + sizeof(endpoint->ss.ss_family);
+  if ((size_t)length < family_end || (size_t)length > sizeof(endpoint->ss))
+    return EINVAL;
+
+  const socklen_t expected_length = address_get_sockaddr_length(endpoint);
+  if (expected_length == 0)
+    return EAFNOSUPPORT;
+
+  return length < expected_length ? EINVAL : 0;
+}
+
+struct io_socket_accept_result
 io_socket_accept(struct io_socket *listener, struct io_addr *peer_endpoint, const char *description)
 {
+  assert(listener);
   assert(peer_endpoint);
 
   struct io_socket_context *const context = listener->context;
 
   if (io_socket_context_available_slots(context) == 0)
-  {
-    errno = ENFILE;
-    return NULL;
-  }
+    return (struct io_socket_accept_result){ .status = IO_SOCKET_ACCEPT_CONTEXT_LIMIT };
 
   struct io_addr endpoint;
+  socklen_t endpoint_length;
   int fd;
   do
   {
     address_clear(&endpoint);
-    socklen_t endpoint_length = sizeof(endpoint.ss);
+    endpoint_length = sizeof(endpoint.ss);
     fd = accept(listener->fd, (struct sockaddr *)&endpoint.ss, &endpoint_length);
   } while (fd == -1 && errno == EINTR);
 
   if (fd == -1)
-    return NULL;
+  {
+    const int system_error = errno;
+    enum io_socket_accept_status status;
+
+    switch (system_error)
+    {
+      case EAGAIN:
+#if EAGAIN != EWOULDBLOCK
+      case EWOULDBLOCK:
+#endif
+        status = IO_SOCKET_ACCEPT_WOULD_BLOCK;
+        break;
+      case ECONNABORTED:
+        status = IO_SOCKET_ACCEPT_CONNECTION_ABORTED;
+        break;
+      default:
+        status = IO_SOCKET_ACCEPT_SYSCALL_FAILED;
+        break;
+    }
+
+    return (struct io_socket_accept_result){ .status = status, .system_error = system_error };
+  }
+
+  if (_io_socket_validate_endpoint(&endpoint, endpoint_length))
+  {
+    close(fd);
+    return (struct io_socket_accept_result){ .status = IO_SOCKET_ACCEPT_INVALID_PEER_ENDPOINT };
+  }
 
   address_unmap_ipv4(&endpoint);
 
+  int system_error;
   struct io_socket *const socket =
-    _io_socket_adopt(context, fd, address_get_family(&endpoint), IPPROTO_TCP, description, false);
-  if (socket)
-    *peer_endpoint = endpoint;
+    _io_socket_adopt(context, fd, address_get_family(&endpoint), IPPROTO_TCP, description, false, &system_error);
+  if (socket == NULL)
+    return (struct io_socket_accept_result)
+    {
+      .status = system_error ? IO_SOCKET_ACCEPT_SETUP_FAILED : IO_SOCKET_ACCEPT_FD_LIMIT,
+      .system_error = system_error
+    };
 
-  return socket;
+  *peer_endpoint = endpoint;
+  return (struct io_socket_accept_result){ .status = IO_SOCKET_ACCEPT_SUCCESS, .socket = socket };
+}
+
+const char *
+io_socket_accept_status_to_string(enum io_socket_accept_status status)
+{
+  switch (status)
+  {
+    case IO_SOCKET_ACCEPT_SUCCESS:               return "success";
+    case IO_SOCKET_ACCEPT_WOULD_BLOCK:           return "accept queue empty";
+    case IO_SOCKET_ACCEPT_CONNECTION_ABORTED:    return "connection aborted";
+    case IO_SOCKET_ACCEPT_CONTEXT_LIMIT:         return "socket context limit reached";
+    case IO_SOCKET_ACCEPT_FD_LIMIT:              return "accepted descriptor outside poller range";
+    case IO_SOCKET_ACCEPT_INVALID_PEER_ENDPOINT: return "invalid peer endpoint returned by accept()";
+    case IO_SOCKET_ACCEPT_SYSCALL_FAILED:        return "accept() failed";
+    case IO_SOCKET_ACCEPT_SETUP_FAILED:          return "accepted socket setup failed";
+  }
+
+  return "unknown socket accept status";
 }
 
 void
@@ -607,23 +677,10 @@ _io_socket_get_endpoint(const struct io_socket *socket, bool peer, struct io_add
   if (result == -1)
     return -1;
 
-  const size_t family_end = offsetof(struct sockaddr_storage, ss_family) + sizeof(address.ss.ss_family);
-  if ((size_t)length < family_end || (size_t)length > sizeof(address.ss))
+  const int endpoint_error = _io_socket_validate_endpoint(&address, length);
+  if (endpoint_error)
   {
-    errno = EINVAL;
-    return -1;
-  }
-
-  const socklen_t expected_length = address_get_sockaddr_length(&address);
-  if (expected_length == 0)
-  {
-    errno = EAFNOSUPPORT;
-    return -1;
-  }
-
-  if (length < expected_length)
-  {
-    errno = EINVAL;
+    errno = endpoint_error;
     return -1;
   }
 

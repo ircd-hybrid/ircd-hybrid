@@ -94,8 +94,18 @@ _listener_rearm_accept(void *context)
 }
 
 static void
-_listener_schedule_accept_retry(struct Listener *listener)
+_listener_pause_accept(struct Listener *listener, const struct io_socket_accept_result *failure)
 {
+  char endpoint_buffer[ADDRESS_ENDPOINT_BUFSIZE];
+  const char *const endpoint = listener_format_endpoint(listener, endpoint_buffer, sizeof(endpoint_buffer));
+  const char *const reason = io_socket_accept_status_to_string(failure->status);
+
+  if (failure->system_error)
+    log_write(LOG_TYPE_IRCD, "Accept paused on listener %s: %s: %s",
+              endpoint, reason, strerror(failure->system_error));
+  else
+    log_write(LOG_TYPE_IRCD, "Accept paused on listener %s: %s", endpoint, reason);
+
   if (listener->accept_retry_event == NULL)
     listener->accept_retry_event =
       event_create(ircd_event_manager, "listener_accept_retry", _listener_rearm_accept,
@@ -104,9 +114,8 @@ _listener_schedule_accept_retry(struct Listener *listener)
   const event_status_t status = event_schedule(listener->accept_retry_event);
   if (status != EVENT_SUCCESS)
   {
-    char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
     log_write(LOG_TYPE_IRCD, "Failed to schedule accept retry on listener %s: %s",
-              listener_format_endpoint(listener, endpoint, sizeof(endpoint)), event_status_to_string(status));
+              endpoint, event_status_to_string(status));
     _listener_close(listener);
   }
 }
@@ -121,35 +130,28 @@ _listener_accept_ready(struct io_socket *socket, void *context)
 
   const char *const description =
     listener_has_flag(listener, LISTENER_TLS) ? "Incoming TLS connection" : "Incoming connection";
+  struct io_socket_accept_result failure = { .status = IO_SOCKET_ACCEPT_SUCCESS };
 
-  int accept_error = 0;
   listener_retain(listener);
+
   for (unsigned int attempt = 0;
        attempt < LISTENER_ACCEPT_ATTEMPT_LIMIT && listener_is_active(listener); ++attempt)
   {
     struct io_addr remote_addr;
 
-    struct io_socket *const client_socket = io_socket_accept(listener->socket, &remote_addr, description);
-    if (client_socket == NULL)
+    const struct io_socket_accept_result result =
+      io_socket_accept(listener->socket, &remote_addr, description);
+    if (result.status != IO_SOCKET_ACCEPT_SUCCESS)
     {
-      const int error = errno;
-      switch (error)
-      {
-        case ECONNABORTED:
-          continue;
-        case EAGAIN:
-#if EAGAIN != EWOULDBLOCK
-        case EWOULDBLOCK:
-#endif
-          break;
-        default:
-          accept_error = error;
-          break;
-      }
+      if (result.status == IO_SOCKET_ACCEPT_CONNECTION_ABORTED)
+        continue;
 
+      if (result.status != IO_SOCKET_ACCEPT_WOULD_BLOCK)
+        failure = result;
       break;
     }
 
+    struct io_socket *const client_socket = result.socket;
     char remote_addr_str[HOSTIPLEN + 1];
     if (!address_to_string(&remote_addr, remote_addr_str, sizeof(remote_addr_str)))
     {
@@ -165,18 +167,10 @@ _listener_accept_ready(struct io_socket *socket, void *context)
 
   if (listener_is_active(listener))
   {
-    if (accept_error)
-    {
-      const bool resource_exhausted = accept_error == EMFILE || accept_error == ENFILE ||
-                                      accept_error == ENOBUFS || accept_error == ENOMEM;
-      char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
-      log_write(LOG_TYPE_IRCD, "Accept paused on listener %s (%s): %s",
-                listener_format_endpoint(listener, endpoint, sizeof(endpoint)),
-                resource_exhausted ? "resource exhaustion" : "accept failed", strerror(accept_error));
-      _listener_schedule_accept_retry(listener);
-    }
-    else
+    if (failure.status == IO_SOCKET_ACCEPT_SUCCESS)
       _listener_rearm_accept(listener);
+    else
+      _listener_pause_accept(listener, &failure);
   }
 
   listener_release(listener);

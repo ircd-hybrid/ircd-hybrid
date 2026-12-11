@@ -44,6 +44,7 @@ struct io_socket_connect_operation
   void *callback_context;
   event_handle_t timeout_event;
   uint64_t write_watch_id;
+  bool interrupted;
 };
 
 struct io_socket_context
@@ -281,6 +282,12 @@ io_socket_connect_on_write_ready(int fd, void *context)
   socklen_t option_length = sizeof(system_error);
   if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &system_error, &option_length) == -1)
     system_error = errno;
+  else if (system_error == 0 && operation->interrupted)
+  {
+    struct io_addr peer_endpoint;
+    if (io_socket_get_peer_endpoint(operation->socket, &peer_endpoint) == -1)
+      system_error = errno;
+  }
 
   const enum io_socket_connect_status status =
     system_error == 0 ? IO_SOCKET_CONNECT_SUCCESS : IO_SOCKET_CONNECT_FAILED;
@@ -359,10 +366,16 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
   }
 
   const int system_error = errno;
-  if (!io_socket_errno_is_transient(system_error))
+  switch (system_error)
   {
-    io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, system_error);
-    return 0;
+    case EINPROGRESS:
+      break;
+    case EINTR:
+      operation->interrupted = true;
+      break;
+    default:
+      io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, system_error);
+      return 0;
   }
 
   if (io_poll_watch_write(socket->context->poller, socket->fd, io_socket_connect_on_write_ready,

@@ -446,10 +446,37 @@ io_socket_create_udp(struct io_socket_context *context, int family, const char *
   return _io_socket_create(context, family, SOCK_DGRAM, IPPROTO_UDP, description);
 }
 
+static bool
+_io_socket_enable_deferred_accept(int fd)
+{
+  (void)fd;
+
+#ifdef TCP_DEFER_ACCEPT
+  const int timeout_seconds = 1;
+  if (setsockopt(fd, IPPROTO_TCP, TCP_DEFER_ACCEPT, &timeout_seconds, sizeof(timeout_seconds)) == -1)
+    return false;
+#endif
+
+#ifdef SO_ACCEPTFILTER
+  const struct accept_filter_arg filter = { .af_name = "dataready" };
+  if (setsockopt(fd, SOL_SOCKET, SO_ACCEPTFILTER, &filter, sizeof(filter)) == -1)
+    return false;
+#endif
+
+  return true;
+}
+
 struct io_socket *
-io_socket_listen(struct io_socket_context *context, const struct io_addr *bind_addr, int backlog, const char *description)
+io_socket_listen(struct io_socket_context *context, const struct io_addr *bind_addr, int backlog,
+                 unsigned int flags, const char *description)
 {
   assert(backlog > 0);
+
+  if (flags & ~(unsigned int)IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT)
+  {
+    errno = EINVAL;
+    return NULL;
+  }
 
   struct io_socket *const listener =
     io_socket_create_tcp(context, address_get_family(bind_addr), description);
@@ -468,6 +495,9 @@ io_socket_listen(struct io_socket_context *context, const struct io_addr *bind_a
 
   if (bind(listener->fd, address_get_sockaddr(bind_addr), address_get_sockaddr_length(bind_addr)) == -1 ||
       listen(listener->fd, backlog) == -1)
+    goto fail;
+
+  if ((flags & IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT) && !_io_socket_enable_deferred_accept(listener->fd))
     goto fail;
 
   listener->connect_available = false;
@@ -502,8 +532,10 @@ io_socket_close(struct io_socket *socket)
 }
 
 struct io_socket *
-io_socket_accept(struct io_socket *listener, struct io_addr *peer_addr, const char *description)
+io_socket_accept(struct io_socket *listener, struct io_addr *peer_endpoint, const char *description)
 {
+  assert(peer_endpoint);
+
   struct io_socket_context *const context = listener->context;
 
   if (io_socket_context_available_slots(context) == 0)
@@ -512,16 +544,26 @@ io_socket_accept(struct io_socket *listener, struct io_addr *peer_addr, const ch
     return NULL;
   }
 
-  address_clear(peer_addr);
+  struct io_addr endpoint;
+  int fd;
+  do
+  {
+    address_clear(&endpoint);
+    socklen_t endpoint_length = sizeof(endpoint.ss);
+    fd = accept(listener->fd, (struct sockaddr *)&endpoint.ss, &endpoint_length);
+  } while (fd == -1 && errno == EINTR);
 
-  socklen_t peer_addr_length = sizeof(peer_addr->ss);
-  const int fd = accept(listener->fd, (struct sockaddr *)&peer_addr->ss, &peer_addr_length);
-  if (fd < 0)
+  if (fd == -1)
     return NULL;
 
-  address_unmap_ipv4(peer_addr);
+  address_unmap_ipv4(&endpoint);
 
-  return _io_socket_adopt(context, fd, address_get_family(peer_addr), IPPROTO_TCP, description, false);
+  struct io_socket *const socket =
+    _io_socket_adopt(context, fd, address_get_family(&endpoint), IPPROTO_TCP, description, false);
+  if (socket)
+    *peer_endpoint = endpoint;
+
+  return socket;
 }
 
 void

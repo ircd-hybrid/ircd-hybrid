@@ -13,10 +13,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <sys/socket.h>
 
+#include "event.h"
 #include "io_socket.h"
 #include "io_string.h"
 #include "io_time.h"
@@ -32,6 +30,7 @@
 
 static list_t listener_list;
 
+static void _listener_accept_ready(struct io_socket *, void *);
 static void _listener_close(struct Listener *);
 
 const list_t *
@@ -59,37 +58,88 @@ _listener_destroy(struct Listener *listener)
   io_free(listener);
 }
 
-enum { LISTENER_ACCEPT_BUDGET = 128 };
+enum
+{
+  LISTENER_ACCEPT_ATTEMPT_LIMIT = 128,
+  LISTENER_ACCEPT_RETRY_DELAY_MS = 1000
+};
+
+static bool
+_listener_watch_accept(struct Listener *listener, struct io_socket *socket)
+{
+  if (io_socket_watch_read(socket, _listener_accept_ready, listener) == 0)
+    return true;
+
+  const int error = errno;
+  log_write(LOG_TYPE_IRCD, "Failed to register accept watcher for listener %s/%hu: %s",
+            listener_get_name(listener), listener_get_port(listener), strerror(error));
+  return false;
+}
 
 static void
-_listener_accept_connection(struct io_socket *socket, void *context)
+_listener_rearm_accept(void *context)
+{
+  struct Listener *const listener = context;
+  assert(listener_is_active(listener));
+
+  if (!_listener_watch_accept(listener, listener->socket))
+    _listener_close(listener);
+}
+
+static void
+_listener_schedule_accept_retry(struct Listener *listener)
+{
+  if (listener->accept_retry_event == NULL)
+    listener->accept_retry_event =
+      event_create(ircd_event_manager, "listener_accept_retry", _listener_rearm_accept,
+                   LISTENER_ACCEPT_RETRY_DELAY_MS, true, listener, NULL);
+
+  const event_status_t status = event_schedule(listener->accept_retry_event);
+  if (status != EVENT_SUCCESS)
+  {
+    log_write(LOG_TYPE_IRCD, "Failed to schedule accept retry on listener %s/%hu: %s",
+              listener_get_name(listener), listener_get_port(listener), event_status_to_string(status));
+    _listener_close(listener);
+  }
+}
+
+static void
+_listener_accept_ready(struct io_socket *socket, void *context)
 {
   struct Listener *const listener = context;
   (void)socket;
   assert(listener);
   assert(listener->socket == socket);
 
-  const char *desc =
+  const char *const description =
     listener_has_flag(listener, LISTENER_TLS) ? "Incoming TLS connection" : "Incoming connection";
 
   int accept_error = 0;
   listener_retain(listener);
-  for (unsigned int accepted_count = 0;
-       accepted_count < LISTENER_ACCEPT_BUDGET && listener_is_active(listener); ++accepted_count)
+  for (unsigned int attempt = 0;
+       attempt < LISTENER_ACCEPT_ATTEMPT_LIMIT && listener_is_active(listener); ++attempt)
   {
     struct io_addr remote_addr;
 
-    struct io_socket *const client_socket = io_socket_accept(listener->socket, &remote_addr, desc);
+    struct io_socket *const client_socket = io_socket_accept(listener->socket, &remote_addr, description);
     if (client_socket == NULL)
     {
       const int error = errno;
-      if (io_socket_errno_is_transient(error))
-        break;
+      switch (error)
+      {
+        case ECONNABORTED:
+          continue;
+        case EAGAIN:
+#if EAGAIN != EWOULDBLOCK
+        case EWOULDBLOCK:
+#endif
+          break;
+        default:
+          accept_error = error;
+          break;
+      }
 
-      if (accept_error == 0)
-        accept_error = error;
-
-      continue;
+      break;
     }
 
     char remote_addr_str[HOSTIPLEN + 1];
@@ -103,16 +153,19 @@ _listener_accept_connection(struct io_socket *socket, void *context)
     client_process_accepted_connection(client_socket, listener, &remote_addr, remote_addr_str);
   }
 
-  if (accept_error)
-    log_write(LOG_TYPE_IRCD, "Failed to accept connection on listener %s/%hu: %s",
-              listener_get_name(listener), listener_get_port(listener), strerror(accept_error));
-
-  if (listener_is_active(listener) &&
-      io_socket_watch_read(listener->socket, _listener_accept_connection, listener) == -1)
+  if (listener_is_active(listener))
   {
-    log_write(LOG_TYPE_IRCD, "Failed to rearm listener %s/%hu: %s",
-              listener_get_name(listener), listener_get_port(listener), strerror(errno));
-    _listener_close(listener);
+    if (accept_error)
+    {
+      const bool resource_exhausted = accept_error == EMFILE || accept_error == ENFILE ||
+                                      accept_error == ENOBUFS || accept_error == ENOMEM;
+      log_write(LOG_TYPE_IRCD, "Accept paused on listener %s/%hu (%s): %s",
+                listener_get_name(listener), listener_get_port(listener),
+                resource_exhausted ? "resource exhaustion" : "accept failed", strerror(accept_error));
+      _listener_schedule_accept_retry(listener);
+    }
+    else
+      _listener_rearm_accept(listener);
   }
 
   listener_release(listener);
@@ -149,8 +202,10 @@ _listener_finalize(struct Listener *listener)
   io_free(listener->name);
   listener->name = io_strdup(buf);
 
+  const unsigned int listen_flags =
+    listener_has_flag(listener, LISTENER_DEFER) ? IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT : 0;
   struct io_socket *const listener_socket =
-    io_socket_listen(ircd_socket_context, &listener->addr, LISTEN_BACKLOG, "Listener socket");
+    io_socket_listen(ircd_socket_context, &listener->addr, LISTEN_BACKLOG, listen_flags, "Listener socket");
   if (listener_socket == NULL)
   {
     const int error = errno;
@@ -159,43 +214,8 @@ _listener_finalize(struct Listener *listener)
     return false;
   }
 
-#ifdef TCP_DEFER_ACCEPT
-  if (listener_has_flag(listener, LISTENER_DEFER))
+  if (!_listener_watch_accept(listener, listener_socket))
   {
-    const int timeout = 1;
-
-    if (setsockopt(io_socket_fd(listener_socket), IPPROTO_TCP, TCP_DEFER_ACCEPT, &timeout, sizeof(timeout)) == -1)
-    {
-      log_write(LOG_TYPE_IRCD, "Failed to set TCP_DEFER_ACCEPT for listener %s/%hu: %s",
-                listener_get_name(listener), listener_get_port(listener), strerror(errno));
-      io_socket_close(listener_socket);
-      return false;
-    }
-  }
-#endif
-
-#ifdef SO_ACCEPTFILTER
-  if (listener_has_flag(listener, LISTENER_DEFER))
-  {
-    struct accept_filter_arg afa;
-    memset(&afa, 0, sizeof(afa));
-
-    strlcpy(afa.af_name, "dataready", sizeof(afa.af_name));
-
-    if (setsockopt(io_socket_fd(listener_socket), SOL_SOCKET, SO_ACCEPTFILTER, &afa, sizeof(afa)) == -1)
-    {
-      log_write(LOG_TYPE_IRCD, "Failed to set SO_ACCEPTFILTER for listener %s/%hu: %s",
-                listener_get_name(listener), listener_get_port(listener), strerror(errno));
-      io_socket_close(listener_socket);
-      return false;
-    }
-  }
-#endif
-
-  if (io_socket_watch_read(listener_socket, _listener_accept_connection, listener) == -1)
-  {
-    log_write(LOG_TYPE_IRCD, "Failed to watch listener %s/%hu: %s",
-              listener_get_name(listener), listener_get_port(listener), strerror(errno));
     io_socket_close(listener_socket);
     return false;
   }
@@ -229,6 +249,12 @@ _listener_find(const struct io_addr *addr)
 static void
 _listener_close(struct Listener *listener)
 {
+  if (listener->accept_retry_event)
+  {
+    event_destroy(listener->accept_retry_event);
+    listener->accept_retry_event = NULL;
+  }
+
   if (listener->socket)
   {
     struct io_socket *const socket = listener->socket;

@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "address.h"
+#include "event.h"
 #include "list.h"
 
 struct io_socket;
@@ -46,6 +47,7 @@ struct Listener
   char *name;  /**< Holds an IPv6 or IPv4 address in string representation */
   listener_flag_t flags;  /**< Listener flags (tls, hidden, server, client, defer) */
   struct io_socket *socket;  /**< NULL if inactive. */
+  event_handle_t accept_retry_event;
   uint32_t ref_count;  /**< Number of connection references */
 };
 

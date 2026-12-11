@@ -29,6 +29,11 @@ struct io_socket_snapshot
   struct io_addr peer_endpoint;
 };
 
+enum io_socket_listen_flag
+{
+  IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT = 1U << 0  /**< Request deferred accept where supported. */
+};
+
 enum io_socket_connect_status
 {
   IO_SOCKET_CONNECT_SUCCESS,
@@ -82,7 +87,7 @@ extern enum io_socket_tls_state io_socket_tls_get_state(const struct io_socket *
 extern struct io_socket *io_socket_accept(struct io_socket *, struct io_addr *, const char *);
 extern struct io_socket *io_socket_create_tcp(struct io_socket_context *, int, const char *);
 extern struct io_socket *io_socket_create_udp(struct io_socket_context *, int, const char *);
-extern struct io_socket *io_socket_listen(struct io_socket_context *, const struct io_addr *, int, const char *);
+extern struct io_socket *io_socket_listen(struct io_socket_context *, const struct io_addr *, int, unsigned int, const char *);
 extern struct io_socket_context *io_socket_context_create(struct io_poll *, event_manager_t, size_t);
 extern const char *io_socket_connect_status_to_string(enum io_socket_connect_status);
 extern const char *io_socket_tls_get_cipher(const struct io_socket *);

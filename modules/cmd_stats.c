@@ -539,14 +539,6 @@ stats_ports(struct Client *client, size_t parc, char *parv[])
     char *bufptr = buf;
 
     const struct Listener *const listener = node->data;
-    if (listener_has_flag(listener, LISTENER_HIDDEN))
-    {
-      if (!client_is_admin(client))
-        continue;
-
-      *bufptr++ = 'H';
-    }
-
     if (listener_has_flag(listener, LISTENER_SERVER))
       *bufptr++ = 'S';
     if (listener_has_flag(listener, LISTENER_CLIENT))

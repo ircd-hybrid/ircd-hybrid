@@ -1449,10 +1449,6 @@ listen_flags_item: T_TLS
 {
   if (conf_parser_ctx.pass == 2)
     block_state.flags.value |= LISTENER_TLS;
-} | HIDDEN
-{
-  if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= LISTENER_HIDDEN;
 } | T_SERVER
 {
   if (conf_parser_ctx.pass == 2)

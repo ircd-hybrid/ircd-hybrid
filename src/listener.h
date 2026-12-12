@@ -23,10 +23,9 @@ struct io_socket;
 typedef enum
 {
   LISTENER_TLS    = 1 << 0,  /**< Listener accepts only TLS connections */
-  LISTENER_HIDDEN = 1 << 1,  /**< Listener doesn't show up in '/stats P', except for server administrators */
-  LISTENER_SERVER = 1 << 2,  /**< Listener accepts only server connections */
-  LISTENER_CLIENT = 1 << 3,  /**< Listener accepts only client connections */
-  LISTENER_DEFER  = 1 << 4,  /**< Listener has the TCP_DEFER_ACCEPT/SO_ACCEPTFILTER socket option enabled */
+  LISTENER_SERVER = 1 << 1,  /**< Listener accepts only server connections */
+  LISTENER_CLIENT = 1 << 2,  /**< Listener accepts only client connections */
+  LISTENER_DEFER  = 1 << 3,  /**< Listener has the TCP_DEFER_ACCEPT/SO_ACCEPTFILTER socket option enabled */
 } listener_flag_t;
 
 typedef enum

@@ -13,7 +13,6 @@
 #include <string.h>
 #include <unistd.h>
 #include <netinet/in.h>
-#include <netinet/ip.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -163,7 +162,7 @@ io_socket_context_snapshot(const struct io_socket_context *context,
 }
 
 static bool
-_io_socket_configure(int fd, int family, int protocol)
+_io_socket_configure(int fd, int protocol)
 {
   if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
     return false;
@@ -172,27 +171,11 @@ _io_socket_configure(int fd, int family, int protocol)
   if (status_flags == -1 || fcntl(fd, F_SETFL, status_flags | O_NONBLOCK) == -1)
     return false;
 
-  if (protocol != IPPROTO_TCP)
-    return true;
-
-  const int enabled = 1;
-  setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof(enabled));
-
-#ifdef IPTOS_LOWDELAY
-  const int low_delay = IPTOS_LOWDELAY;
-  if (family == AF_INET)
-    setsockopt(fd, IPPROTO_IP, IP_TOS, &low_delay, sizeof(low_delay));
-#ifdef IPV6_TCLASS
-  else if (family == AF_INET6)
-    setsockopt(fd, IPPROTO_IPV6, IPV6_TCLASS, &low_delay, sizeof(low_delay));
-#endif
-#else
-  (void)family;
-#endif
-
-#ifdef TCP_QUICKACK
-  setsockopt(fd, IPPROTO_TCP, TCP_QUICKACK, &enabled, sizeof(enabled));
-#endif
+  if (protocol == IPPROTO_TCP)
+  {
+    const int enabled = 1;
+    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof(enabled));
+  }
 
   return true;
 }
@@ -395,7 +378,7 @@ io_socket_connect_status_to_string(enum io_socket_connect_status status)
 }
 
 static struct io_socket *
-_io_socket_adopt(struct io_socket_context *context, int fd, int family, int protocol,
+_io_socket_adopt(struct io_socket_context *context, int fd, int protocol,
                  const char *description, bool connect_available, int *system_error_out)
 {
   *system_error_out = 0;
@@ -406,7 +389,7 @@ _io_socket_adopt(struct io_socket_context *context, int fd, int family, int prot
     return NULL;
   }
 
-  if (!_io_socket_configure(fd, family, protocol))
+  if (!_io_socket_configure(fd, protocol))
   {
     *system_error_out = errno;
     close(fd);
@@ -446,7 +429,7 @@ _io_socket_create(struct io_socket_context *context, int family, int socket_type
 
   int system_error;
   struct io_socket *const socket =
-    _io_socket_adopt(context, fd, family, protocol, description, protocol == IPPROTO_TCP, &system_error);
+    _io_socket_adopt(context, fd, protocol, description, protocol == IPPROTO_TCP, &system_error);
   if (socket == NULL)
     errno = system_error ? system_error : EMFILE;
 
@@ -619,7 +602,7 @@ io_socket_accept(struct io_socket *listener, struct io_addr *peer_endpoint, cons
 
   int system_error;
   struct io_socket *const socket =
-    _io_socket_adopt(context, fd, address_get_family(&endpoint), IPPROTO_TCP, description, false, &system_error);
+    _io_socket_adopt(context, fd, IPPROTO_TCP, description, false, &system_error);
   if (socket == NULL)
     return (struct io_socket_accept_result)
     {

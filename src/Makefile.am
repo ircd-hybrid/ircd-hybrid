@@ -1,7 +1,7 @@
 bin_PROGRAMS = ircd
 
 AM_YFLAGS = -d
-AM_CPPFLAGS = -I$(top_srcdir)/libio/src -I$(top_srcdir)/src
+AM_CPPFLAGS = -I$(top_srcdir)/libio/src
 ircd_LDFLAGS = -export-dynamic
 ircd_LDADD = $(top_builddir)/libio/src/libio.la
 

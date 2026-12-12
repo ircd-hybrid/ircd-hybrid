@@ -117,33 +117,29 @@ fail:
   return NULL;
 }
 
+static int
+_tls_reject_passphrase_cb(char *buffer, int size, int writing, void *context)
+{
+  return -1;
+}
+
 static bool
-_tls_context_load_credentials(tls_context_t context, const tls_config_t *config)
+_tls_context_load_credentials(SSL_CTX *context, const tls_config_t *config)
 {
   ERR_clear_error();
+  SSL_CTX_set_default_passwd_cb(context, _tls_reject_passphrase_cb);
 
-  if (SSL_CTX_use_certificate_chain_file(context->server_ctx, config->certificate_file) != 1 ||
-      SSL_CTX_use_certificate_chain_file(context->client_ctx, config->certificate_file) != 1)
-  {
+  const bool loaded =
+    SSL_CTX_use_certificate_chain_file(context, config->certificate_file) == 1 &&
+    SSL_CTX_use_PrivateKey_file(context, config->private_key_file, SSL_FILETYPE_PEM) == 1 &&
+    SSL_CTX_check_private_key(context) == 1;
+
+  SSL_CTX_set_default_passwd_cb(context, NULL);
+
+  if (!loaded)
     report_crypto_errors();
-    return false;
-  }
 
-  if (SSL_CTX_use_PrivateKey_file(context->server_ctx, config->private_key_file, SSL_FILETYPE_PEM) != 1 ||
-      SSL_CTX_use_PrivateKey_file(context->client_ctx, config->private_key_file, SSL_FILETYPE_PEM) != 1)
-  {
-    report_crypto_errors();
-    return false;
-  }
-
-  if (SSL_CTX_check_private_key(context->server_ctx) != 1 ||
-      SSL_CTX_check_private_key(context->client_ctx) != 1)
-  {
-    report_crypto_errors();
-    return false;
-  }
-
-  return true;
+  return loaded;
 }
 
 bool
@@ -156,7 +152,8 @@ tls_configure(const tls_config_t *config)
   if (context == NULL)
     return false;
 
-  if (!_tls_context_load_credentials(context, config))
+  if (!_tls_context_load_credentials(context->server_ctx, config) ||
+      !_tls_context_load_credentials(context->client_ctx, config))
   {
     _tls_context_unref(context);
     return false;

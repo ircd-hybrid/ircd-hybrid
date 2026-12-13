@@ -456,32 +456,6 @@ list_iterate(list_t *list, list_iterate_callback callback, void *user_ptr)
 }
 
 /**
- * @brief Iterates over each node in the list and calls a callback function for each node safely.
- *
- * This function iterates over each node in the provided list and calls the specified
- * callback function for each node, passing the data of the current node and the user-defined
- * data pointer to the callback function. It allows the callback function to safely remove
- * entries from the list without causing issues with the iteration.
- *
- * @param list Pointer to the double-linked list to iterate over.
- * @param callback Pointer to the callback function to be called for each node.
- * @param user_ptr Pointer to user-defined data that can be passed to the callback function.
- */
-void
-list_iterate_safe(list_t *list, list_iterate_callback callback, void *user_ptr)
-{
-  list_node_t *node = list->head;
-
-  while (node)
-  {
-    list_node_t *node_next = node->next;
-    callback(node->data, user_ptr);
-
-    node = node_next;
-  }
-}
-
-/**
  * @brief Adds a node at a specific position (index) in a list.
  *
  * This function inserts the given node at the zero-based `pos`. To be
@@ -538,105 +512,6 @@ list_add_at(list_t *list, unsigned int pos, void *data, list_node_t *node)
   }
 
   return true;
-}
-
-/**
- * @brief Removes and returns the node from a specific position (index) in a list.
- *
- * This function finds and unlinks the node at the zero-based `pos`. To be
- * efficient, it traverses from the head or the tail, whichever is closer.
- * This is an O(n) operation due to the linear scan required to find the
- * node in the worst case.
- *
- * @param list The list from which to remove the node.
- * @param pos The zero--based index of the node to remove. Must be < list->length.
- * @return A pointer to the unlinked node, or NULL if `pos` is out of bounds.
- */
-list_node_t *
-list_remove_at(list_t *list, unsigned int pos)
-{
-  assert(pos < list->length);
-
-  /* Check for out-of-bounds position. */
-  if (pos >= list->length)
-    return NULL;
-
-  list_node_t *node_to_remove;
-
-  /* Handle O(1) edge cases first for direct access. */
-  if (pos == 0)
-    node_to_remove = list->head;
-  else if (pos == list->length - 1)
-    node_to_remove = list->tail;
-  else
-  {
-    /*
-     * For removal from the middle, find the target node.
-     * This is optimized by traversing from the closest end of the list.
-     */
-    if (pos < (list->length / 2))
-    {
-      /* Position is in the first half, traverse from the head. */
-      node_to_remove = list->head;
-      for (unsigned int i = 0; i < pos; ++i)
-        node_to_remove = node_to_remove->next;
-    }
-    else
-    {
-      /* Position is in the second half, traverse backwards from the tail. */
-      node_to_remove = list->tail;
-      for (unsigned int i = list->length - 1; i > pos; --i)
-        node_to_remove = node_to_remove->prev;
-    }
-  }
-
-  assert(node_to_remove);
-  list_remove(node_to_remove, list);
-
-  return node_to_remove;
-}
-
-/**
- * @brief Retrieves the node at a specific position (index) in a list.
- *
- * This function finds and returns the node at the zero-based `pos`. To be
- * efficient, it traverses from the head or the tail, whichever is closer.
- * This is an O(n) operation due to the linear scan required to find the
- * node in the worst case.
- *
- * @param list The list to search within.
- * @param pos The zero-based index of the node to retrieve. Must be < list->length.
- * @return A pointer to the node at the specified position, or NULL if `pos` is out of bounds.
- */
-list_node_t *
-list_get_at(const list_t *list, unsigned int pos)
-{
-  assert(pos < list->length);
-
-  /* Check for out-of-bounds position. */
-  if (pos >= list->length)
-    return NULL;
-
-  list_node_t *found_node;
-
-  /* Optimize by traversing from the closest end of the list. */
-  if (pos < (list->length / 2))
-  {
-    /* Position is in the first half, traverse from the head. */
-    found_node = list->head;
-    for (unsigned int i = 0; i < pos; ++i)
-      found_node = found_node->next;
-  }
-  else
-  {
-    /* Position is in the second half, traverse backwards from the tail. */
-    found_node = list->tail;
-    for (unsigned int i = list->length - 1; i > pos; --i)
-      found_node = found_node->prev;
-  }
-
-  assert(found_node);
-  return found_node;
 }
 
 /**

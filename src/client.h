@@ -81,7 +81,6 @@ enum
   FLAGS_KILLED          = 1 <<  1,  /**< Prevents "QUIT" from being sent for this */
   FLAGS_CLOSING         = 1 <<  2,  /**< Set when closing to suppress errors */
   FLAGS_GOTID           = 1 <<  3,  /**< Successful ident lookup achieved */
-  FLAGS_SENDQEX         = 1 <<  4,  /**< Sendq exceeded */
   FLAGS_IPHASH          = 1 <<  5,  /**< Iphashed this user */
   FLAGS_MARK            = 1 <<  6,  /**< Marked user */
   FLAGS_CANFLOOD        = 1 <<  7,  /**< User has the ability to flood */
@@ -231,14 +230,14 @@ extern void client_exit_fmt(struct Client *, const char *, ...) IO_AFP(2,3);
 extern void client_process_accepted_connection(struct io_socket *, struct Listener *, const struct io_addr *, const char *);
 extern void client_process_deferred_actions(void);
 extern void client_update_activity_timeout(struct Client *);
-extern void client_schedule_exit(struct Client *, const char *);
-extern void client_schedule_exit_fmt(struct Client *, const char *, ...) IO_AFP(2,3);
 extern void client_schedule_exit_on_io_failure(struct Client *, enum client_io_operation, enum client_io_failure, int);
 extern void client_set_class(struct Client *, struct ClassItem *, enum client_class_type);
 extern void client_set_state(struct Client *, enum client_state);
 extern void client_start_tls_handshake(struct Client *);
 extern void client_update_name(struct Client *, const char *);
 extern bool client_has_tls(const struct Client *);
+extern bool client_schedule_exit(struct Client *, const char *);
+extern bool client_schedule_exit_fmt(struct Client *, const char *, ...) IO_AFP(2,3);
 extern bool client_shares_channel(const struct Client *, const struct Client *);
 extern struct Client *client_create_local(void);
 extern struct Client *client_create_remote(struct Client *);

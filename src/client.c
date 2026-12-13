@@ -777,14 +777,14 @@ client_exit_fmt(struct Client *client, const char *format, ...)
   client_exit(client, reason);
 }
 
-void
+bool
 client_schedule_exit(struct Client *client, const char *reason)
 {
   assert(client && client_is_local(client));
   assert(reason);
 
   if (client_is_defunct(client))
-    return;
+    return false;
 
   client_set_dead(client);
 
@@ -796,16 +796,17 @@ client_schedule_exit(struct Client *client, const char *reason)
 
   assert(list_find(&abort_list, client) == NULL);
   list_add_tail(client, list_make_node(), &abort_list);
+  return true;
 }
 
-void
+bool
 client_schedule_exit_fmt(struct Client *client, const char *format, ...)
 {
   assert(client && client_is_local(client));
   assert(format);
 
   if (client_is_defunct(client))
-    return;
+    return false;
 
   char reason[IRCD_BUFSIZE];
   va_list args;
@@ -814,7 +815,7 @@ client_schedule_exit_fmt(struct Client *client, const char *format, ...)
   vsnprintf(reason, sizeof(reason), format, args);
   va_end(args);
 
-  client_schedule_exit(client, reason);
+  return client_schedule_exit(client, reason);
 }
 
 void

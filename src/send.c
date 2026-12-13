@@ -74,23 +74,17 @@ _send_block_to_client(struct Client *to, struct dbuf_block *block)
   const size_t new_sendq_size = dbuf_queue_length(sendq) + dbuf_block_length(block);
   if (new_sendq_size > max_sendq)
   {
-    if (!client_has_flag(to, FLAGS_SENDQEX))
+    const bool exit_scheduled =
+      client_schedule_exit_fmt(to, "Max SendQ exceeded (%zu > %zu)", new_sendq_size, max_sendq);
+    if (exit_scheduled && client_is_server(to))
     {
-      client_set_flag(to, FLAGS_SENDQEX);
+      client_format_name_buffer_t server_name_buffer;
+      const char *const server_name =
+        client_format_name(to, CLIENT_FORMAT_NAME_PUBLIC, &server_name_buffer);
 
-      if (client_is_server(to))
-      {
-        client_format_name_buffer_t server_name_buffer;
-        const char *const server_name =
-          client_format_name(to, CLIENT_FORMAT_NAME_PUBLIC, &server_name_buffer);
-
-        sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
-                       "Max SendQ limit exceeded for %s: %zu > %zu",
-                       server_name, new_sendq_size, max_sendq);
-      }
-
-      client_schedule_exit_fmt(to, "Max SendQ exceeded (%zu > %zu)",
-                               new_sendq_size, max_sendq);
+      sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
+                     "Max SendQ limit exceeded for %s: %zu > %zu",
+                     server_name, new_sendq_size, max_sendq);
     }
 
     return;

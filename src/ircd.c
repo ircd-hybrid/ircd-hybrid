@@ -171,6 +171,14 @@ _io_wait_timeout_ms(void)
   return (int)IO_MIN(time_until_fire_ms, IRCD_IO_MAX_WAIT_MS);
 }
 
+static void
+_ircd_process_deferred_actions(void)
+{
+  ircd_signal_process();
+  client_process_scheduled_exits();
+  client_process_deferred_destroy();
+}
+
 /**
  * @brief Main IO loop for processing events and managing server activities.
  *
@@ -178,12 +186,13 @@ _io_wait_timeout_ms(void)
  * processing events, checking for rehash signals, and managing client connections.
  */
 static void
-_io_loop(struct io_poll *poller)
+_ircd_run_event_loop(struct io_poll *poller)
 {
   while (true)
   {
-    ircd_signal_process();
+    _ircd_process_deferred_actions();
 
+    io_time_update_cache();
     if (io_poll_dispatch(poller, _io_wait_timeout_ms()) == -1 && errno != EINTR)
     {
       if (errno == EBADF)
@@ -194,10 +203,7 @@ _io_loop(struct io_poll *poller)
       nanosleep(&delay, NULL);
     }
 
-    ircd_signal_process();
-
-    client_process_scheduled_exits();
-    client_process_deferred_destroy();
+    _ircd_process_deferred_actions();
 
     io_time_update_cache();
     event_manager_dispatch_due(ircd_event_manager);
@@ -509,7 +515,7 @@ main(int argc, char *argv[])
   event_reschedule(event_server_connect_auto, 1);
 
   log_write(LOG_TYPE_IRCD, "Server ready. Running version: %s", IRCD_VERSION);
-  _io_loop(ircd_poller);
+  _ircd_run_event_loop(ircd_poller);
 
   return 0;
 }

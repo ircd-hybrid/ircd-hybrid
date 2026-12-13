@@ -94,14 +94,14 @@ static char sasl_mechanisms[SASL_MECHANISM_LIST_LENGTH_MAX + 1];
 static event_handle_t session_expiry_event;
 
 static list_t *
-sasl_session_get_bucket(const struct Client *client)
+_sasl_session_get_bucket(const struct Client *client)
 {
   assert(session_bucket_count);
   return &session_table[io_hash_pointer(client) & (session_bucket_count - 1)];
 }
 
 static void
-sasl_session_table_grow(void)
+_sasl_session_table_grow(void)
 {
   if (session_bucket_count && session_count / SASL_SESSION_LOAD_FACTOR_MAX < session_bucket_count)
     return;
@@ -119,7 +119,7 @@ sasl_session_table_grow(void)
     LIST_FOREACH_SAFE(node, next, previous_table[i].head)
     {
       struct SaslSession *const session = node->data;
-      list_move_node(node, sasl_session_get_bucket(session->client), &previous_table[i]);
+      list_move_node(node, _sasl_session_get_bucket(session->client), &previous_table[i]);
     }
   }
 
@@ -127,13 +127,13 @@ sasl_session_table_grow(void)
 }
 
 static struct SaslSession *
-sasl_session_find(const struct Client *client)
+_sasl_session_find(const struct Client *client)
 {
   if (session_count == 0)
     return NULL;
 
   list_node_t *node;
-  LIST_FOREACH(node, sasl_session_get_bucket(client)->head)
+  LIST_FOREACH(node, _sasl_session_get_bucket(client)->head)
   {
     struct SaslSession *const session = node->data;
     if (session->client == client)
@@ -144,28 +144,28 @@ sasl_session_find(const struct Client *client)
 }
 
 static struct SaslSession *
-sasl_session_create(struct Client *client)
+_sasl_session_create(struct Client *client)
 {
-  assert(sasl_session_find(client) == NULL);
+  assert(_sasl_session_find(client) == NULL);
 
-  sasl_session_table_grow();
+  _sasl_session_table_grow();
 
   struct SaslSession *const session = io_calloc(sizeof(*session));
   session->client = client;
-  list_add(session, &session->hash_node, sasl_session_get_bucket(client));
+  list_add(session, &session->hash_node, _sasl_session_get_bucket(client));
 
   ++session_count;
   return session;
 }
 
 static bool
-sasl_session_is_pending(const struct SaslSession *session)
+_sasl_session_is_pending(const struct SaslSession *session)
 {
   return session->state == SASL_STATE_WAIT_SERVER || session->state == SASL_STATE_WAIT_CLIENT;
 }
 
 static bool
-sasl_server_is_reachable(const struct Client *server)
+_sasl_server_is_reachable(const struct Client *server)
 {
   if (server == NULL || server == &me || !client_is_server(server) ||
       !capab_has_flag(server->nexthop, CAPAB_ENCAP))
@@ -179,16 +179,16 @@ sasl_server_is_reachable(const struct Client *server)
 }
 
 static bool
-sasl_server_is_eligible(const struct Client *server)
+_sasl_server_is_eligible(const struct Client *server)
 {
   return !string_is_empty(ConfigGeneral.sasl_service) &&
-         sasl_server_is_reachable(server) &&
+         _sasl_server_is_reachable(server) &&
          client_is_service(server) &&
          io_strcasecmp(server->name, ConfigGeneral.sasl_service) == 0;
 }
 
 static bool
-sasl_mechanism_is_valid(const char *name, size_t length)
+_sasl_mechanism_is_valid(const char *name, size_t length)
 {
   if (length == 0 || length > SASL_MECHANISM_LENGTH_MAX)
     return false;
@@ -204,7 +204,7 @@ sasl_mechanism_is_valid(const char *name, size_t length)
 }
 
 static bool
-sasl_mechanism_list_is_valid(const char *mechanisms)
+_sasl_mechanism_list_is_valid(const char *mechanisms)
 {
   if (strlen(mechanisms) > SASL_MECHANISM_LIST_LENGTH_MAX)
     return false;
@@ -212,7 +212,7 @@ sasl_mechanism_list_is_valid(const char *mechanisms)
   for (const char *name = mechanisms; ; )
   {
     const size_t length = strcspn(name, ",");
-    if (!sasl_mechanism_is_valid(name, length))
+    if (!_sasl_mechanism_is_valid(name, length))
       return false;
 
     if (name[length] == '\0')
@@ -223,7 +223,7 @@ sasl_mechanism_list_is_valid(const char *mechanisms)
 }
 
 static bool
-sasl_mechanism_list_contains(const char *mechanisms, const char *mechanism)
+_sasl_mechanism_list_contains(const char *mechanisms, const char *mechanism)
 {
   const size_t length = strlen(mechanism);
 
@@ -241,7 +241,7 @@ sasl_mechanism_list_contains(const char *mechanisms, const char *mechanism)
 }
 
 static void
-sasl_send_mechanisms(struct Client *client, const char *mechanisms)
+_sasl_send_mechanisms(struct Client *client, const char *mechanisms)
 {
   const char *const prefix = client_get_id_or_name(&me, client);
   const char *destination = client_get_id_or_name(client, client);
@@ -258,16 +258,16 @@ sasl_send_mechanisms(struct Client *client, const char *mechanisms)
 }
 
 static void
-sasl_send_abort(const struct SaslSession *session)
+_sasl_send_abort(const struct SaslSession *session)
 {
-  if (sasl_server_is_reachable(sasl_server))
+  if (_sasl_server_is_reachable(sasl_server))
     sendto_one(sasl_server, ":%s ENCAP %s SASL %s %s D A",
                me.id, sasl_server->name, session->client->id,
                string_is_empty(session->agent_uid) ? "*" : session->agent_uid);
 }
 
 static void
-sasl_session_release_uid(struct SaslSession *session)
+_sasl_session_release_uid(struct SaslSession *session)
 {
   struct Client *const client = session->client;
   assert(client_is_unknown(client));
@@ -289,9 +289,9 @@ _sasl_update_session_expiry(void)
 }
 
 static void
-sasl_session_reset(struct SaslSession *session)
+_sasl_session_reset(struct SaslSession *session)
 {
-  if (sasl_session_is_pending(session))
+  if (_sasl_session_is_pending(session))
   {
     const bool was_head = list_peek_head(&pending_sessions) == session;
     list_remove(&session->pending_node, &pending_sessions);
@@ -307,31 +307,31 @@ sasl_session_reset(struct SaslSession *session)
 }
 
 static void
-sasl_session_fail(struct SaslSession *session, enum irc_numerics numeric)
+_sasl_session_fail(struct SaslSession *session, enum irc_numerics numeric)
 {
-  assert(sasl_session_is_pending(session));
+  assert(_sasl_session_is_pending(session));
 
   /* Registered clients retain their network identity across every attempt. */
   if (client_is_unknown(session->client))
-    sasl_session_release_uid(session);
+    _sasl_session_release_uid(session);
 
-  sasl_session_reset(session);
+  _sasl_session_reset(session);
 
   if (!client_is_dead(session->client))
     sendto_one_numeric(session->client, &me, numeric);
 }
 
 static void
-sasl_session_abort(struct SaslSession *session, enum irc_numerics numeric)
+_sasl_session_abort(struct SaslSession *session, enum irc_numerics numeric)
 {
-  assert(sasl_session_is_pending(session));
+  assert(_sasl_session_is_pending(session));
 
-  sasl_send_abort(session);
-  sasl_session_fail(session, numeric);
+  _sasl_send_abort(session);
+  _sasl_session_fail(session, numeric);
 }
 
 static void
-sasl_session_succeed(struct SaslSession *session)
+_sasl_session_succeed(struct SaslSession *session)
 {
   struct Client *const client = session->client;
 
@@ -340,7 +340,7 @@ sasl_session_succeed(struct SaslSession *session)
     const bool changed = strcmp(client->account, session->pending_account) != 0;
     if (!user_set_account(client, session->pending_account))
     {
-      sasl_session_abort(session, ERR_SASLFAIL);
+      _sasl_session_abort(session, ERR_SASLFAIL);
       return;
     }
 
@@ -348,43 +348,43 @@ sasl_session_succeed(struct SaslSession *session)
       sendto_servers(NULL, 0, 0, ":%s SVSACCOUNT %s 0 %s", me.id, client->id, client->account);
   }
 
-  sasl_session_reset(session);
+  _sasl_session_reset(session);
   session->state = SASL_STATE_COMPLETE;
   sendto_one_numeric(client, &me, RPL_SASLSUCCESS);
 }
 
 static void
-sasl_session_destroy(struct SaslSession *session)
+_sasl_session_destroy(struct SaslSession *session)
 {
   /* Services may retain a successful login until the UID is introduced. */
-  if (sasl_session_is_pending(session) ||
+  if (_sasl_session_is_pending(session) ||
       (session->state == SASL_STATE_COMPLETE && client_is_unknown(session->client)))
   {
-    sasl_send_abort(session);
+    _sasl_send_abort(session);
     if (client_is_unknown(session->client))
-      sasl_session_release_uid(session);
+      _sasl_session_release_uid(session);
   }
 
-  sasl_session_reset(session);
-  list_remove(&session->hash_node, sasl_session_get_bucket(session->client));
+  _sasl_session_reset(session);
+  list_remove(&session->hash_node, _sasl_session_get_bucket(session->client));
   --session_count;
 
   io_free(session);
 }
 
 static void
-sasl_server_update(struct Client *server, const char *mechanisms)
+_sasl_server_update(struct Client *server, const char *mechanisms)
 {
   assert((server == NULL) == (mechanisms == NULL));
-  assert(server == NULL || sasl_server_is_eligible(server));
-  assert(mechanisms == NULL || sasl_mechanism_list_is_valid(mechanisms));
+  assert(server == NULL || _sasl_server_is_eligible(server));
+  assert(mechanisms == NULL || _sasl_mechanism_list_is_valid(mechanisms));
 
   /* Finish attempts against the old backend before changing availability. */
   if (sasl_server != server)
   {
     struct SaslSession *session;
     while ((session = list_peek_head(&pending_sessions)))
-      sasl_session_abort(session, ERR_SASLFAIL);
+      _sasl_session_abort(session, ERR_SASLFAIL);
   }
 
   sasl_server = server;
@@ -399,21 +399,21 @@ sasl_server_update(struct Client *server, const char *mechanisms)
 }
 
 static void
-sasl_server_reset(void)
+_sasl_server_reset(void)
 {
-  sasl_server_update(NULL, NULL);
+  _sasl_server_update(NULL, NULL);
 }
 
 static void
-sasl_server_refresh(void)
+_sasl_server_refresh(void)
 {
-  if (sasl_server && !sasl_server_is_eligible(sasl_server))
-    sasl_server_reset();
+  if (sasl_server && !_sasl_server_is_eligible(sasl_server))
+    _sasl_server_reset();
 }
 
 /* Check the transport alphabet without decoding or retaining credentials. */
 static bool
-sasl_chunk_is_valid(const char *chunk, size_t length)
+_sasl_chunk_is_valid(const char *chunk, size_t length)
 {
   if (length == 0 || length > SASL_CHUNK_LENGTH_MAX)
     return false;
@@ -440,11 +440,11 @@ sasl_chunk_is_valid(const char *chunk, size_t length)
 }
 
 static enum sasl_chunk_result
-sasl_session_accept_chunk(struct SaslSession *session, const char *chunk, size_t length)
+_sasl_session_accept_chunk(struct SaslSession *session, const char *chunk, size_t length)
 {
   const bool empty = strcmp(chunk, "+") == 0;
 
-  if (!sasl_chunk_is_valid(chunk, length) || (session->message_padded && !empty))
+  if (!_sasl_chunk_is_valid(chunk, length) || (session->message_padded && !empty))
     return SASL_CHUNK_INVALID;
 
   if (!empty)
@@ -465,13 +465,13 @@ sasl_session_accept_chunk(struct SaslSession *session, const char *chunk, size_t
 }
 
 static void
-sasl_session_start(struct SaslSession *session, const char *mechanism)
+_sasl_session_start(struct SaslSession *session, const char *mechanism)
 {
   struct Client *const client = session->client;
   const uintmax_t now_ms = io_time_get_monotonic_ms_total();
   const uintmax_t now_sec = now_ms / 1000;
 
-  assert(!sasl_session_is_pending(session));
+  assert(!_sasl_session_is_pending(session));
 
   if (session->attempt_count == 0 || now_sec - session->attempt_window_start_time >= SASL_ATTEMPT_WINDOW_SEC)
   {
@@ -491,8 +491,8 @@ sasl_session_start(struct SaslSession *session, const char *mechanism)
     if (!string_is_empty(client->id))
     {
       assert(session->state == SASL_STATE_COMPLETE);
-      sasl_send_abort(session);
-      sasl_session_release_uid(session);
+      _sasl_send_abort(session);
+      _sasl_session_release_uid(session);
     }
 
     /* Unannounced clients can isolate retries with a fresh UID. */
@@ -538,7 +538,7 @@ m_authenticate(struct Client *source, size_t parc, char *parv[])
       (!client_is_unknown(source) && !client_is_user(source)))
     return;
 
-  struct SaslSession *session = sasl_session_find(source);
+  struct SaslSession *session = _sasl_session_find(source);
   if (session && session->state == SASL_STATE_COMPLETE && client_is_unknown(source) &&
       !client_has_flag(source, FLAGS_CAP302))
   {
@@ -552,25 +552,25 @@ m_authenticate(struct Client *source, size_t parc, char *parv[])
   if (strcmp(input, "*") == 0 || length > SASL_CHUNK_LENGTH_MAX)
   {
     const enum irc_numerics numeric = length > SASL_CHUNK_LENGTH_MAX ? ERR_SASLTOOLONG : ERR_SASLABORTED;
-    if (session && sasl_session_is_pending(session))
-      sasl_session_abort(session, numeric);
+    if (session && _sasl_session_is_pending(session))
+      _sasl_session_abort(session, numeric);
     else
       sendto_one_numeric(source, &me, numeric);
     return;
   }
 
-  if (session && sasl_session_is_pending(session))
+  if (session && _sasl_session_is_pending(session))
   {
-    if (!sasl_server_is_eligible(sasl_server) || session->state != SASL_STATE_WAIT_CLIENT)
+    if (!_sasl_server_is_eligible(sasl_server) || session->state != SASL_STATE_WAIT_CLIENT)
     {
-      sasl_session_abort(session, ERR_SASLFAIL);
+      _sasl_session_abort(session, ERR_SASLFAIL);
       return;
     }
 
-    const enum sasl_chunk_result result = sasl_session_accept_chunk(session, input, length);
+    const enum sasl_chunk_result result = _sasl_session_accept_chunk(session, input, length);
     if (result == SASL_CHUNK_INVALID)
     {
-      sasl_session_abort(session, ERR_SASLFAIL);
+      _sasl_session_abort(session, ERR_SASLFAIL);
       return;
     }
 
@@ -582,7 +582,7 @@ m_authenticate(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  sasl_server_refresh();
+  _sasl_server_refresh();
 
   if (sasl_server == NULL)
   {
@@ -590,10 +590,10 @@ m_authenticate(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  if (!sasl_mechanism_is_valid(input, length) ||
-      !sasl_mechanism_list_contains(sasl_mechanisms, input))
+  if (!_sasl_mechanism_is_valid(input, length) ||
+      !_sasl_mechanism_list_contains(sasl_mechanisms, input))
   {
-    sasl_send_mechanisms(source, sasl_mechanisms);
+    _sasl_send_mechanisms(source, sasl_mechanisms);
     sendto_one_numeric(source, &me, ERR_SASLFAIL);
     return;
   }
@@ -605,15 +605,15 @@ m_authenticate(struct Client *source, size_t parc, char *parv[])
   }
 
   if (session == NULL)
-    session = sasl_session_create(source);
+    session = _sasl_session_create(source);
 
-  sasl_session_start(session, input);
+  _sasl_session_start(session, input);
 }
 
 static struct SaslSession *
-sasl_session_find_for_reply(const struct Client *source, const char *uid)
+_sasl_session_find_for_reply(const struct Client *source, const char *uid)
 {
-  if (source != sasl_server || !sasl_server_is_eligible(source))
+  if (source != sasl_server || !_sasl_server_is_eligible(source))
     return NULL;
 
   struct Client *const client = client_find_entity_by_id(uid);
@@ -621,8 +621,8 @@ sasl_session_find_for_reply(const struct Client *source, const char *uid)
       (!client_is_unknown(client) && !client_is_user(client)))
     return NULL;
 
-  struct SaslSession *const session = sasl_session_find(client);
-  if (session == NULL || !sasl_session_is_pending(session))
+  struct SaslSession *const session = _sasl_session_find(client);
+  if (session == NULL || !_sasl_session_is_pending(session))
     return NULL;
 
   return session;
@@ -632,7 +632,7 @@ sasl_session_find_for_reply(const struct Client *source, const char *uid)
 static void
 me_sasl(struct Client *source, size_t parc, char *parv[])
 {
-  struct SaslSession *const session = sasl_session_find_for_reply(source, parv[2]);
+  struct SaslSession *const session = _sasl_session_find_for_reply(source, parv[2]);
   if (session == NULL)
     return;
 
@@ -643,7 +643,7 @@ me_sasl(struct Client *source, size_t parc, char *parv[])
 
   if (parc != 5)
   {
-    sasl_session_abort(session, ERR_SASLFAIL);
+    _sasl_session_abort(session, ERR_SASLFAIL);
     return;
   }
 
@@ -654,14 +654,14 @@ me_sasl(struct Client *source, size_t parc, char *parv[])
   {
     if (session->state != SASL_STATE_WAIT_SERVER)
     {
-      sasl_session_abort(session, ERR_SASLFAIL);
+      _sasl_session_abort(session, ERR_SASLFAIL);
       return;
     }
 
-    const enum sasl_chunk_result result = sasl_session_accept_chunk(session, parv[4], strlen(parv[4]));
+    const enum sasl_chunk_result result = _sasl_session_accept_chunk(session, parv[4], strlen(parv[4]));
     if (result == SASL_CHUNK_INVALID)
     {
-      sasl_session_abort(session, ERR_SASLFAIL);
+      _sasl_session_abort(session, ERR_SASLFAIL);
       return;
     }
 
@@ -675,32 +675,32 @@ me_sasl(struct Client *source, size_t parc, char *parv[])
     if (strcmp(parv[4], "S") == 0)
     {
       if (session->state != SASL_STATE_WAIT_SERVER || session->message_length != 0)
-        sasl_session_abort(session, ERR_SASLFAIL);
+        _sasl_session_abort(session, ERR_SASLFAIL);
       else
-        sasl_session_succeed(session);
+        _sasl_session_succeed(session);
     }
     else if (strcmp(parv[4], "F") == 0 || strcmp(parv[4], "A") == 0)
-      sasl_session_fail(session, strcmp(parv[4], "A") == 0 ? ERR_SASLABORTED : ERR_SASLFAIL);
+      _sasl_session_fail(session, strcmp(parv[4], "A") == 0 ? ERR_SASLABORTED : ERR_SASLFAIL);
     else
-      sasl_session_abort(session, ERR_SASLFAIL);
+      _sasl_session_abort(session, ERR_SASLFAIL);
   }
-  else if (strcmp(parv[3], "M") == 0 && sasl_mechanism_list_is_valid(parv[4]))
-    sasl_send_mechanisms(session->client, parv[4]);
+  else if (strcmp(parv[3], "M") == 0 && _sasl_mechanism_list_is_valid(parv[4]))
+    _sasl_send_mechanisms(session->client, parv[4]);
   else
-    sasl_session_abort(session, ERR_SASLFAIL);
+    _sasl_session_abort(session, ERR_SASLFAIL);
 }
 
 /* Stage the account until the corresponding SASL exchange succeeds. */
 static void
 me_svslogin(struct Client *source, size_t parc, char *parv[])
 {
-  struct SaslSession *const session = sasl_session_find_for_reply(source, parv[1]);
+  struct SaslSession *const session = _sasl_session_find_for_reply(source, parv[1]);
   if (session == NULL)
     return;
 
   if (parc != 6 || !user_account_is_valid(parv[5]))
   {
-    sasl_session_abort(session, ERR_SASLFAIL);
+    _sasl_session_abort(session, ERR_SASLFAIL);
     return;
   }
 
@@ -710,64 +710,64 @@ me_svslogin(struct Client *source, size_t parc, char *parv[])
 static void
 me_mechlist(struct Client *source, size_t parc, char *parv[])
 {
-  if (parc != 2 || !sasl_server_is_eligible(source))
+  if (parc != 2 || !_sasl_server_is_eligible(source))
     return;
 
   if (string_is_empty(parv[1]) || strcmp(parv[1], "*") == 0)
   {
     if (source == sasl_server)
-      sasl_server_reset();
+      _sasl_server_reset();
   }
-  else if (sasl_mechanism_list_is_valid(parv[1]))
-    sasl_server_update(source, parv[1]);
+  else if (_sasl_mechanism_list_is_valid(parv[1]))
+    _sasl_server_update(source, parv[1]);
 }
 
 static hook_flow_t
-sasl_conf_read_hook(void *unused)
+_sasl_conf_read_hook(void *unused)
 {
-  sasl_server_refresh();
+  _sasl_server_refresh();
   return HOOK_FLOW_CONTINUE;
 }
 
 static hook_flow_t
-sasl_cap_change_hook(void *ctx_)
+_sasl_cap_change_hook(void *ctx_)
 {
   const ircd_hook_cap_change_ctx *const ctx = ctx_;
 
   if (ctx->removed & CAP_SASL)
   {
-    struct SaslSession *const session = sasl_session_find(ctx->client);
-    if (session && sasl_session_is_pending(session))
-      sasl_session_abort(session, ERR_SASLABORTED);
+    struct SaslSession *const session = _sasl_session_find(ctx->client);
+    if (session && _sasl_session_is_pending(session))
+      _sasl_session_abort(session, ERR_SASLABORTED);
   }
 
   return HOOK_FLOW_CONTINUE;
 }
 
 static hook_flow_t
-sasl_user_register_local_prepare_hook(void *ctx_)
+_sasl_user_register_local_prepare_hook(void *ctx_)
 {
   const ircd_hook_user_register_ctx *const ctx = ctx_;
-  struct SaslSession *const session = sasl_session_find(ctx->client);
+  struct SaslSession *const session = _sasl_session_find(ctx->client);
 
   /* Keep attempt accounting across the transition to registered state. */
-  if (session && sasl_session_is_pending(session))
-    sasl_session_abort(session, ERR_SASLABORTED);
+  if (session && _sasl_session_is_pending(session))
+    _sasl_session_abort(session, ERR_SASLABORTED);
 
   return HOOK_FLOW_CONTINUE;
 }
 
 static hook_flow_t
-sasl_client_exit_hook(void *ctx_)
+_sasl_client_exit_hook(void *ctx_)
 {
   const ircd_hook_client_exit_ctx *const ctx = ctx_;
-  struct SaslSession *const session = sasl_session_find(ctx->client);
+  struct SaslSession *const session = _sasl_session_find(ctx->client);
 
   if (session)
-    sasl_session_destroy(session);
+    _sasl_session_destroy(session);
 
   if (client_is_server(ctx->client))
-    sasl_server_refresh();
+    _sasl_server_refresh();
 
   if (sasl_server && client_is_user(ctx->client) && ctx->client->uplink == sasl_server)
   {
@@ -776,7 +776,7 @@ sasl_client_exit_hook(void *ctx_)
     {
       struct SaslSession *const pending = node->data;
       if (strcmp(pending->agent_uid, ctx->client->id) == 0)
-        sasl_session_abort(pending, ERR_SASLFAIL);
+        _sasl_session_abort(pending, ERR_SASLFAIL);
     }
   }
 
@@ -790,7 +790,7 @@ _sasl_expire_session(void *unused)
 
   struct SaslSession *const session = list_peek_head(&pending_sessions);
   assert(session);
-  sasl_session_abort(session, ERR_SASLFAIL);
+  _sasl_session_abort(session, ERR_SASLFAIL);
 }
 
 static struct Command command_table[] =
@@ -845,22 +845,22 @@ init_handler(void *context, char *error_message, size_t error_message_size)
     event_create(ircd_event_manager, "sasl_session_expiry", _sasl_expire_session, SASL_ATTEMPT_TIMEOUT_MS, true, NULL, NULL);
   assert(session_expiry_event);
 
-  hook_install(ircd_hook_cap_change, sasl_cap_change_hook, HOOK_PRIORITY_DEFAULT);
-  hook_install(ircd_hook_conf_read, sasl_conf_read_hook, HOOK_PRIORITY_DEFAULT);
-  hook_install(ircd_hook_user_register_local_prepare, sasl_user_register_local_prepare_hook, HOOK_PRIORITY_DEFAULT);
-  hook_install(ircd_hook_client_exit_local, sasl_client_exit_hook, HOOK_PRIORITY_DEFAULT);
-  hook_install(ircd_hook_client_exit_remote, sasl_client_exit_hook, HOOK_PRIORITY_DEFAULT);
+  hook_install(ircd_hook_cap_change, _sasl_cap_change_hook, HOOK_PRIORITY_DEFAULT);
+  hook_install(ircd_hook_conf_read, _sasl_conf_read_hook, HOOK_PRIORITY_DEFAULT);
+  hook_install(ircd_hook_user_register_local_prepare, _sasl_user_register_local_prepare_hook, HOOK_PRIORITY_DEFAULT);
+  hook_install(ircd_hook_client_exit_local, _sasl_client_exit_hook, HOOK_PRIORITY_DEFAULT);
+  hook_install(ircd_hook_client_exit_remote, _sasl_client_exit_hook, HOOK_PRIORITY_DEFAULT);
   return true;
 }
 
 static void
 exit_handler(void *context)
 {
-  hook_uninstall(ircd_hook_cap_change, sasl_cap_change_hook);
-  hook_uninstall(ircd_hook_conf_read, sasl_conf_read_hook);
-  hook_uninstall(ircd_hook_user_register_local_prepare, sasl_user_register_local_prepare_hook);
-  hook_uninstall(ircd_hook_client_exit_local, sasl_client_exit_hook);
-  hook_uninstall(ircd_hook_client_exit_remote, sasl_client_exit_hook);
+  hook_uninstall(ircd_hook_cap_change, _sasl_cap_change_hook);
+  hook_uninstall(ircd_hook_conf_read, _sasl_conf_read_hook);
+  hook_uninstall(ircd_hook_user_register_local_prepare, _sasl_user_register_local_prepare_hook);
+  hook_uninstall(ircd_hook_client_exit_local, _sasl_client_exit_hook);
+  hook_uninstall(ircd_hook_client_exit_remote, _sasl_client_exit_hook);
 
   for (size_t i = 0; i < session_bucket_count; ++i)
   {
@@ -868,9 +868,9 @@ exit_handler(void *context)
     LIST_FOREACH_SAFE(node, next, session_table[i].head)
     {
       struct SaslSession *const session = node->data;
-      if (sasl_session_is_pending(session))
-        sasl_session_abort(session, ERR_SASLABORTED);
-      sasl_session_destroy(session);
+      if (_sasl_session_is_pending(session))
+        _sasl_session_abort(session, ERR_SASLABORTED);
+      _sasl_session_destroy(session);
     }
   }
 
@@ -882,7 +882,7 @@ exit_handler(void *context)
   event_destroy(session_expiry_event);
   session_expiry_event = NULL;
 
-  sasl_server_reset();
+  _sasl_server_reset();
 
   cap_unregister(&sasl_capability);
   command_del_array(command_table, IO_ARRAY_LENGTH(command_table));

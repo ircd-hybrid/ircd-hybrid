@@ -30,7 +30,7 @@
 #include "send.h"
 
 static void
-monitor_add(struct Client *source, char *list)
+_monitor_add(struct Client *source, char *list)
 {
   char onbuf[IRCD_BUFSIZE];
   char ofbuf[IRCD_BUFSIZE];
@@ -97,7 +97,7 @@ monitor_add(struct Client *source, char *list)
 }
 
 static void
-monitor_del(struct Client *source, char *list)
+_monitor_del(struct Client *source, char *list)
 {
   if (list_is_empty(&source->connection->monitor_list))
     return;
@@ -110,7 +110,7 @@ monitor_del(struct Client *source, char *list)
 }
 
 static void
-monitor_list(struct Client *source)
+_monitor_list(struct Client *source)
 {
   char buf[IRCD_BUFSIZE];
   char *bufptr = buf;
@@ -140,7 +140,7 @@ monitor_list(struct Client *source)
 }
 
 static void
-monitor_status(struct Client *source)
+_monitor_status(struct Client *source)
 {
   char onbuf[IRCD_BUFSIZE];
   char ofbuf[IRCD_BUFSIZE];
@@ -214,7 +214,7 @@ m_monitor(struct Client *source, size_t parc, char *parv[])
         return;
       }
 
-      monitor_add(source, parv[2]);
+      _monitor_add(source, parv[2]);
       break;
     case '-':
       if (string_is_empty(parv[2]))
@@ -223,7 +223,7 @@ m_monitor(struct Client *source, size_t parc, char *parv[])
         return;
       }
 
-      monitor_del(source, parv[2]);
+      _monitor_del(source, parv[2]);
       break;
     case 'C':
     case 'c':
@@ -231,11 +231,11 @@ m_monitor(struct Client *source, size_t parc, char *parv[])
       break;
     case 'L':
     case 'l':
-      monitor_list(source);
+      _monitor_list(source);
       break;
     case 'S':
     case 's':
-      monitor_status(source);
+      _monitor_status(source);
       break;
   }
 }
@@ -251,15 +251,15 @@ static struct Command command_table =
 };
 
 static isupport_result_t
-monitor_update_isupport(void)
+_monitor_update_isupport(void)
 {
   return isupport_add("MONITOR", "%u", ConfigGeneral.max_monitor);
 }
 
 static hook_flow_t
-monitor_conf_read_hook(void *unused)
+_monitor_conf_read_hook(void *unused)
 {
-  const isupport_result_t result = monitor_update_isupport();
+  const isupport_result_t result = _monitor_update_isupport();
   assert(result == ISUPPORT_SUCCESS);
   (void)result;
 
@@ -272,7 +272,7 @@ init_handler(void *context, char *error_message, size_t error_message_size)
   if (!ircd_module_register_commands(&command_table, 1, error_message, error_message_size))
     return false;
 
-  const isupport_result_t result = monitor_update_isupport();
+  const isupport_result_t result = _monitor_update_isupport();
   if (result != ISUPPORT_SUCCESS)
   {
     command_del(&command_table);
@@ -281,14 +281,14 @@ init_handler(void *context, char *error_message, size_t error_message_size)
     return false;
   }
 
-  hook_install(ircd_hook_conf_read, monitor_conf_read_hook, HOOK_PRIORITY_DEFAULT);
+  hook_install(ircd_hook_conf_read, _monitor_conf_read_hook, HOOK_PRIORITY_DEFAULT);
   return true;
 }
 
 static void
 exit_handler(void *context)
 {
-  hook_uninstall(ircd_hook_conf_read, monitor_conf_read_hook);
+  hook_uninstall(ircd_hook_conf_read, _monitor_conf_read_hook);
   command_del(&command_table);
   isupport_delete("MONITOR");
 }

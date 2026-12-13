@@ -175,8 +175,7 @@ static void
 _ircd_process_deferred_actions(void)
 {
   ircd_signal_process();
-  client_process_scheduled_exits();
-  client_process_deferred_destroy();
+  client_process_deferred_actions();
 }
 
 /**

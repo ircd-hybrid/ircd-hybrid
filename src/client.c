@@ -380,22 +380,6 @@ client_get_visible_server_name(const struct Client *client)
   return client_get_visible_server(client)->name;
 }
 
-void
-client_process_deferred_destroy(void)
-{
-  list_node_t *node;
-
-  while ((node = list_pop_head(&dead_list)))
-  {
-    struct Client *const client = node->data;
-    assert(client);
-
-    list_free_node(node);
-
-    _client_destroy(client);
-  }
-}
-
 static void
 _client_exit_teardown_connection(struct Client *client)
 {
@@ -874,7 +858,7 @@ client_schedule_exit_on_io_failure(struct Client *client, enum client_io_operati
 }
 
 void
-client_process_scheduled_exits(void)
+client_process_deferred_actions(void)
 {
   list_node_t *node;
 
@@ -888,6 +872,16 @@ client_process_scheduled_exits(void)
 
     const char *const reason = client->connection->scheduled_exit_reason;
     client_exit(client, reason);
+  }
+
+  while ((node = list_pop_head(&dead_list)))
+  {
+    struct Client *const client = node->data;
+    assert(client);
+
+    list_free_node(node);
+
+    _client_destroy(client);
   }
 }
 

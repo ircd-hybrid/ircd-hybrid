@@ -712,6 +712,13 @@ client_exit(struct Client *client, const char *reason)
   {
     assert(client == client->nexthop);
 
+    if (client->connection->scheduled_exit_reason)
+    {
+      list_node_t *const node = list_find_remove(&abort_list, client);
+      assert(node);
+      list_free_node(node);
+    }
+
     /* A TLS link can be closed before its TCP connect or TLS handshake completes. */
     if (client_is_connecting(client) && !client_has_tls(client))
     {
@@ -861,23 +868,19 @@ client_schedule_exit_on_io_failure(struct Client *client, enum client_io_operati
 void
 client_process_deferred_actions(void)
 {
-  list_node_t *node;
-
-  while ((node = list_pop_head(&abort_list)))
+  struct Client *client;
+  while ((client = list_peek_head(&abort_list)))
   {
-    struct Client *const client = node->data;
-    assert(client && client_is_local(client));
+    assert(client_is_local(client));
     assert(client_is_dead(client));
 
-    list_free_node(node);
-
-    const char *const reason = client->connection->scheduled_exit_reason;
-    client_exit(client, reason);
+    client_exit(client, client->connection->scheduled_exit_reason);
   }
 
+  list_node_t *node;
   while ((node = list_pop_head(&dead_list)))
   {
-    struct Client *const client = node->data;
+    client = node->data;
     assert(client);
 
     list_free_node(node);

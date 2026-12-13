@@ -69,7 +69,7 @@ links_cache_configure(const char *file_path, unsigned int interval_seconds, bool
   {
     const uintmax_t interval_ms = (uintmax_t)interval_seconds * 1000ULL;
     if (update_timer == NULL)
-      update_timer = event_create(ircd_event_manager, "links_cache_update", _links_cache_update, interval_ms, false, NULL, NULL);
+      update_timer = event_create(ircd_event_manager, "links_cache_update", _links_cache_update, interval_ms, false, NULL);
     else
       event_set_interval_ms(update_timer, interval_ms);
 

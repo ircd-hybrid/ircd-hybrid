@@ -402,7 +402,7 @@ user_register_local(struct Client *client)
 
   assert(client->connection->flood_recalc_event == NULL);
   client->connection->flood_recalc_event =
-    event_create(ircd_event_manager, "client_input_flood_recalc", client_input_flood_recalc, 1000, false, client, NULL);
+    event_create(ircd_event_manager, "client_input_flood_recalc", client_input_flood_recalc, 1000, false, client);
   event_set_priority(client->connection->flood_recalc_event, 2);
   event_schedule(client->connection->flood_recalc_event);
 

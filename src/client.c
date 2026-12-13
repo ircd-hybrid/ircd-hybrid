@@ -252,7 +252,7 @@ client_create_local(void)
   client->connection->created_real = io_time_get(IO_TIME_REALTIME_SEC);
   client->connection->registration_flags = REG_INIT;
   client->connection->activity_timeout_event =
-    event_create(ircd_event_manager, "client_activity_timeout", client_activity_timeout_handler, 1, true, client, NULL);
+    event_create(ircd_event_manager, "client_activity_timeout", client_activity_timeout_handler, 1, true, client);
   /* Local entity topology: The logical parent is this server; the entity is its own nexthop. */
   client->uplink = &me;
   client->nexthop = client;

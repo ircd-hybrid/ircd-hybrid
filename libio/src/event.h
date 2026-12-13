@@ -22,7 +22,6 @@ struct event_instance;
 typedef struct event_instance *event_handle_t;
 
 typedef void (*event_handler_fn)(void *);
-typedef void (*event_cleanup_fn)(void *);
 
 typedef enum
 {
@@ -58,7 +57,7 @@ extern uintmax_t event_get_interval_ms(event_handle_t);
 extern uintmax_t event_get_next_fire_time(event_handle_t);
 extern uintmax_t event_get_time_until_fire(event_handle_t);
 extern uintmax_t event_manager_get_time_until_fire(event_manager_t);
-extern event_handle_t event_create(event_manager_t, const char *, event_handler_fn, uintmax_t, bool, void *, event_cleanup_fn);
+extern event_handle_t event_create(event_manager_t, const char *, event_handler_fn, uintmax_t, bool, void *);
 extern event_manager_t event_get_manager(event_handle_t);
 extern event_manager_t event_manager_create(const event_manager_config_t *);
 extern event_status_t event_manager_destroy(event_manager_t);

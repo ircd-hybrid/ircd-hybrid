@@ -334,7 +334,7 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
   {
     operation->timeout_event =
       event_create(socket->context->event_manager, "io_socket_connect_timeout", io_socket_connect_on_timeout,
-                   timeout_ms, true, operation, NULL);
+                   timeout_ms, true, operation);
     if (operation->timeout_event == NULL || event_schedule(operation->timeout_event) != EVENT_SUCCESS)
     {
       io_socket_connect_complete(operation, IO_SOCKET_CONNECT_TIMER_FAILED, 0);

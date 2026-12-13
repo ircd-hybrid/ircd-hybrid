@@ -220,7 +220,7 @@ _list_task_timer_schedule(void)
   if (list_task_timer == NULL)
   {
     list_task_timer =
-      event_create(ircd_event_manager, "_list_task_pump", _list_task_pump, 50, true, NULL, NULL);
+      event_create(ircd_event_manager, "_list_task_pump", _list_task_pump, 50, true, NULL);
     assert(list_task_timer);
 
     const event_status_t status = event_set_priority(list_task_timer, 2);

@@ -26,7 +26,6 @@ struct event_instance
   char *name;
   event_handler_fn handler;
   void *data;
-  event_cleanup_fn cleanup_handler;
 
   uintmax_t interval_ms;
   uintmax_t next_fire_time_ms;
@@ -377,7 +376,7 @@ event_manager_for_each_snapshot(event_manager_t manager, event_snapshot_callback
 
 event_handle_t
 event_create(event_manager_t manager, const char *name, event_handler_fn handler, uintmax_t interval_ms,
-             bool oneshot, void *data, event_cleanup_fn cleanup_handler)
+             bool oneshot, void *data)
 {
   if (manager == NULL || handler == NULL || interval_ms == 0)
     return NULL;
@@ -389,20 +388,10 @@ event_create(event_manager_t manager, const char *name, event_handler_fn handler
   event->interval_ms = interval_ms;
   event->oneshot = oneshot;
   event->data = data;
-  event->cleanup_handler = cleanup_handler;
   event->heap_index = EVENT_HEAP_INVALID_INDEX;
 
   list_add_tail(event, &event->node, &manager->event_list);
   return event;
-}
-
-static void
-_event_cleanup_data(event_handle_t event)
-{
-  assert(event);
-
-  if (event->cleanup_handler)
-    event->cleanup_handler(event->data);
 }
 
 static void
@@ -413,8 +402,6 @@ _event_destroy_finalize(event_handle_t event)
   assert(event->destroy_pending);
   assert(event->heap_index == EVENT_HEAP_INVALID_INDEX);
   assert(event->manager->dispatching_event != event);
-
-  _event_cleanup_data(event);
 
   list_remove(&event->node, &event->manager->event_list);
   event->manager = NULL;

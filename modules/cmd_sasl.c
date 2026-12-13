@@ -842,7 +842,7 @@ init_handler(void *context, char *error_message, size_t error_message_size)
   }
 
   session_expiry_event =
-    event_create(ircd_event_manager, "sasl_session_expiry", _sasl_expire_session, SASL_ATTEMPT_TIMEOUT_MS, true, NULL, NULL);
+    event_create(ircd_event_manager, "sasl_session_expiry", _sasl_expire_session, SASL_ATTEMPT_TIMEOUT_MS, true, NULL);
   assert(session_expiry_event);
 
   hook_install(ircd_hook_cap_change, _sasl_cap_change_hook, HOOK_PRIORITY_DEFAULT);

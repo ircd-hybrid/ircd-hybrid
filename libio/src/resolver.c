@@ -1295,7 +1295,7 @@ resolver_init(struct io_socket_context *socket_context, event_manager_t manager)
 
   const event_handle_t timeout_event =
     event_create(manager, "_resolver_process_timeouts", _resolver_process_timeouts,
-                 RESOLVER_TIMEOUT_SCAN_INTERVAL_MS, false, NULL, NULL);
+                 RESOLVER_TIMEOUT_SCAN_INTERVAL_MS, false, NULL);
   if (timeout_event == NULL)
     return false;
 

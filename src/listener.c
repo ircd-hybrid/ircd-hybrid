@@ -109,7 +109,7 @@ _listener_pause_accept(struct Listener *listener, const struct io_socket_accept_
   if (listener->accept_retry_event == NULL)
     listener->accept_retry_event =
       event_create(ircd_event_manager, "listener_accept_retry", _listener_rearm_accept,
-                   LISTENER_ACCEPT_RETRY_DELAY_MS, true, listener, NULL);
+                   LISTENER_ACCEPT_RETRY_DELAY_MS, true, listener);
 
   const event_status_t status = event_schedule(listener->accept_retry_event);
   if (status != EVENT_SUCCESS)

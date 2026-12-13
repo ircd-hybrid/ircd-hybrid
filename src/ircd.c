@@ -497,15 +497,15 @@ main(int argc, char *argv[])
   ircd_module_apply_config();
 
   event_handle_t event_cleanup_tklines =
-    event_create(ircd_event_manager, "cleanup_tklines", cleanup_tklines, 30000, false, NULL, NULL);
+    event_create(ircd_event_manager, "cleanup_tklines", cleanup_tklines, 30000, false, NULL);
   event_schedule(event_cleanup_tklines);
 
   event_handle_t event_conf_db_save_all =
-    event_create(ircd_event_manager, "conf_db_save_all", conf_db_save_all, 300000, false, NULL, NULL);
+    event_create(ircd_event_manager, "conf_db_save_all", conf_db_save_all, 300000, false, NULL);
   event_schedule(event_conf_db_save_all);
 
   event_handle_t event_server_connect_auto =
-    event_create(ircd_event_manager, "server_connect_auto", server_connect_auto, 5000, false, NULL, NULL);
+    event_create(ircd_event_manager, "server_connect_auto", server_connect_auto, 5000, false, NULL);
   event_reschedule(event_server_connect_auto, 1);
 
   log_write(LOG_TYPE_IRCD, "Server ready. Running version: %s", IRCD_VERSION);

@@ -634,7 +634,7 @@ ident_start(struct io_socket_context *socket_context, event_manager_t event_mana
 
   request->timeout_event =
     event_create(event_manager, "ident_timeout", _ident_timeout_expire,
-                 IDENT_LOOKUP_TIMEOUT_MS, true, request, NULL);
+                 IDENT_LOOKUP_TIMEOUT_MS, true, request);
   if (request->timeout_event == NULL || event_schedule(request->timeout_event) != EVENT_SUCCESS)
   {
     _ident_request_destroy(request);

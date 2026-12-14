@@ -50,7 +50,11 @@
   state, protection flags, and failure details.
 * Added the `CONFIG` command to inspect current configuration values. `CONFIG LIST [selector]`
   supports wildcard filtering. Configuration values are no longer included in `INFO` output.
-- Removed the `OPME` command and the corresponding `opme` operator flag
+* Removed the `OPME` command and the corresponding `opme` operator flag
+* The `general::ident_timeout` configuration directive has been removed again
+* The `hidden` flag has been removed from `listen::flags`
+* Command modules now use the `cmd_` prefix. Update existing `modules.conf` entries to use
+  names such as `cmd_nick` in place of `m_nick`.
 
 
 #### Noteworthy changes in version 8.2.47 (2025-04-04)

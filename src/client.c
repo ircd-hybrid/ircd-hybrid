@@ -59,16 +59,6 @@ list_t oper_list;
 
 static list_t dead_list, abort_list;
 
-static void _client_exit_teardown_connection(struct Client *client);
-static void _client_exit_log_session(const struct Client *client, const char *reason);
-static void _client_exit_cleanup_user_connection(struct Client *client, const char *reason);
-static void _client_exit_cleanup_server_connection(struct Client *client, const char *reason);
-static void _client_exit_cleanup_unregistered_connection(struct Client *client, const char *reason);
-static void _client_exit_notify_channel_members(struct Client *client, const char *reason);
-static void _client_exit_unwind_tree(struct Client *client, const char *reason);
-static void _client_exit_notify_network(struct Client *client, const char *reason);
-static void _client_exit_detach(struct Client *client);
-
 bool
 client_has_tls(const struct Client *client)
 {
@@ -246,13 +236,16 @@ struct Client *
 client_create_local(void)
 {
   struct Client *const client = io_calloc(sizeof(*client));
-  client->connection = io_calloc(sizeof(*client->connection));
-  client->connection->last_receive_time = \
-  client->connection->created_monotonic = io_time_get(IO_TIME_MONOTONIC_SEC);
-  client->connection->created_real = io_time_get(IO_TIME_REALTIME_SEC);
-  client->connection->registration_flags = REG_INIT;
-  client->connection->activity_timeout_event =
+  struct Connection *const connection = io_calloc(sizeof(*connection));
+  client->connection = connection;
+
+  connection->created_monotonic = io_time_get(IO_TIME_MONOTONIC_SEC);
+  connection->last_receive_time = connection->created_monotonic;
+  connection->created_real = io_time_get(IO_TIME_REALTIME_SEC);
+  connection->registration_flags = REG_INIT;
+  connection->activity_timeout_event =
     event_create(ircd_event_manager, "client_activity_timeout", client_activity_timeout_handler, 1, true, client);
+
   /* Local entity topology: The logical parent is this server; the entity is its own nexthop. */
   client->uplink = &me;
   client->nexthop = client;
@@ -282,31 +275,30 @@ static void
 _client_destroy_local(struct Client *client)
 {
   assert(client && client_is_local(client));
-  assert(client->connection->node.prev == NULL && client->connection->node.next == NULL);
-  assert(client->connection->list_task == NULL);
-  assert(client->connection->lookup_request == NULL);
-  assert(client->connection->socket == NULL);
-  assert(client->connection->listener == NULL);
-  assert(client->connection->activity_timeout_event == NULL);
-  assert(client->connection->flood_recalc_event == NULL);
-  assert(list_is_empty(&client->connection->accept_list));
-  assert(list_is_empty(&client->connection->monitor_list));
-  assert(list_is_empty(&client->connection->channel_invite_list));
-  assert(dbuf_queue_is_empty(&client->connection->recv_queue));
-  assert(dbuf_queue_is_empty(&client->connection->send_queue));
-  assert(client->connection->base_class == NULL);
-  assert(client->connection->oper_class == NULL);
+
+  struct Connection *const connection = client->connection;
+  assert(connection->node.prev == NULL && connection->node.next == NULL);
+  assert(connection->list_task == NULL);
+  assert(connection->lookup_request == NULL);
+  assert(connection->socket == NULL);
+  assert(connection->listener == NULL);
+  assert(connection->activity_timeout_event == NULL);
+  assert(connection->flood_recalc_event == NULL);
+  assert(list_is_empty(&connection->accept_list));
+  assert(list_is_empty(&connection->monitor_list));
+  assert(list_is_empty(&connection->channel_invite_list));
+  assert(dbuf_queue_is_empty(&connection->recv_queue));
+  assert(dbuf_queue_is_empty(&connection->send_queue));
+  assert(connection->base_class == NULL);
+  assert(connection->oper_class == NULL);
   assert(server_conf_get(client) == NULL);
   assert(client_has_flag(client, FLAGS_CLOSING) && client_is_dead(client));
 
-  io_free(client->connection->password);
-  client->connection->password = NULL;
-  io_free(client->connection->oper_auth_name);
-  client->connection->oper_auth_name = NULL;
-  io_free(client->connection->scheduled_exit_reason);
-  client->connection->scheduled_exit_reason = NULL;
+  io_free(connection->password);
+  io_free(connection->oper_auth_name);
+  io_free(connection->scheduled_exit_reason);
 
-  io_free(client->connection);
+  io_free(connection);
   client->connection = NULL;
 }
 
@@ -332,11 +324,8 @@ _client_destroy(struct Client *client)
   }
 
   io_free(client->tls_certfp);
-  client->tls_certfp = NULL;
   io_free(client->tls_cipher);
-  client->tls_cipher = NULL;
   io_free(client->away_message);
-  client->away_message = NULL;
 
   if (client_is_local(client))
     _client_destroy_local(client);
@@ -464,6 +453,65 @@ _client_exit_notify_channel_members(struct Client *client, const char *reason)
 }
 
 static void
+_client_exit_detach(struct Client *client)
+{
+  assert(list_find(&local_client_list, client) == NULL);
+  assert(list_find(&local_server_list, client) == NULL);
+  assert(list_find(&unknown_list, client) == NULL);
+  assert(list_find(&oper_list, client) == NULL);
+  assert(list_find(&abort_list, client) == NULL);
+
+  if (client_is_user(client))
+  {
+    if (client_is_oper(client))
+      --Count.oper;
+    if (user_mode_has_flag(client, USER_MODE_INVISIBLE))
+      --Count.invisi;
+
+    channel_member_remove_all(client);
+
+    svstag_clear_list(&client->svstag_list);
+
+    whowas_add_history(client, false);
+    whowas_off_history(client);
+
+    monitor_notify_signoff(client);
+  }
+
+  if (client_is_user(client))
+  {
+    assert(client->uplink && client->uplink->server);
+    assert(list_find(&client->uplink->server->child_user_list, client));
+
+    list_remove(&client->global_node, &global_client_list);
+    list_remove(&client->uplink_node, &client->uplink->server->child_user_list);
+  }
+  else if (client_is_server(client))
+  {
+    assert(client->uplink && client->uplink->server);
+    assert(list_find(&client->uplink->server->child_server_list, client));
+
+    list_remove(&client->global_node, &global_server_list);
+    list_remove(&client->uplink_node, &client->uplink->server->child_server_list);
+  }
+
+  if (client->id[0])
+    hash_del_id(client);
+  if (client->name[0])
+    hash_del_client(client);
+
+  if (client_has_flag(client, FLAGS_IPHASH))
+  {
+    client_unset_flag(client, FLAGS_IPHASH);
+    ipcache_record_remove(&client->addr, client_is_local(client));
+  }
+
+  assert(list_find(&dead_list, client) == NULL);
+  /* Queue the client for final destruction at the tail so dead_list preserves detach order. */
+  list_add_tail(client, list_make_node(), &dead_list);
+}
+
+static void
 _client_exit_unwind_tree(struct Client *split_root, const char *reason)
 {
   assert(split_root && client_is_server(split_root));
@@ -529,65 +577,6 @@ _client_exit_notify_network(struct Client *client, const char *reason)
     /* Notify local clients in common channels that this user has quit. */
     _client_exit_notify_channel_members(client, reason);
   }
-}
-
-static void
-_client_exit_detach(struct Client *client)
-{
-  assert(list_find(&local_client_list, client) == NULL);
-  assert(list_find(&local_server_list, client) == NULL);
-  assert(list_find(&unknown_list, client) == NULL);
-  assert(list_find(&oper_list, client) == NULL);
-  assert(list_find(&abort_list, client) == NULL);
-
-  if (client_is_user(client))
-  {
-    if (client_is_oper(client))
-      --Count.oper;
-    if (user_mode_has_flag(client, USER_MODE_INVISIBLE))
-      --Count.invisi;
-
-    channel_member_remove_all(client);
-
-    svstag_clear_list(&client->svstag_list);
-
-    whowas_add_history(client, false);
-    whowas_off_history(client);
-
-    monitor_notify_signoff(client);
-  }
-
-  if (client_is_user(client))
-  {
-    assert(client->uplink && client->uplink->server);
-    assert(list_find(&client->uplink->server->child_user_list, client));
-
-    list_remove(&client->global_node, &global_client_list);
-    list_remove(&client->uplink_node, &client->uplink->server->child_user_list);
-  }
-  else if (client_is_server(client))
-  {
-    assert(client->uplink && client->uplink->server);
-    assert(list_find(&client->uplink->server->child_server_list, client));
-
-    list_remove(&client->global_node, &global_server_list);
-    list_remove(&client->uplink_node, &client->uplink->server->child_server_list);
-  }
-
-  if (client->id[0])
-    hash_del_id(client);
-  if (client->name[0])
-    hash_del_client(client);
-
-  if (client_has_flag(client, FLAGS_IPHASH))
-  {
-    client_unset_flag(client, FLAGS_IPHASH);
-    ipcache_record_remove(&client->addr, client_is_local(client));
-  }
-
-  assert(list_find(&dead_list, client) == NULL);
-  /* Queue the client for final destruction at the tail so dead_list preserves detach order. */
-  list_add_tail(client, list_make_node(), &dead_list);
 }
 
 static void
@@ -795,7 +784,7 @@ client_schedule_exit(struct Client *client, const char *reason)
 
   client_set_dead(client);
 
-  io_free(client->connection->scheduled_exit_reason);
+  assert(client->connection->scheduled_exit_reason == NULL);
   client->connection->scheduled_exit_reason = io_strdup(reason);
 
   dbuf_queue_clear(&client->connection->recv_queue);

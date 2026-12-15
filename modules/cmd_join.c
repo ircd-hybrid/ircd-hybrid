@@ -119,8 +119,7 @@ ms_join(struct Client *source, size_t parc, char *parv[])
 
     channel->mode = mode;
 
-    /* Update channel name to be the correct case */
-    strlcpy(channel->name, channel_name, sizeof(channel->name));
+    channel_update_name_case(channel, channel_name);
 
     sendto_channel_local(NULL, channel, 0, 0, 0,
                          ":%s NOTICE %s :*** Notice -- TS for %s changed from %ju to %ju",

@@ -287,20 +287,31 @@ channel_create(const char *name)
 {
   assert(!string_is_empty(name));
 
-  struct Channel *const channel = io_calloc(sizeof(*channel));
+  const size_t name_len = strlen(name);
+  assert(name_len <= CHANNELLEN);
+  const size_t name_size = name_len + 1;
+
+  struct Channel *const channel = io_calloc(sizeof(*channel) + name_size);
   channel->hash_next = channel;
   channel->creation_time = io_time_get(IO_TIME_REALTIME_SEC);
   channel->last_join_time = io_time_get(IO_TIME_MONOTONIC_SEC);
-
-  /* Cache channel name length to avoid repetitive strlen() calls. */
-  channel->name_len = strlcpy(channel->name, name, sizeof(channel->name));
-  if (channel->name_len >= sizeof(channel->name))
-    channel->name_len = sizeof(channel->name) - 1;
+  channel->name_len = name_len;
+  memcpy(channel->name, name, name_size);
 
   list_add(channel, &channel->node, &channel_list);
   hash_add_channel(channel);
 
   return channel;
+}
+
+void
+channel_update_name_case(struct Channel *channel, const char *name)
+{
+  const bool same_name = io_strcasecmp(channel->name, name) == 0;
+  assert(same_name);
+
+  if (same_name)
+    memmove(channel->name, name, channel->name_len + 1);
 }
 
 void

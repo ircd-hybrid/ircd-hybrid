@@ -41,7 +41,6 @@ struct Channel
 {
   list_node_t node;  /**< List node; linked into channel_list */
   struct Channel *hash_next;  /**< Pointer to the next Channel with the same hash value */
-  char name[CHANNELLEN + 1];  /**< Unique name of the channel */
   size_t name_len;  /**< Cached string length of Channel::name */
   struct ChannelMode mode;
   char *mode_lock;
@@ -64,6 +63,7 @@ struct Channel
   list_t ban_list;  /**< List of bans on this channel */
   list_t exception_list;  /**< List of ban exceptions on this channel */
   list_t invite_exception_list;  /**< List of invite exceptions on this channel */
+  char name[];  /**< Unique name of the channel */
 };
 
 enum { BANSTRLEN = 200 }; /* XXX */
@@ -100,6 +100,7 @@ extern void channel_send_namereply(struct Client *, const struct Channel *);
 extern void channel_send_state(struct Client *, const struct Channel *);
 extern void channel_set_mode_lock(struct Channel *, const char *);
 extern void channel_set_topic(struct Channel *, const char *, const char *, uintmax_t, bool);
+extern void channel_update_name_case(struct Channel *, const char *);
 extern void remove_ban(struct Ban *, list_t *);
 extern bool channel_is_valid_name(const char *, bool);
 extern bool find_bmask(const struct Client *, const struct Channel *, const list_t *, uint64_t);

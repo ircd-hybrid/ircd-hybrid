@@ -136,6 +136,7 @@ struct Connection
   struct ClassItem *oper_class;  /**< Operator class currently overriding the base class, or NULL. */
   char *oper_auth_name;  /**< The name of the oper block, if opered up. */
   uint32_t oper_flags;  /**< Bitmask of IRC Operator privilege flags. */
+  bool base_class_cidr_counted;  /**< Whether this connection contributes to its base class's CIDR count. */
 
   event_handle_t flood_recalc_event;  /**< Repeating event handle for the user's anti-flood timer. */
   int input_parse_debt;  /**< Decaying parse debt that limits queued input processing. */

@@ -17,6 +17,8 @@
 #include "list.h"
 #include "patricia.h"
 
+struct Client;
+
 #define CLASS_DEFAULT_NAME "default"
 
 enum
@@ -69,10 +71,10 @@ extern void class_destroy(struct ClassItem *const);
 extern void class_incref(struct ClassItem *);
 extern void class_init(void);
 extern void class_ip_limit_rebuild(struct ClassItem *);
+extern void class_ip_limit_release(struct Client *);
 extern void class_mark_all_inactive(void);
 extern void class_sweep_inactive(void);
-extern bool class_ip_limit_add(struct ClassItem *, const struct io_addr *addr, enum class_ip_limit_mode);
-extern bool class_ip_limit_remove(struct ClassItem *, const struct io_addr *addr);
+extern bool class_ip_limit_acquire(struct ClassItem *, struct Client *, enum class_ip_limit_mode);
 extern struct ClassItem *class_create(void);
 extern struct ClassItem *class_find(const char *, bool);
 extern const list_t *class_get_list(void);

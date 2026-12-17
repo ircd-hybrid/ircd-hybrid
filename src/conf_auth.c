@@ -308,25 +308,25 @@ _conf_auth_admit_to_class(struct ClassItem *klass, struct Client *client, bool e
   ++ipcache->count_local;
   client_set_flag(client, FLAGS_IPHASH);
 
-  if (exempt_limits)
+  if (!exempt_limits)
   {
-    class_ip_limit_add(klass, &client->addr, CLASS_IP_LIMIT_ACCOUNT_ONLY);
-    return CONF_AUTH_SUCCESS;
+    if (klass->max_total && klass->ref_count >= klass->max_total)
+      return CONF_AUTH_CLASS_TOTAL_LIMIT;
+
+    if (klass->max_perip_local && ipcache->count_local > klass->max_perip_local)
+      return CONF_AUTH_CLASS_LOCAL_IP_LIMIT;
+
+    if (klass->max_perip_global &&
+        ipcache->count_local + ipcache->count_remote > klass->max_perip_global)
+      return CONF_AUTH_CLASS_GLOBAL_IP_LIMIT;
   }
 
-  if (klass->max_total && klass->ref_count >= klass->max_total)
-    return CONF_AUTH_CLASS_TOTAL_LIMIT;
-
-  if (klass->max_perip_local && ipcache->count_local > klass->max_perip_local)
-    return CONF_AUTH_CLASS_LOCAL_IP_LIMIT;
-
-  if (klass->max_perip_global &&
-      ipcache->count_local + ipcache->count_remote > klass->max_perip_global)
-    return CONF_AUTH_CLASS_GLOBAL_IP_LIMIT;
-
-  if (class_ip_limit_add(klass, &client->addr, CLASS_IP_LIMIT_ENFORCE))
+  const enum class_ip_limit_mode mode =
+    exempt_limits ? CLASS_IP_LIMIT_ACCOUNT_ONLY : CLASS_IP_LIMIT_ENFORCE;
+  if (!class_ip_limit_acquire(klass, client, mode))
     return CONF_AUTH_CLASS_CIDR_LIMIT;
 
+  client_set_class(client, klass, CLIENT_CLASS_BASE);
   return CONF_AUTH_SUCCESS;
 }
 
@@ -511,8 +511,6 @@ conf_auth_authorize_client(struct Client *client, enum conf_auth_result *result_
   *result_out = _conf_auth_admit_to_class(auth->klass, client, (auth->flags & CONF_AUTH_FLAG_EXEMPT_LIMITS) != 0);
   if (*result_out != CONF_AUTH_SUCCESS)
     return NULL;
-
-  client_set_class(client, auth->klass, CLIENT_CLASS_BASE);
 
   _conf_auth_password_free(&client->connection->password);
   return auth;

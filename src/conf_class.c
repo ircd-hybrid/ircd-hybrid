@@ -130,42 +130,47 @@ class_sweep_inactive(void)
   }
 }
 
-static bool
-_class_ip_limit_resolve(const struct ClassItem *klass, const struct io_addr *addr,
-                        patricia_tree_t **tree, unsigned int *bitlen)
+static patricia_tree_t *
+_class_ip_limit_tree(const struct ClassItem *klass, const struct io_addr *addr,
+                     unsigned int *prefix_length)
 {
   switch (address_get_family(addr))
   {
     case AF_INET:
-      *tree = klass->ip_tree_v4;
-      *bitlen = klass->cidr_bitlen_ipv4;
-      return true;
+      *prefix_length = klass->cidr_bitlen_ipv4;
+      return klass->ip_tree_v4;
     case AF_INET6:
-      *tree = klass->ip_tree_v6;
-      *bitlen = klass->cidr_bitlen_ipv6;
-      return true;
+      *prefix_length = klass->cidr_bitlen_ipv6;
+      return klass->ip_tree_v6;
     default:
-      return false;
+      *prefix_length = 0;
+      return NULL;
   }
 }
 
 bool
-class_ip_limit_add(struct ClassItem *klass, const struct io_addr *addr, enum class_ip_limit_mode mode)
+class_ip_limit_acquire(struct ClassItem *klass, struct Client *client, enum class_ip_limit_mode mode)
 {
+  assert(klass);
+  assert(client && client_is_local(client));
   assert(mode == CLASS_IP_LIMIT_ENFORCE || mode == CLASS_IP_LIMIT_ACCOUNT_ONLY);
+
+  struct Connection *const connection = client->connection;
+  assert(connection->base_class == NULL || connection->base_class == klass);
+  assert(connection->base_class_cidr_counted == false);
 
   const unsigned int limit = klass->number_per_cidr;
   if (limit == 0)
-    return false;
+    return true;
 
-  patricia_tree_t *tree;
-  unsigned int bitlen;
-  if (!_class_ip_limit_resolve(klass, addr, &tree, &bitlen))
-    return false;
+  unsigned int prefix_length;
+  patricia_tree_t *const tree = _class_ip_limit_tree(klass, &client->addr, &prefix_length);
+  if (tree == NULL)
+    return true;
 
-  patricia_node_t *const node = patricia_make_and_lookup_addr(tree, addr, bitlen);
+  patricia_node_t *const node = patricia_make_and_lookup_addr(tree, &client->addr, prefix_length);
   if (node == NULL)
-    return false;
+    return true;
 
   struct class_ip_limit_entry *entry = patricia_node_get_data(node);
   if (entry == NULL)
@@ -175,39 +180,43 @@ class_ip_limit_add(struct ClassItem *klass, const struct io_addr *addr, enum cla
   }
 
   if (mode == CLASS_IP_LIMIT_ENFORCE && entry->count >= limit)
-    return true;
+    return false;
 
   ++entry->count;
-  return false;
+  connection->base_class_cidr_counted = true;
+  return true;
 }
 
-bool
-class_ip_limit_remove(struct ClassItem *klass, const struct io_addr *addr)
+void
+class_ip_limit_release(struct Client *client)
 {
-  if (klass->number_per_cidr == 0)
-    return false;
+  assert(client && client_is_local(client));
 
-  patricia_tree_t *tree;
-  unsigned int bitlen;
-  if (!_class_ip_limit_resolve(klass, addr, &tree, &bitlen))
-    return false;
+  struct Connection *const connection = client->connection;
+  if (connection->base_class_cidr_counted == false)
+    return;
 
-  patricia_node_t *const node = patricia_try_search_exact_addr(tree, addr, bitlen);
-  if (node == NULL)
-    return false;
+  const struct ClassItem *const klass = connection->base_class;
+  assert(klass);
+
+  unsigned int prefix_length;
+  patricia_tree_t *const tree = _class_ip_limit_tree(klass, &client->addr, &prefix_length);
+  assert(tree);
+
+  patricia_node_t *const node = patricia_try_search_exact_addr(tree, &client->addr, prefix_length);
+  assert(node);
 
   struct class_ip_limit_entry *const entry = patricia_node_get_data(node);
   assert(entry);
   assert(entry->count > 0);
 
+  connection->base_class_cidr_counted = false;
   if (--entry->count)
-    return false;
+    return;
 
   struct class_ip_limit_entry *const removed_entry = patricia_remove(tree, node);
   assert(removed_entry == entry);
-
   io_free(removed_entry);
-  return true;
 }
 
 void
@@ -219,9 +228,12 @@ class_ip_limit_rebuild(struct ClassItem *klass)
   list_node_t *node;
   LIST_FOREACH(node, local_client_list.head)
   {
-    const struct Client *const client = node->data;
+    struct Client *const client = node->data;
     if (client->connection->base_class == klass)
-      class_ip_limit_add(klass, &client->addr, CLASS_IP_LIMIT_ACCOUNT_ONLY);
+    {
+      client->connection->base_class_cidr_counted = false;
+      class_ip_limit_acquire(klass, client, CLASS_IP_LIMIT_ACCOUNT_ONLY);
+    }
   }
 }
 

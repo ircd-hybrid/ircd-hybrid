@@ -188,6 +188,9 @@ client_set_class(struct Client *client, struct ClassItem *new_class, enum client
     return;
 
   class_incref(new_class);
+
+  if (type == CLIENT_CLASS_BASE && old_class)
+    class_ip_limit_release(client);
   class_decref(old_class);
 
   *class_slot = new_class;
@@ -291,6 +294,7 @@ _client_destroy_local(struct Client *client)
   assert(dbuf_queue_is_empty(&connection->send_queue));
   assert(connection->base_class == NULL);
   assert(connection->oper_class == NULL);
+  assert(connection->base_class_cidr_counted == false);
   assert(server_conf_get(client) == NULL);
   assert(client_has_flag(client, FLAGS_CLOSING) && client_is_dead(client));
 

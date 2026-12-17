@@ -50,6 +50,7 @@ enum hash_type
   HASH_TYPE_CHANNEL
 };
 
+extern int hash_init(void);
 extern uint32_t hash_string(const char *);
 extern void *hash_get_bucket(enum hash_type, size_t);
 extern void hash_add_client(struct Client *);

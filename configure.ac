@@ -46,6 +46,7 @@ AC_SEARCH_LIBS([crypt], [crypt], [], [AC_MSG_ERROR([crypt() is required but was 
 dnl Header availability.
 AC_CHECK_HEADERS_ONCE([
   crypt.h
+  sys/random.h
 ])
 
 dnl Function availability.
@@ -54,6 +55,7 @@ AC_CHECK_FUNCS_ONCE([
   strlcpy
 ])
 
+AX_CHECK_GETENTROPY
 AX_CHECK_STRFTIME_MINUS_E
 
 dnl Compile-time installation paths.

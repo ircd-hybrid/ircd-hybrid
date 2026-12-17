@@ -15,8 +15,8 @@
 #include <assert.h>
 #include <stddef.h>
 
+#include "io_random.h"
 #include "io_string.h"
-#include "rng_mt.h"
 
 #include "channel.h"
 #include "client.h"
@@ -44,6 +44,23 @@
 static struct Client *idTable[HASHSIZE];
 static struct Client *clientTable[HASHSIZE];
 static struct Channel *channelTable[HASHSIZE];
+static uint8_t hash_xor_key;
+
+int
+hash_init(void)
+{
+  assert(hash_xor_key == 0);
+
+  uint8_t key;
+  do
+  {
+    if (io_random_bytes(&key, sizeof(key)) == -1)
+      return -1;
+  } while (key == 0);
+
+  hash_xor_key = key;
+  return 0;
+}
 
 /**
  * @brief Generate a hash value for the given string using the FNV-1 algorithm with a random XOR key to mitigate hash table degeneration attacks.
@@ -64,22 +81,17 @@ static struct Channel *channelTable[HASHSIZE];
 uint32_t
 hash_string(const char *name)
 {
-  static uint32_t hashf_xor_key = 0;
-  uint32_t hval = FNV1_32_INIT;
-
   if (string_is_empty(name))
     return 0;
 
-  if (hashf_xor_key == 0)
-    do
-      hashf_xor_key = genrand_int32() % 256;  /* better than nothing --adx */
-    while (hashf_xor_key == 0);
+  assert(hash_xor_key != 0);
 
+  uint32_t hval = FNV1_32_INIT;
   for (const unsigned char *p = (const unsigned char *)name; *p; ++p)
   {
     hval += (hval << 1) + (hval << 4) +
             (hval << 7) + (hval << 8) + (hval << 24);
-    hval ^= (io_ascii_to_lower(*p) ^ hashf_xor_key);
+    hval ^= (io_ascii_to_lower(*p) ^ hash_xor_key);
   }
 
   return (hval >> FNV1_32_BITS) ^ (hval & ((1 << FNV1_32_BITS) - 1));

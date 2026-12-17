@@ -102,6 +102,7 @@ am__aclocal_m4_deps = $(top_srcdir)/m4/ax_append_compile_flags.m4 \
 	$(top_srcdir)/m4/ax_arg_ioloop_mechanism.m4 \
 	$(top_srcdir)/m4/ax_arg_with_tls.m4 \
 	$(top_srcdir)/m4/ax_check_compile_flag.m4 \
+	$(top_srcdir)/m4/ax_check_getentropy.m4 \
 	$(top_srcdir)/m4/ax_check_strftime_minus_e.m4 \
 	$(top_srcdir)/m4/ax_define_build_date.m4 \
 	$(top_srcdir)/m4/ax_define_dir.m4 \
@@ -123,11 +124,12 @@ am_libio_la_OBJECTS = address.lo address_index.lo address_parse.lo \
 	base32.lo dbuf.lo dns.lo event.lo hook.lo hostmask_index.lo \
 	ident.lo io_daemon.lo io_getopt.lo io_hash.lo io_hex.lo \
 	io_parse.lo io_pidfile.lo io_poll.lo io_poll_epoll.lo \
-	io_poll_kqueue.lo io_poll_poll.lo io_rlimit.lo io_signal.lo \
-	io_socket.lo io_string.lo io_time.lo list.lo log.lo match.lo \
-	misc.lo memory.lo module.lo module_config.lo module_loader.lo \
-	patricia.lo resolver.lo resolver_config.lo rng_mt.lo sha3.lo \
-	tls_gnutls.lo tls_none.lo tls_openssl.lo tls_wolfssl.lo
+	io_poll_kqueue.lo io_poll_poll.lo io_random.lo io_rlimit.lo \
+	io_signal.lo io_socket.lo io_string.lo io_time.lo list.lo \
+	log.lo match.lo misc.lo memory.lo module.lo module_config.lo \
+	module_loader.lo patricia.lo resolver.lo resolver_config.lo \
+	sha3.lo tls_gnutls.lo tls_none.lo tls_openssl.lo \
+	tls_wolfssl.lo
 libio_la_OBJECTS = $(am_libio_la_OBJECTS)
 AM_V_lt = $(am__v_lt_@AM_V@)
 am__v_lt_ = $(am__v_lt_@AM_DEFAULT_V@)
@@ -158,17 +160,17 @@ am__depfiles_remade = ./$(DEPDIR)/address.Plo \
 	./$(DEPDIR)/io_parse.Plo ./$(DEPDIR)/io_pidfile.Plo \
 	./$(DEPDIR)/io_poll.Plo ./$(DEPDIR)/io_poll_epoll.Plo \
 	./$(DEPDIR)/io_poll_kqueue.Plo ./$(DEPDIR)/io_poll_poll.Plo \
-	./$(DEPDIR)/io_rlimit.Plo ./$(DEPDIR)/io_signal.Plo \
-	./$(DEPDIR)/io_socket.Plo ./$(DEPDIR)/io_string.Plo \
-	./$(DEPDIR)/io_time.Plo ./$(DEPDIR)/list.Plo \
-	./$(DEPDIR)/log.Plo ./$(DEPDIR)/match.Plo \
+	./$(DEPDIR)/io_random.Plo ./$(DEPDIR)/io_rlimit.Plo \
+	./$(DEPDIR)/io_signal.Plo ./$(DEPDIR)/io_socket.Plo \
+	./$(DEPDIR)/io_string.Plo ./$(DEPDIR)/io_time.Plo \
+	./$(DEPDIR)/list.Plo ./$(DEPDIR)/log.Plo ./$(DEPDIR)/match.Plo \
 	./$(DEPDIR)/memory.Plo ./$(DEPDIR)/misc.Plo \
 	./$(DEPDIR)/module.Plo ./$(DEPDIR)/module_config.Plo \
 	./$(DEPDIR)/module_loader.Plo ./$(DEPDIR)/patricia.Plo \
 	./$(DEPDIR)/resolver.Plo ./$(DEPDIR)/resolver_config.Plo \
-	./$(DEPDIR)/rng_mt.Plo ./$(DEPDIR)/sha3.Plo \
-	./$(DEPDIR)/tls_gnutls.Plo ./$(DEPDIR)/tls_none.Plo \
-	./$(DEPDIR)/tls_openssl.Plo ./$(DEPDIR)/tls_wolfssl.Plo
+	./$(DEPDIR)/sha3.Plo ./$(DEPDIR)/tls_gnutls.Plo \
+	./$(DEPDIR)/tls_none.Plo ./$(DEPDIR)/tls_openssl.Plo \
+	./$(DEPDIR)/tls_wolfssl.Plo
 am__mv = mv -f
 COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
 	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
@@ -386,6 +388,8 @@ libio_la_SOURCES = address.c     \
                     io_poll_epoll.c  \
                     io_poll_kqueue.c \
                     io_poll_poll.c   \
+                    io_random.c   \
+                    io_random.h   \
                     io_rlimit.c   \
                     io_rlimit.h   \
                     io_signal.c   \
@@ -417,8 +421,6 @@ libio_la_SOURCES = address.c     \
                     resolver.h    \
                     resolver_config.c \
                     resolver_config.h \
-                    rng_mt.c      \
-                    rng_mt.h      \
                     sha3.c        \
                     sha3.h        \
                     tls.h         \
@@ -503,6 +505,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/io_poll_epoll.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/io_poll_kqueue.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/io_poll_poll.Plo@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/io_random.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/io_rlimit.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/io_signal.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/io_socket.Plo@am__quote@ # am--include-marker
@@ -519,7 +522,6 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/patricia.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/resolver.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/resolver_config.Plo@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/rng_mt.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/sha3.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/tls_gnutls.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/tls_none.Plo@am__quote@ # am--include-marker
@@ -705,6 +707,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/io_poll_epoll.Plo
 	-rm -f ./$(DEPDIR)/io_poll_kqueue.Plo
 	-rm -f ./$(DEPDIR)/io_poll_poll.Plo
+	-rm -f ./$(DEPDIR)/io_random.Plo
 	-rm -f ./$(DEPDIR)/io_rlimit.Plo
 	-rm -f ./$(DEPDIR)/io_signal.Plo
 	-rm -f ./$(DEPDIR)/io_socket.Plo
@@ -721,7 +724,6 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/patricia.Plo
 	-rm -f ./$(DEPDIR)/resolver.Plo
 	-rm -f ./$(DEPDIR)/resolver_config.Plo
-	-rm -f ./$(DEPDIR)/rng_mt.Plo
 	-rm -f ./$(DEPDIR)/sha3.Plo
 	-rm -f ./$(DEPDIR)/tls_gnutls.Plo
 	-rm -f ./$(DEPDIR)/tls_none.Plo
@@ -792,6 +794,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/io_poll_epoll.Plo
 	-rm -f ./$(DEPDIR)/io_poll_kqueue.Plo
 	-rm -f ./$(DEPDIR)/io_poll_poll.Plo
+	-rm -f ./$(DEPDIR)/io_random.Plo
 	-rm -f ./$(DEPDIR)/io_rlimit.Plo
 	-rm -f ./$(DEPDIR)/io_signal.Plo
 	-rm -f ./$(DEPDIR)/io_socket.Plo
@@ -808,7 +811,6 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/patricia.Plo
 	-rm -f ./$(DEPDIR)/resolver.Plo
 	-rm -f ./$(DEPDIR)/resolver_config.Plo
-	-rm -f ./$(DEPDIR)/rng_mt.Plo
 	-rm -f ./$(DEPDIR)/sha3.Plo
 	-rm -f ./$(DEPDIR)/tls_gnutls.Plo
 	-rm -f ./$(DEPDIR)/tls_none.Plo

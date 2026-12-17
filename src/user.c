@@ -8,18 +8,20 @@
  */
 
 #include <assert.h>
+#include <errno.h>
 #include <stdarg.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "event.h"
 #include "io.h"
+#include "io_random.h"
 #include "io_string.h"
 #include "io_time.h"
 #include "list.h"
 #include "log.h"
-#include "rng_mt.h"
 
 #include "cap.h"
 #include "channel.h"
@@ -319,12 +321,20 @@ user_register_local(struct Client *client)
 
   if (ConfigGeneral.ping_cookie && client->connection->ping_cookie_token == 0)
   {
+    uint32_t token;
     do
-      client->connection->ping_cookie_token = genrand_int32();
-    while (client->connection->ping_cookie_token == 0);
+    {
+      if (io_random_bytes(&token, sizeof(token)) == -1)
+      {
+        log_write(LOG_TYPE_IRCD, "Failed to generate PING cookie: %s", strerror(errno));
+        client_exit(client, "Unable to generate PING cookie");
+        return;
+      }
+    } while (token == 0);
 
+    client->connection->ping_cookie_token = token;
     client->connection->registration_flags |= REG_NEED_PONG;
-    sendto_one(client, "PING :%u", (unsigned int)client->connection->ping_cookie_token);
+    sendto_one(client, "PING :%u", (unsigned int)token);
     return;
   }
 

@@ -38,6 +38,8 @@ libio_la_SOURCES =  address.c     \
                     io_poll_epoll.c  \
                     io_poll_kqueue.c \
                     io_poll_poll.c   \
+                    io_random.c   \
+                    io_random.h   \
                     io_rlimit.c   \
                     io_rlimit.h   \
                     io_signal.c   \
@@ -69,8 +71,6 @@ libio_la_SOURCES =  address.c     \
                     resolver.h    \
                     resolver_config.c \
                     resolver_config.h \
-                    rng_mt.c      \
-                    rng_mt.h      \
                     sha3.c        \
                     sha3.h        \
                     tls.h         \

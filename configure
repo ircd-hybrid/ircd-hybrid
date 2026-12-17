@@ -2554,6 +2554,7 @@ as_fn_append ac_header_c_list " sys/stat.h sys_stat_h HAVE_SYS_STAT_H"
 as_fn_append ac_header_c_list " sys/types.h sys_types_h HAVE_SYS_TYPES_H"
 as_fn_append ac_header_c_list " unistd.h unistd_h HAVE_UNISTD_H"
 as_fn_append ac_header_c_list " crypt.h crypt_h HAVE_CRYPT_H"
+as_fn_append ac_header_c_list " sys/random.h sys_random_h HAVE_SYS_RANDOM_H"
 as_fn_append ac_func_c_list " strlcat HAVE_STRLCAT"
 as_fn_append ac_func_c_list " strlcpy HAVE_STRLCPY"
 
@@ -18066,6 +18067,7 @@ fi
 
 
 
+
 ac_func=
 for ac_item in $ac_func_c_list
 do
@@ -18081,6 +18083,61 @@ do
 done
 
 
+
+
+
+
+  { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for getentropy" >&5
+printf %s "checking for getentropy... " >&6; }
+if test ${ax_cv_func_getentropy+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+    cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+#include <unistd.h>
+#ifdef HAVE_SYS_RANDOM_H
+#include <sys/random.h>
+#endif
+
+int
+main (void)
+{
+
+unsigned char byte;
+int (*const fill)(void *, size_t) = getentropy;
+return fill(&byte, sizeof(byte));
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_link "$LINENO"
+then :
+  ax_cv_func_getentropy=yes
+else case e in #(
+  e) ax_cv_func_getentropy=no
+     ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext
+   ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_func_getentropy" >&5
+printf '%s\n' "$ax_cv_func_getentropy" >&6; }
+
+  if test "$ax_cv_func_getentropy" = yes
+then :
+
+
+printf '%s\n' "#define HAVE_GETENTROPY 1" >>confdefs.h
+
+
+fi
 
 
   { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether strftime supports GNU-style %-e" >&5

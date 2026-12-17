@@ -41,7 +41,6 @@
 #include "memory.h"
 #include "module.h"
 #include "resolver.h"
-#include "rng_mt.h"
 
 #include "channel_mode.h"
 #include "client.h"
@@ -392,22 +391,6 @@ main(int argc, char *argv[])
   /* Configure libjansson to use io_calloc and io_free. */
   json_set_alloc_funcs(io_calloc, io_free);
 
-  /*
-   * Calculate the seed using multiple sources of entropy
-   * - Real-time and monotonic clocks provide high-resolution time values
-   * - Process ID adds process-specific uniqueness
-   * This combination aims to create a seed that is harder to predict
-   */
-  const uint32_t seed = (uint32_t)(
-     (io_time_get(IO_TIME_REALTIME_SEC) % UINT32_MAX) ^  /* Real-time seconds (modulo to fit in 32 bits) */
-      io_time_get(IO_TIME_REALTIME_NSEC) ^  /* Real-time nanoseconds */
-    ((io_time_get(IO_TIME_MONOTONIC_SEC) % UINT32_MAX) ^  /* Monotonic seconds (modulo to fit in 32 bits) */
-      io_time_get(IO_TIME_MONOTONIC_NSEC) ^  /* Monotonic nanoseconds */
-    ((uint32_t)(getpid() & 0xFFFF) << 16))  /* Masked and shifted PID for added entropy */
-  );
-
-  init_genrand(seed);
-
   ConfigGeneral.dpath      = DPATH;
   ConfigGeneral.spath      = SPATH;
   ConfigGeneral.configfile = CPATH;
@@ -430,6 +413,12 @@ main(int argc, char *argv[])
   if (chdir(ConfigGeneral.dpath))
   {
     perror("chdir");
+    exit(EXIT_FAILURE);
+  }
+
+  if (hash_init() == -1)
+  {
+    perror("Failed to initialize hash key");
     exit(EXIT_FAILURE);
   }
 

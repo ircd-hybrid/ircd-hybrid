@@ -33,6 +33,9 @@
 /* Define to 1 if you have the 'dlsym' function. */
 #undef HAVE_DLSYM
 
+/* Define if getentropy is declared and available. */
+#undef HAVE_GETENTROPY
+
 /* Define to 1 if you have the <inttypes.h> header file. */
 #undef HAVE_INTTYPES_H
 
@@ -71,6 +74,9 @@
 
 /* Define to 1 if you have the 'strlcpy' function. */
 #undef HAVE_STRLCPY
+
+/* Define to 1 if you have the <sys/random.h> header file. */
+#undef HAVE_SYS_RANDOM_H
 
 /* Define to 1 if you have the <sys/stat.h> header file. */
 #undef HAVE_SYS_STAT_H

@@ -22,6 +22,7 @@
 
 #include "address.h"
 #include "dns.h"
+#include "io_random.h"
 #include "io_socket.h"
 #include "io_string.h"
 #include "io_time.h"
@@ -29,7 +30,6 @@
 #include "memory.h"
 #include "resolver.h"
 #include "resolver_config.h"
-#include "rng_mt.h"
 
 enum
 {
@@ -403,7 +403,9 @@ _resolver_transaction_id_generate(uint16_t *transaction_id)
   const size_t request_count = list_length(&request_list);
   assert(request_count < RESOLVER_MAX_PENDING_REQUESTS);
 
-  const uint16_t first = (uint16_t)genrand_int32();
+  uint16_t first;
+  if (io_random_bytes(&first, sizeof(first)) == -1)
+    return false;
 
   for (size_t offset = 0; offset <= request_count; ++offset)
   {

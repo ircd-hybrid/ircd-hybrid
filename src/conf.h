@@ -164,15 +164,15 @@ extern struct config_serverinfo_entry ConfigServerInfo;
 extern struct config_admin_entry ConfigAdminInfo;
 
 extern void cleanup_tklines(void *);
-extern void conf_ban_apply(struct Client *, enum conf_ban_type, const char *);
 extern void conf_ban_check_clients(void);
-extern void conf_lexer_init(FILE *, const char *);
 extern void conf_lexer_destroy(void);
-extern bool conf_read_files(bool);
+extern void conf_lexer_init(FILE *, const char *);
 extern void conf_rehash(void);
 extern void conf_report_error(const char *);
 extern void conf_report_file_error(const char *, const char *, int);
 extern void conf_report_module_error(const char *);
 extern void conf_report_warning(const char *);
 extern void yyerror(const char *);
+extern bool conf_ban_apply(struct Client *, enum conf_ban_type, const char *);
+extern bool conf_read_files(bool);
 #endif  /* INCLUDED_conf_h */

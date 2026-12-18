@@ -586,10 +586,11 @@ _conf_ban_report_exempted(struct Client *client, enum conf_ban_type type, const 
                  _conf_ban_type_get_name(type), client_name, exemption);
 }
 
-void
+bool
 conf_ban_apply(struct Client *client, enum conf_ban_type type, const char *reason)
 {
-  const char *const ban_reason = string_or_default(reason, "Banned");
+  if (client_is_defunct(client))
+    return false;
 
   switch (type)
   {
@@ -597,44 +598,42 @@ conf_ban_apply(struct Client *client, enum conf_ban_type type, const char *reaso
       if (client_has_flag(client, FLAGS_EXEMPTKLINE))
       {
         _conf_ban_report_exempted(client, type, "kline_exempt");
-        return;
+        return false;
       }
 
       break;
     case CONF_BAN_TYPE_DLINE:
       if (conf_exempt_find(&client->addr))
-        return;
+        return false;
       break;
     case CONF_BAN_TYPE_XLINE:
       if (client_has_flag(client, FLAGS_EXEMPTXLINE))
       {
         _conf_ban_report_exempted(client, type, "xline_exempt");
-        return;
+        return false;
       }
 
       break;
     default:
       assert(!"invalid conf ban type");
-      return;
+      return false;
   }
 
+  const char *const ban_reason = string_or_default(reason, "Banned");
   _conf_ban_report_active(client, type, ban_reason);
 
   if (client_is_user(client))
     sendto_one_numeric(client, &me, ERR_YOUREBANNEDCREEP, ban_reason);
 
   client_exit(client, ban_reason);
+  return true;
 }
 
 static bool
 _conf_ban_check_dline(struct Client *client)
 {
   const struct conf_deny *const deny = conf_deny_find(&client->addr);
-  if (deny == NULL)
-    return false;
-
-  conf_ban_apply(client, CONF_BAN_TYPE_DLINE, deny->reason);
-  return true;
+  return deny && conf_ban_apply(client, CONF_BAN_TYPE_DLINE, deny->reason);
 }
 
 static bool
@@ -642,28 +641,20 @@ _conf_ban_check_kline(struct Client *client)
 {
   const struct conf_kill *const kill =
     conf_kill_find(&client->addr, client->username, client->host);
-  if (kill == NULL)
-    return false;
-
-  conf_ban_apply(client, CONF_BAN_TYPE_KLINE, kill->reason);
-  return true;
+  return kill && conf_ban_apply(client, CONF_BAN_TYPE_KLINE, kill->reason);
 }
 
 static bool
 _conf_ban_check_xline(struct Client *client)
 {
-  const struct conf_gecos *const conf = conf_gecos_find(client->info);
-  if (conf == NULL)
-    return false;
-
-  conf_ban_apply(client, CONF_BAN_TYPE_XLINE, conf->reason);
-  return true;
+  const struct conf_gecos *const gecos = conf_gecos_find(client->info);
+  return gecos && conf_ban_apply(client, CONF_BAN_TYPE_XLINE, gecos->reason);
 }
 
 static void
 _conf_ban_check_registered_client(struct Client *client)
 {
-  if (client_is_dead(client))
+  if (client_is_defunct(client))
     return;
 
   if (_conf_ban_check_dline(client))
@@ -678,7 +669,7 @@ _conf_ban_check_registered_client(struct Client *client)
 static void
 _conf_ban_check_unknown_client(struct Client *client)
 {
-  if (client_is_dead(client))
+  if (client_is_defunct(client))
     return;
 
   _conf_ban_check_dline(client);

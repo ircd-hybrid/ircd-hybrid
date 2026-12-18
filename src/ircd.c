@@ -392,7 +392,6 @@ main(int argc, char *argv[])
   json_set_alloc_funcs(io_calloc, io_free);
 
   ConfigGeneral.dpath      = DPATH;
-  ConfigGeneral.spath      = SPATH;
   ConfigGeneral.configfile = CPATH;
   ConfigGeneral.klinefile  = KPATH;
   ConfigGeneral.xlinefile  = XPATH;

@@ -38,7 +38,6 @@ struct conf_parser_context
 struct config_general_entry
 {
   const char *dpath;
-  const char *spath;
   const char *configfile;
   const char *klinefile;
   const char *xlinefile;

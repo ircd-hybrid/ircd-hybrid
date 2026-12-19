@@ -9261,7 +9261,6 @@ fi
 
 
 # Set options
-enable_dlopen=yes
 # Check whether --enable-static was given.
 if test ${enable_static+y}
 then :
@@ -9295,6 +9294,8 @@ fi
 
 
 
+
+        enable_dlopen=no
 
 
   enable_win32_dll=no

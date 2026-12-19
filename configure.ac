@@ -16,7 +16,7 @@ AC_PROG_LEX([noyywrap])
 AC_PROG_INSTALL
 
 dnl Libtool.
-LT_INIT([dlopen disable-static])
+LT_INIT([disable-static])
 
 dnl Native dynamic module loader.
 AC_CHECK_HEADERS([dlfcn.h], [], [AC_MSG_ERROR([dlfcn.h is required])])

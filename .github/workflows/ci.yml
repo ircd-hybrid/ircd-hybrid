@@ -36,7 +36,7 @@ jobs:
       run: |
         if [[ "$RUNNER_OS" == "macOS" ]]; then
           export LDFLAGS="${LDFLAGS} -L/opt/homebrew/lib"
-          export CFLAGS="${CFLAGS} -I/opt/homebrew/include"
+          export CPPFLAGS="${CPPFLAGS} -isystem /opt/homebrew/include"
         fi
         ./configure --enable-warnings || (cat config.log; false)
     - name: make

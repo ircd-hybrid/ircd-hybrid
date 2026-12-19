@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [macos-latest, ubuntu-latest, ubuntu-24.04-arm]
         compiler: [gcc, clang]
         exclude:
           - os: macos-latest
@@ -38,8 +38,8 @@ jobs:
           export LDFLAGS="${LDFLAGS} -L/opt/homebrew/lib"
           export CPPFLAGS="${CPPFLAGS} -isystem /opt/homebrew/include"
         fi
-        ./configure --enable-warnings || (cat config.log; false)
+        ./configure --prefix="$RUNNER_TEMP/ircd-hybrid" --enable-warnings || (cat config.log; false)
     - name: make
       run: make -j$( (nproc || sysctl -n hw.logicalcpu || echo 1) 2>/dev/null)
     - name: make install
-      run: sudo make install
+      run: make install

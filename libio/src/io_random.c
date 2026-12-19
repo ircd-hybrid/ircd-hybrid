@@ -8,7 +8,6 @@
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <limits.h>
 #include <unistd.h>
 
 #if defined(HAVE_GETENTROPY) && defined(HAVE_SYS_RANDOM_H)
@@ -17,6 +16,11 @@
 
 #include "io.h"
 #include "io_random.h"
+
+enum
+{
+  IO_RANDOM_CHUNK_MAX = 256
+};
 
 static int
 _io_random_read_urandom(unsigned char *buffer, size_t length)
@@ -31,7 +35,7 @@ _io_random_read_urandom(unsigned char *buffer, size_t length)
 
   while (length)
   {
-    const ssize_t count = read(fd, buffer, IO_MIN(length, (size_t)SSIZE_MAX));
+    const ssize_t count = read(fd, buffer, IO_MIN(length, IO_RANDOM_CHUNK_MAX));
     if (count == -1 && errno == EINTR)
       continue;
 
@@ -59,11 +63,9 @@ io_random_bytes(void *buffer, size_t length)
   unsigned char *cursor = buffer;
 
 #ifdef HAVE_GETENTROPY
-  enum { IO_RANDOM_GETENTROPY_MAX = 256 };
-
   while (length)
   {
-    const size_t count = IO_MIN(length, IO_RANDOM_GETENTROPY_MAX);
+    const size_t count = IO_MIN(length, IO_RANDOM_CHUNK_MAX);
     if (getentropy(cursor, count) == -1)
     {
       if (errno == EINTR)

@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "io.h"
 #include "io_time.h"
 #include "module.h"
 
@@ -59,7 +60,7 @@ _map_format_line(char *buffer, size_t buffer_size, const char *server_name, cons
     if (bufpos < buffer_size - 1)
       buffer[bufpos++] = ' ';
 
-    const size_t drawable_dashes = IO_MIN((size_t)required_dashes, buffer_size - bufpos - 1);
+    const size_t drawable_dashes = io_min_size((size_t)required_dashes, buffer_size - bufpos - 1);
     memset(buffer + bufpos, '-', drawable_dashes);
     bufpos += drawable_dashes;
   }

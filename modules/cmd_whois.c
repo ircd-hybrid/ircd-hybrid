@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "io.h"
 #include "io_string.h"
 #include "io_time.h"
 #include "list.h"
@@ -130,7 +131,8 @@ _whois_send_channels_numeric(struct Client *source, const struct Client *target)
   if (client_is_local(source))
     len += strlen(me.name) + strlen(source->name);
   else
-    len += IO_MAX(strlen(me.name), strlen(me.id)) + IO_MAX(strlen(source->name), strlen(source->id));
+    len += io_max_size(strlen(me.name), strlen(me.id)) +
+           io_max_size(strlen(source->name), strlen(source->id));
 
   char buf[IRCD_BUFSIZE];
   char *bufptr = buf;

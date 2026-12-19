@@ -35,7 +35,7 @@ _io_random_read_urandom(unsigned char *buffer, size_t length)
 
   while (length)
   {
-    const ssize_t count = read(fd, buffer, IO_MIN(length, IO_RANDOM_CHUNK_MAX));
+    const ssize_t count = read(fd, buffer, io_min_size(length, IO_RANDOM_CHUNK_MAX));
     if (count == -1 && errno == EINTR)
       continue;
 
@@ -65,7 +65,7 @@ io_random_bytes(void *buffer, size_t length)
 #ifdef HAVE_GETENTROPY
   while (length)
   {
-    const size_t count = IO_MIN(length, IO_RANDOM_CHUNK_MAX);
+    const size_t count = io_min_size(length, IO_RANDOM_CHUNK_MAX);
     if (getentropy(cursor, count) == -1)
     {
       if (errno == EINTR)

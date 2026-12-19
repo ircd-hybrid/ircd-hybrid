@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "io.h"
 #include "io_parse.h"
 #include "io_string.h"
 #include "io_time.h"
@@ -412,7 +413,7 @@ mr_nick(struct Client *source, size_t parc, char *parv[])
   }
 
   char nick[NICKLEN + 1];
-  strlcpy(nick, new_nick, IO_MIN(sizeof(nick), ConfigServerInfo.max_nick_length + 1));
+  strlcpy(nick, new_nick, io_min_size(sizeof(nick), (size_t)ConfigServerInfo.max_nick_length + 1));
 
   if (!nickname_is_valid(nick, true))
   {
@@ -490,7 +491,7 @@ m_nick(struct Client *source, size_t parc, char *parv[])
   }
 
   char nick[NICKLEN + 1];
-  strlcpy(nick, new_nick, IO_MIN(sizeof(nick), ConfigServerInfo.max_nick_length + 1));
+  strlcpy(nick, new_nick, io_min_size(sizeof(nick), (size_t)ConfigServerInfo.max_nick_length + 1));
 
   if (!nickname_is_valid(nick, true))
   {

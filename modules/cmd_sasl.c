@@ -510,7 +510,7 @@ _sasl_session_start(struct SaslSession *session, const char *mechanism)
 
   session->state = SASL_STATE_WAIT_SERVER;
   session->attempt_deadline_ms =
-    IO_MIN(now_ms, EVENT_TIME_NEVER - 1 - SASL_ATTEMPT_TIMEOUT_MS) + SASL_ATTEMPT_TIMEOUT_MS;
+    io_min_uintmax(now_ms, EVENT_TIME_NEVER - 1 - SASL_ATTEMPT_TIMEOUT_MS) + SASL_ATTEMPT_TIMEOUT_MS;
   ++session->attempt_count;
 
   /* A fixed timeout keeps insertion order equal to deadline order. */

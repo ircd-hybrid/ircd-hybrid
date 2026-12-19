@@ -6,24 +6,8 @@
 #ifndef INCLUDED_io_h
 #define INCLUDED_io_h
 #include <limits.h>
-
-/**
- * @def IO_MAX
- * @brief Macro for maximum of two values.
- * @param a First value.
- * @param b Second value.
- * @return The greater of the two values.
- */
-#define IO_MAX(a, b)  ((a) > (b) ? (a) : (b))
-
-/**
- * @def IO_MIN
- * @brief Macro for minimum of two values.
- * @param a First value.
- * @param b Second value.
- * @return The smaller of the two values.
- */
-#define IO_MIN(a, b)  ((a) < (b) ? (a) : (b))
+#include <stddef.h>
+#include <stdint.h>
 
 /**
  * @def IO_ARRAY_LENGTH
@@ -44,4 +28,40 @@
 #else
 # define IO_AFP(a, b)
 #endif
+
+static inline int
+io_min_int(int a, int b)
+{
+  return a < b ? a : b;
+}
+
+static inline int
+io_max_int(int a, int b)
+{
+  return a > b ? a : b;
+}
+
+static inline size_t
+io_min_size(size_t a, size_t b)
+{
+  return a < b ? a : b;
+}
+
+static inline size_t
+io_max_size(size_t a, size_t b)
+{
+  return a > b ? a : b;
+}
+
+static inline uintmax_t
+io_min_uintmax(uintmax_t a, uintmax_t b)
+{
+  return a < b ? a : b;
+}
+
+static inline uintmax_t
+io_max_uintmax(uintmax_t a, uintmax_t b)
+{
+  return a > b ? a : b;
+}
 #endif  /* INCLUDED_io_h */

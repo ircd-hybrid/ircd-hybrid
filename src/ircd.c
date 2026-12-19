@@ -167,7 +167,7 @@ static int
 _io_wait_timeout_ms(void)
 {
   const uintmax_t time_until_fire_ms = event_manager_get_time_until_fire(ircd_event_manager);
-  return (int)IO_MIN(time_until_fire_ms, IRCD_IO_MAX_WAIT_MS);
+  return (int)io_min_uintmax(time_until_fire_ms, IRCD_IO_MAX_WAIT_MS);
 }
 
 static void
@@ -435,7 +435,7 @@ main(int argc, char *argv[])
   }
 
   const int nofile_limit = io_rlimit_get_cur_nofile();
-  ircd_fd_limit = IO_MAX(nofile_limit, IRCD_FD_RESERVE + MAX_BUFFER + MAXCLIENTS_MIN);
+  ircd_fd_limit = io_max_int(nofile_limit, IRCD_FD_RESERVE + MAX_BUFFER + MAXCLIENTS_MIN);
   log_add(LOG_TYPE_IRCD, true, 0, logFileName);
 
   ircd_poller = io_poll_create(ircd_fd_limit);

@@ -46,6 +46,7 @@
 enum client_connection_policy_result
 {
   CLIENT_CONNECTION_POLICY_ALLOWED,
+  CLIENT_CONNECTION_POLICY_CAPACITY_LIMIT,
   CLIENT_CONNECTION_POLICY_DLINED,
   CLIENT_CONNECTION_POLICY_THROTTLED
 };
@@ -899,24 +900,14 @@ _client_normalize_ipv6_address_string(char *addr_string, size_t addr_string_size
   }
 }
 
-static void
-_client_reject_connection_server_full(struct io_socket *client_socket, const struct Listener *listener, const char *remote_addr_str)
-{
-  assert(client_socket);
-  assert(listener);
-  assert(remote_addr_str);
-
-  static uintmax_t rate = 0;
-  char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
-  sendto_clients_ratelimited(&rate, "Refused connection from %s on listener %s: server full",
-                             remote_addr_str, listener_format_endpoint(listener, endpoint, sizeof(endpoint)));
-
-  io_socket_close(client_socket);
-}
-
 static enum client_connection_policy_result
 _client_check_connection_policy(const struct io_addr *addr)
 {
+  enum { CLIENT_ADMISSION_FD_RESERVE = 10 };
+
+  if (io_socket_context_available_slots(ircd_socket_context) < CLIENT_ADMISSION_FD_RESERVE)
+    return CLIENT_CONNECTION_POLICY_CAPACITY_LIMIT;
+
   if (conf_exempt_find(addr))
     return CLIENT_CONNECTION_POLICY_ALLOWED;
 
@@ -936,12 +927,30 @@ _client_reject_connection_by_policy(struct io_socket *client_socket, const struc
   assert(client_socket);
   assert(listener);
   assert(remote_addr_str);
-  assert(result == CLIENT_CONNECTION_POLICY_DLINED || result == CLIENT_CONNECTION_POLICY_THROTTLED);
 
-  char endpoint[ADDRESS_ENDPOINT_BUFSIZE];
-  log_write(LOG_TYPE_DEBUG, "Refused connection from %s on listener %s: %s",
-            remote_addr_str, listener_format_endpoint(listener, endpoint, sizeof(endpoint)),
-            result == CLIENT_CONNECTION_POLICY_DLINED ? "D-lined" : "Throttled");
+  char endpoint_buffer[ADDRESS_ENDPOINT_BUFSIZE];
+  const char *const endpoint = listener_format_endpoint(listener, endpoint_buffer, sizeof(endpoint_buffer));
+
+  switch (result)
+  {
+    case CLIENT_CONNECTION_POLICY_CAPACITY_LIMIT:
+    {
+      static uintmax_t rate = 0;
+      sendto_clients_ratelimited(&rate, "Refused connection from %s on listener %s: server full",
+                                 remote_addr_str, endpoint);
+      break;
+    }
+
+    case CLIENT_CONNECTION_POLICY_DLINED:
+    case CLIENT_CONNECTION_POLICY_THROTTLED:
+      log_write(LOG_TYPE_DEBUG, "Refused connection from %s on listener %s: %s",
+                remote_addr_str, endpoint,
+                result == CLIENT_CONNECTION_POLICY_DLINED ? "D-lined" : "Throttled");
+      break;
+    case CLIENT_CONNECTION_POLICY_ALLOWED:
+      assert(!"cannot reject an allowed connection");
+      break;
+  }
 
   io_socket_close(client_socket);
 }
@@ -1060,13 +1069,6 @@ client_process_accepted_connection(struct io_socket *client_socket, struct Liste
   assert(listener);
   assert(remote_addr);
   assert(remote_addr_str);
-
-  enum { CLIENT_ADMISSION_FD_RESERVE = 10 };
-  if (io_socket_context_available_slots(ircd_socket_context) < CLIENT_ADMISSION_FD_RESERVE)
-  {
-    _client_reject_connection_server_full(client_socket, listener, remote_addr_str);
-    return;
-  }
 
   const enum client_connection_policy_result result = _client_check_connection_policy(remote_addr);
   if (result != CLIENT_CONNECTION_POLICY_ALLOWED)

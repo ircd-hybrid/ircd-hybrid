@@ -2,39 +2,43 @@ AC_DEFUN([AX_ARG_ENABLE_WARNINGS], [
   AC_ARG_ENABLE([warnings], [AS_HELP_STRING([--enable-warnings], [Enable compiler warnings: 'yes', 'no', 'extra', or no argument to default to 'yes'])], [warnings="$enableval"], [warnings="no"])
 
   AS_IF([test "$warnings" != "no"], [
-    AX_APPEND_COMPILE_FLAGS([-Wall])
-    AX_APPEND_COMPILE_FLAGS([-Wbad-function-cast])
-    AX_APPEND_COMPILE_FLAGS([-Wcast-align])
-    AX_APPEND_COMPILE_FLAGS([-Wcast-function-type])
-    AX_APPEND_COMPILE_FLAGS([-Wcast-qual])
-    AX_APPEND_COMPILE_FLAGS([-Wclobbered])
-    AX_APPEND_COMPILE_FLAGS([-Wduplicated-cond])
-    AX_APPEND_COMPILE_FLAGS([-Wempty-body])
-    AX_APPEND_COMPILE_FLAGS([-Wenum-conversion])
-    AX_APPEND_COMPILE_FLAGS([-Wignored-qualifiers])
-    AX_APPEND_COMPILE_FLAGS([-Winline])
-    AX_APPEND_COMPILE_FLAGS([-Wlogical-op])
-    AX_APPEND_COMPILE_FLAGS([-Wmissing-declarations])
-    AX_APPEND_COMPILE_FLAGS([-Wmissing-field-initializers])
-    AX_APPEND_COMPILE_FLAGS([-Wmissing-include-dirs])
-    AX_APPEND_COMPILE_FLAGS([-Wmissing-parameter-type])
-    AX_APPEND_COMPILE_FLAGS([-Wmissing-prototypes])
-    AX_APPEND_COMPILE_FLAGS([-Wnested-externs])
-    AX_APPEND_COMPILE_FLAGS([-Wold-style-declaration])
-    AX_APPEND_COMPILE_FLAGS([-Woverride-init])
-    AX_APPEND_COMPILE_FLAGS([-Wpointer-arith])
-    AX_APPEND_COMPILE_FLAGS([-Wredundant-decls])
-    AX_APPEND_COMPILE_FLAGS([-Wshadow])
-    AX_APPEND_COMPILE_FLAGS([-Wshift-negative-value])
-    AX_APPEND_COMPILE_FLAGS([-Wsign-compare])
-    AX_APPEND_COMPILE_FLAGS([-Wtype-limits])
-    AX_APPEND_COMPILE_FLAGS([-Wundef])
-    AX_APPEND_COMPILE_FLAGS([-Wuninitialized])
-    AX_APPEND_COMPILE_FLAGS([-Wunreachable-code-break])
-    AX_APPEND_COMPILE_FLAGS([-Wwrite-strings])
-  ])
+    ax_warning_flags="
+      -Wall
+      -Wbad-function-cast
+      -Wcast-align
+      -Wcast-function-type
+      -Wcast-qual
+      -Wclobbered
+      -Wduplicated-cond
+      -Wempty-body
+      -Wenum-conversion
+      -Wignored-qualifiers
+      -Winline
+      -Wlogical-op
+      -Wmissing-declarations
+      -Wmissing-field-initializers
+      -Wmissing-include-dirs
+      -Wmissing-parameter-type
+      -Wmissing-prototypes
+      -Wnested-externs
+      -Wold-style-declaration
+      -Woverride-init
+      -Wpointer-arith
+      -Wredundant-decls
+      -Wshadow
+      -Wshift-negative-value
+      -Wsign-compare
+      -Wtype-limits
+      -Wundef
+      -Wuninitialized
+      -Wunreachable-code-break
+      -Wwrite-strings
+    "
 
-  AS_IF([test "$warnings" = "extra"], [
-    AX_APPEND_COMPILE_FLAGS([-Wextra])
+    AS_IF([test "$warnings" = "extra"], [
+      ax_warning_flags="$ax_warning_flags -Wextra"
+    ])
+
+    AX_APPEND_COMPILE_FLAGS([$ax_warning_flags])
   ])
 ])

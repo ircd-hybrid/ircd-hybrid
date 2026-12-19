@@ -60,5 +60,3 @@ dist_helpf_DATA = accept    \
                   whois     \
                   whowas    \
                   xline
-
-helpf: $(dist_helpf_DATA)

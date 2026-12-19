@@ -267,7 +267,7 @@ _resolver_nameserver_find_index_by_source(const struct resolver_socket *socket, 
 
   for (size_t i = 0; i < resolver_config.nameserver_count; ++i)
   {
-    if (!address_equal_with_port(source, &resolver_config.nameservers[i]))
+    if (!address_endpoint_equal(source, &resolver_config.nameservers[i]))
       continue;
 
     *nameserver_index = i;
@@ -1221,6 +1221,15 @@ _resolver_read_reply(struct io_socket *handle, void *context)
       return;
 
     if (message.msg_flags & MSG_TRUNC)
+      continue;
+
+    const size_t source_length = (size_t)message.msg_namelen;
+    const size_t family_end = offsetof(struct sockaddr_storage, ss_family) + sizeof(source.ss.ss_family);
+    if (source_length < family_end || source_length > sizeof(source.ss))
+      continue;
+
+    const socklen_t expected_length = address_get_sockaddr_length(&source);
+    if (expected_length == 0 || source_length < (size_t)expected_length)
       continue;
 
     struct resolver_completion completion;

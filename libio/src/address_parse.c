@@ -11,9 +11,12 @@
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
-#include <netinet/in.h>
+#include <sys/types.h>
 #include <sys/socket.h>
+#include <net/if.h>
+#include <netinet/in.h>
 
 #include "address.h"
 #include "io_parse.h"
@@ -27,6 +30,55 @@ enum
   ADDRESS_IPV6_HEXTET_BITS = 16,
   ADDRESS_IPV6_HEXTET_COUNT = ADDRESS_IPV6_MAX_PREFIX_LENGTH / ADDRESS_IPV6_HEXTET_BITS
 };
+
+static bool
+_address_parse_scope_id(const char *text, uint32_t *scope_id_out)
+{
+  const io_parse_status_t result = io_parse_uint32(text, scope_id_out);
+  if (result == IO_PARSE_OK)
+    return true;
+
+  if (result != IO_PARSE_INVALID || strlen(text) >= IF_NAMESIZE || strchr(text, '%'))
+    return false;
+
+  const unsigned int interface_index = if_nametoindex(text);
+  if (interface_index == 0)
+    return false;
+
+  *scope_id_out = interface_index;
+  return true;
+}
+
+/* Preserve the IPv6 scope ID as stored in the sockaddr; its applicability and
+ * the existence of a numerically specified interface depend on the caller. */
+bool
+address_from_scoped_string(const char *text, struct io_addr *addr_out)
+{
+  assert(text);
+  assert(addr_out);
+
+  const char *const separator = strchr(text, '%');
+  if (separator == NULL)
+    return address_from_string(text, addr_out);
+
+  const size_t address_length = (size_t)(separator - text);
+  char address_text[ADDRESS_STRING_BUFSIZE];
+  if (address_length == 0 || address_length >= sizeof(address_text))
+    return false;
+
+  memcpy(address_text, text, address_length);
+  address_text[address_length] = '\0';
+
+  struct io_addr addr;
+  uint32_t scope_id;
+  if (!address_from_string(address_text, &addr) || !address_is_ipv6(&addr) ||
+      !_address_parse_scope_id(separator + 1, &scope_id) ||
+      !address_set_scope_id(&addr, scope_id))
+    return false;
+
+  *addr_out = addr;
+  return true;
+}
 
 static const char *
 _address_parse_ipv4_octet(const char *text, unsigned char *octet_out)

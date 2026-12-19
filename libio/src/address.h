@@ -21,7 +21,8 @@ enum
 {
   ADDRESS_STRING_BUFSIZE = INET6_ADDRSTRLEN,
   ADDRESS_PREFIX_BUFSIZE = INET6_ADDRSTRLEN + sizeof("/128") - 1,
-  ADDRESS_ENDPOINT_BUFSIZE = INET6_ADDRSTRLEN + sizeof("[]%4294967295:65535") - 1,
+  ADDRESS_SCOPED_STRING_BUFSIZE = INET6_ADDRSTRLEN + sizeof("%4294967295") - 1,
+  ADDRESS_ENDPOINT_BUFSIZE = ADDRESS_SCOPED_STRING_BUFSIZE + sizeof("[]:65535") - 1,
   ADDRESS_REVERSE_NAME_BUFSIZE = 74
 };
 
@@ -38,10 +39,11 @@ struct io_addr
 };
 
 extern void address_unmap_ipv4(struct io_addr *);
+extern bool address_endpoint_equal(const struct io_addr *, const struct io_addr *);
 extern bool address_endpoint_to_string(const struct io_addr *, char *, size_t);
 extern bool address_equal(const struct io_addr *, const struct io_addr *);
-extern bool address_equal_with_port(const struct io_addr *, const struct io_addr *);
 extern bool address_from_bytes(struct io_addr *, int, const void *, size_t);
+extern bool address_from_scoped_string(const char *, struct io_addr *);
 extern bool address_from_string(const char *, struct io_addr *);
 extern bool address_get_bytes(const struct io_addr *, const unsigned char **, size_t *);
 extern bool address_mask(struct io_addr *, unsigned int);
@@ -50,6 +52,7 @@ extern bool address_parse_prefix(const char *, struct io_addr *, unsigned int *)
 extern bool address_prefix_to_string(const struct io_addr *, unsigned int, char *, size_t);
 extern bool address_to_bytes(const struct io_addr *, void *, size_t);
 extern bool address_to_reverse_name(const struct io_addr *, char *, size_t);
+extern bool address_to_scoped_string(const struct io_addr *, char *, size_t);
 extern bool address_to_string(const struct io_addr *, char *, size_t);
 
 static inline bool
@@ -72,6 +75,16 @@ address_is_ipv4_mapped(const struct io_addr *addr)
 
   const struct sockaddr_in6 *const v6 = (const struct sockaddr_in6 *)&addr->ss;
   return IN6_IS_ADDR_V4MAPPED(&v6->sin6_addr);
+}
+
+static inline bool
+address_is_ipv6_link_local(const struct io_addr *addr)
+{
+  if (!address_is_ipv6(addr))
+    return false;
+
+  const struct sockaddr_in6 *const v6 = (const struct sockaddr_in6 *)&addr->ss;
+  return IN6_IS_ADDR_LINKLOCAL(&v6->sin6_addr);
 }
 
 static inline bool
@@ -140,6 +153,27 @@ address_set_port(struct io_addr *addr, uint16_t port)
   }
 
   return false;
+}
+
+static inline uint32_t
+address_get_scope_id(const struct io_addr *addr)
+{
+  if (!address_is_ipv6(addr))
+    return 0;
+
+  const struct sockaddr_in6 *const v6 = (const struct sockaddr_in6 *)&addr->ss;
+  return v6->sin6_scope_id;
+}
+
+static inline bool
+address_set_scope_id(struct io_addr *addr, uint32_t scope_id)
+{
+  if (!address_is_ipv6(addr))
+    return false;
+
+  struct sockaddr_in6 *const v6 = (struct sockaddr_in6 *)&addr->ss;
+  v6->sin6_scope_id = scope_id;
+  return true;
 }
 
 static inline const struct sockaddr *

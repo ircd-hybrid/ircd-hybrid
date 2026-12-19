@@ -239,7 +239,7 @@ _listener_find(const struct io_addr *addr)
   LIST_FOREACH(node, listener_list.head)
   {
     struct Listener *const listener = node->data;
-    if (!address_equal_with_port(addr, &listener->addr))
+    if (!address_endpoint_equal(addr, &listener->addr))
       continue;
 
     /* Try to return an open listener, otherwise reuse a closed one */

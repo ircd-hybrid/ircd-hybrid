@@ -250,8 +250,8 @@ stats_dns_servers(struct Client *client, size_t parc, char *parv[])
     if (!found)
       continue;
 
-    char address[HOSTIPLEN + 1];
-    const bool converted = address_to_string(&nameserver, address, sizeof(address));
+    char address[ADDRESS_SCOPED_STRING_BUFSIZE];
+    const bool converted = address_to_scoped_string(&nameserver, address, sizeof(address));
     assert(converted);
 
     if (!converted)

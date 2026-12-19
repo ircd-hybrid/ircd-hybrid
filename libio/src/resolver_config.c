@@ -12,7 +12,11 @@
 #include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <net/if.h>
 
 #include "address.h"
 #include "io.h"
@@ -158,7 +162,17 @@ _resolver_config_add_nameserver(struct resolver_config *config, const char *addr
   assert(config->nameserver_count <= IO_ARRAY_LENGTH(config->nameservers));
 
   struct io_addr address = { 0 };
-  if (!address_from_string(address_string, &address))
+  if (!address_from_scoped_string(address_string, &address))
+    return RESOLVER_CONFIG_NAMESERVER_INVALID;
+
+  const uint32_t scope_id = address_get_scope_id(&address);
+  if (address_is_ipv6_link_local(&address))
+  {
+    char interface_name[IF_NAMESIZE];
+    if (scope_id == 0 || if_indextoname(scope_id, interface_name) == NULL)
+      return RESOLVER_CONFIG_NAMESERVER_INVALID;
+  }
+  else if (scope_id != 0)
     return RESOLVER_CONFIG_NAMESERVER_INVALID;
 
   address_unmap_ipv4(&address);
@@ -301,7 +315,7 @@ resolver_config_equal(const struct resolver_config *lhs, const struct resolver_c
     return false;
 
   for (size_t i = 0; i < lhs->nameserver_count; ++i)
-    if (!address_equal_with_port(&lhs->nameservers[i], &rhs->nameservers[i]))
+    if (!address_endpoint_equal(&lhs->nameservers[i], &rhs->nameservers[i]))
       return false;
 
   return true;
@@ -349,7 +363,7 @@ resolver_config_contains_nameserver(const struct resolver_config *config,
   assert(config->nameserver_count <= IO_ARRAY_LENGTH(config->nameservers));
 
   for (size_t i = 0; i < config->nameserver_count; ++i)
-    if (address_equal_with_port(&config->nameservers[i], nameserver))
+    if (address_endpoint_equal(&config->nameservers[i], nameserver))
       return true;
 
   return false;

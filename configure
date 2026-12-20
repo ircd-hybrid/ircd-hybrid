@@ -15025,6 +15025,7 @@ then :
       -Wshadow
       -Wshift-negative-value
       -Wsign-compare
+      -Wswitch-enum
       -Wtype-limits
       -Wundef
       -Wuninitialized

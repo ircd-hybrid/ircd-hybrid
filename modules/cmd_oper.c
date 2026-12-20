@@ -127,15 +127,8 @@ m_oper(struct Client *source, size_t parc, char *parv[])
 
   _oper_report_failed_attempt(source, opername, result);
 
-  switch (result)
-  {
-    case OPER_AUTH_FAIL_PASSWORD:
-      sendto_one_numeric(source, &me, ERR_PASSWDMISMATCH);
-      break;
-    default:
-      sendto_one_numeric(source, &me, ERR_NOOPERHOST);
-      break;
-  }
+  sendto_one_numeric(source, &me,
+                     result == OPER_AUTH_FAIL_PASSWORD ? ERR_PASSWDMISMATCH : ERR_NOOPERHOST);
 }
 
 /*! \brief OPER command handler

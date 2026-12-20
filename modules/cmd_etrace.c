@@ -95,7 +95,7 @@ mo_etrace(struct Client *source, size_t parc, char *parv[])
     case SERVER_ROUTE_ISME:
       _etrace_process_request(source, parv[1]);
       break;
-    default:
+    case SERVER_ROUTE_NOSUCH:
       break;
   }
 }

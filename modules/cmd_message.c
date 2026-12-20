@@ -469,6 +469,7 @@ m_message(struct Client *source, size_t parc, char *parv[], bool notice)
       case TARGET_ENTITY_CHANNEL:
         msg_channel(notice, source, target->ptr, target->rank, parv[2]);
         break;
+      case TARGET_ENTITY_NONE:
       default:
         abort();  /* Invalid entity, abort the program. */
     }

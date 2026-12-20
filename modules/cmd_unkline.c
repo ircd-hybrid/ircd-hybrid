@@ -85,6 +85,7 @@ _unkline_remove(struct Client *source, const struct aline_ctx *aline)
       return;
     case CONF_KILL_ORIGIN_DATABASE:
       break;
+    case CONF_KILL_ORIGIN_INVALID:
     default:
       assert(false);
       return;

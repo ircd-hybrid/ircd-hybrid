@@ -84,6 +84,7 @@ _undline_remove(struct Client *source, const struct aline_ctx *aline)
       return;
     case CONF_DENY_ORIGIN_DATABASE:
       break;
+    case CONF_DENY_ORIGIN_INVALID:
     default:
       assert(false);
       return;

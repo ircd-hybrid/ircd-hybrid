@@ -420,6 +420,7 @@ _config_read_kill(const void *data, struct config_record *record)
   {
     case CONF_KILL_ORIGIN_CONFIG:   record->origin = "config"; break;
     case CONF_KILL_ORIGIN_DATABASE: record->origin = "database"; break;
+    case CONF_KILL_ORIGIN_INVALID:
     default: return false;
   }
 
@@ -440,6 +441,7 @@ _config_read_deny(const void *data, struct config_record *record)
   {
     case CONF_DENY_ORIGIN_CONFIG:   record->origin = "config"; break;
     case CONF_DENY_ORIGIN_DATABASE: record->origin = "database"; break;
+    case CONF_DENY_ORIGIN_INVALID:
     default: return false;
   }
 

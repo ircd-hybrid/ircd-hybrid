@@ -28,6 +28,7 @@ AC_DEFUN([AX_ARG_ENABLE_WARNINGS], [
       -Wshadow
       -Wshift-negative-value
       -Wsign-compare
+      -Wswitch-enum
       -Wtype-limits
       -Wundef
       -Wuninitialized

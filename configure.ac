@@ -56,7 +56,6 @@ AC_CHECK_FUNCS_ONCE([
 ])
 
 AX_CHECK_GETENTROPY
-AX_CHECK_STRFTIME_MINUS_E
 
 dnl Compile-time installation paths.
 AX_DEFINE_DIR([PREFIX], [prefix], [Set to prefix.])

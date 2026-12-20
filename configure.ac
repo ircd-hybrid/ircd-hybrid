@@ -29,15 +29,14 @@ AX_APPEND_COMPILE_FLAGS([-Werror=unknown-warning-option])
 dnl Disable GCC's format-truncation warning when supported.
 AX_APPEND_COMPILE_FLAGS([-Wno-format-truncation])
 
+AX_ENABLE_STACK_PROTECTOR
+
 dnl Build options and feature selection.
 AX_ARG_IOLOOP_MECHANISM
 AX_ARG_ENABLE_ASSERT
 AX_ARG_ENABLE_DEBUGGING
 AX_ARG_ENABLE_WARNINGS
 AX_ARG_WITH_TLS
-
-dnl Build hardening.
-AX_ARG_ENABLE_STACK_PROTECTOR
 
 dnl Required libraries and platform support.
 AX_LIBRARY_JANSSON

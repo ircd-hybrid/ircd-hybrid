@@ -14604,6 +14604,130 @@ done
 
 
 
+
+  ac_ext=c
+ac_cpp='$CPP $CPPFLAGS'
+ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
+ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
+ac_compiler_gnu=$ac_cv_c_compiler_gnu
+
+
+  { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether $CC supports -fstack-protector-strong" >&5
+printf %s "checking whether $CC supports -fstack-protector-strong... " >&6; }
+if test ${ax_cv_c_stack_protector_strong+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+      ax_save_CFLAGS=$CFLAGS
+      CFLAGS="$CFLAGS -fstack-protector-strong"
+
+      cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+volatile char buffer[16];
+
+buffer[0] = 0;
+return buffer[0];
+
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_link "$LINENO"
+then :
+  ax_cv_c_stack_protector_strong=yes
+else case e in #(
+  e) ax_cv_c_stack_protector_strong=no
+       ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext
+
+      CFLAGS=$ax_save_CFLAGS
+
+   ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_c_stack_protector_strong" >&5
+printf '%s\n' "$ax_cv_c_stack_protector_strong" >&6; }
+
+  if test "x$ax_cv_c_stack_protector_strong" = xyes
+then :
+  CFLAGS="$CFLAGS -fstack-protector-strong"
+else case e in #(
+  e)
+      { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether $CC supports -fstack-protector" >&5
+printf %s "checking whether $CC supports -fstack-protector... " >&6; }
+if test ${ax_cv_c_stack_protector+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+          ax_save_CFLAGS=$CFLAGS
+          CFLAGS="$CFLAGS -fstack-protector"
+
+          cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+volatile char buffer[16];
+
+buffer[0] = 0;
+return buffer[0];
+
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_link "$LINENO"
+then :
+  ax_cv_c_stack_protector=yes
+else case e in #(
+  e) ax_cv_c_stack_protector=no
+           ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext
+
+          CFLAGS=$ax_save_CFLAGS
+
+       ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_c_stack_protector" >&5
+printf '%s\n' "$ax_cv_c_stack_protector" >&6; }
+
+      if test "x$ax_cv_c_stack_protector" = xyes
+then :
+  CFLAGS="$CFLAGS -fstack-protector"
+
+fi
+
+   ;;
+esac
+fi
+
+  ac_ext=c
+ac_cpp='$CPP $CPPFLAGS'
+ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
+ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
+ac_compiler_gnu=$ac_cv_c_compiler_gnu
+
+
+
+
   desired_iopoll_mechanism="none"
 
   # Check whether --enable-kqueue was given.
@@ -15296,130 +15420,6 @@ fi
 
   { printf '%s\n' "$as_me:${as_lineno-$LINENO}: TLS backend: $ax_tls_backend" >&5
 printf '%s\n' "$as_me: TLS backend: $ax_tls_backend" >&6;}
-
-
-
-
-  ac_ext=c
-ac_cpp='$CPP $CPPFLAGS'
-ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
-ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
-ac_compiler_gnu=$ac_cv_c_compiler_gnu
-
-
-  { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether $CC supports -fstack-protector-strong" >&5
-printf %s "checking whether $CC supports -fstack-protector-strong... " >&6; }
-if test ${ax_cv_c_stack_protector_strong+y}
-then :
-  printf %s "(cached) " >&6
-else case e in #(
-  e)
-      ax_save_CFLAGS=$CFLAGS
-      CFLAGS="$CFLAGS -fstack-protector-strong"
-
-      cat confdefs.h - <<_ACEOF >conftest.$ac_ext
-/* end confdefs.h.  */
-
-int
-main (void)
-{
-
-volatile char buffer[16];
-
-buffer[0] = 0;
-return buffer[0];
-
-
-  ;
-  return 0;
-}
-_ACEOF
-if ac_fn_c_try_link "$LINENO"
-then :
-  ax_cv_c_stack_protector_strong=yes
-else case e in #(
-  e) ax_cv_c_stack_protector_strong=no
-       ;;
-esac
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-
-      CFLAGS=$ax_save_CFLAGS
-
-   ;;
-esac
-fi
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_c_stack_protector_strong" >&5
-printf '%s\n' "$ax_cv_c_stack_protector_strong" >&6; }
-
-  if test "x$ax_cv_c_stack_protector_strong" = xyes
-then :
-  CFLAGS="$CFLAGS -fstack-protector-strong"
-else case e in #(
-  e)
-      { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether $CC supports -fstack-protector" >&5
-printf %s "checking whether $CC supports -fstack-protector... " >&6; }
-if test ${ax_cv_c_stack_protector+y}
-then :
-  printf %s "(cached) " >&6
-else case e in #(
-  e)
-          ax_save_CFLAGS=$CFLAGS
-          CFLAGS="$CFLAGS -fstack-protector"
-
-          cat confdefs.h - <<_ACEOF >conftest.$ac_ext
-/* end confdefs.h.  */
-
-int
-main (void)
-{
-
-volatile char buffer[16];
-
-buffer[0] = 0;
-return buffer[0];
-
-
-  ;
-  return 0;
-}
-_ACEOF
-if ac_fn_c_try_link "$LINENO"
-then :
-  ax_cv_c_stack_protector=yes
-else case e in #(
-  e) ax_cv_c_stack_protector=no
-           ;;
-esac
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-
-          CFLAGS=$ax_save_CFLAGS
-
-       ;;
-esac
-fi
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_c_stack_protector" >&5
-printf '%s\n' "$ax_cv_c_stack_protector" >&6; }
-
-      if test "x$ax_cv_c_stack_protector" = xyes
-then :
-  CFLAGS="$CFLAGS -fstack-protector"
-
-fi
-
-   ;;
-esac
-fi
-
-  ac_ext=c
-ac_cpp='$CPP $CPPFLAGS'
-ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
-ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
-ac_compiler_gnu=$ac_cv_c_compiler_gnu
-
 
 
 

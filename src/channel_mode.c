@@ -577,7 +577,7 @@ clear_ban_cache_list(const list_t *list)
   LIST_FOREACH(node, list->head)
   {
     struct ChannelMember *const member = node->data;
-    member->flags &= ~(CHFL_BAN_SILENCED | CHFL_BAN_CHECKED);
+    channel_member_unset_flags(member, CHFL_BAN_SILENCED | CHFL_BAN_CHECKED);
   }
 }
 

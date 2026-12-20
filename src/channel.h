@@ -86,7 +86,6 @@ struct Ban
   uintmax_t when;  /**< Time this ban has been set; real time */
   struct io_addr addr;
   unsigned int bits;
-  int type;
 };
 
 extern void channel_destroy(struct Channel *);

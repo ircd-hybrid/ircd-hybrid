@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -16,6 +17,7 @@
 #include <netinet/tcp.h>
 #include <sys/socket.h>
 #include <sys/types.h>
+#include <sys/uio.h>
 
 #include "address.h"
 #include "event.h"
@@ -70,6 +72,7 @@ struct io_socket
   struct io_socket_context *context;
   list_node_t node;
   int fd;
+  bool datagram;
   bool connect_available;
   char *description;
   tls_data_t tls;
@@ -388,6 +391,7 @@ _io_socket_adopt(struct io_socket_context *context, int fd, int protocol,
   struct io_socket *const socket = io_calloc(sizeof(*socket));
   socket->context = context;
   socket->fd = fd;
+  socket->datagram = protocol == IPPROTO_UDP;
   socket->connect_available = connect_available;
   if (description)
     socket->description = io_strndup(description, IO_SOCKET_DESCRIPTION_MAX);
@@ -553,6 +557,7 @@ io_socket_accept(struct io_socket *listener, struct io_addr *peer_endpoint, cons
   do
   {
     address_clear(&endpoint);
+
     endpoint_length = sizeof(endpoint.ss);
     fd = accept(listener->fd, (struct sockaddr *)&endpoint.ss, &endpoint_length);
   } while (fd == -1 && errno == EINTR);
@@ -691,6 +696,99 @@ io_socket_get_peer_endpoint(const struct io_socket *socket, struct io_addr *endp
   return _io_socket_get_endpoint(socket, true, endpoint);
 }
 
+ssize_t
+io_socket_recvfrom(struct io_socket *socket, void *buffer, size_t length, struct io_addr *source_endpoint)
+{
+  assert(socket);
+  assert(buffer || length == 0);
+  assert(source_endpoint);
+
+  if (!socket->datagram)
+  {
+    errno = EOPNOTSUPP;
+    return -1;
+  }
+
+  if (length > (size_t)SSIZE_MAX)
+  {
+    errno = EINVAL;
+    return -1;
+  }
+
+  struct io_addr source;
+  struct iovec payload = { .iov_base = buffer, .iov_len = length };
+  struct msghdr message;
+  ssize_t received;
+  do
+  {
+    address_clear(&source);
+
+    message = (struct msghdr)
+    {
+      .msg_name = &source.ss,
+      .msg_namelen = sizeof(source.ss),
+      .msg_iov = &payload,
+      .msg_iovlen = 1
+    };
+
+    received = recvmsg(socket->fd, &message, 0);
+  } while (received == -1 && errno == EINTR);
+
+  if (received == -1)
+    return -1;
+
+  if (message.msg_flags & MSG_TRUNC || (size_t)received > length)
+  {
+    errno = EMSGSIZE;
+    return -1;
+  }
+
+  if (_io_socket_validate_endpoint(&source, message.msg_namelen))
+  {
+    errno = EBADMSG;
+    return -1;
+  }
+
+  *source_endpoint = source;
+  return received;
+}
+
+ssize_t
+io_socket_sendto(struct io_socket *socket, const void *buffer, size_t length,
+                 const struct io_addr *destination_endpoint)
+{
+  assert(socket);
+  assert(buffer || length == 0);
+  assert(destination_endpoint);
+
+  if (!socket->datagram)
+  {
+    errno = EOPNOTSUPP;
+    return -1;
+  }
+
+  if (length > (size_t)SSIZE_MAX)
+  {
+    errno = EINVAL;
+    return -1;
+  }
+
+  const socklen_t address_length = address_get_sockaddr_length(destination_endpoint);
+  if (address_length == 0)
+  {
+    errno = EAFNOSUPPORT;
+    return -1;
+  }
+
+  ssize_t sent;
+  do
+    sent = sendto(socket->fd, buffer, length, 0,
+                  address_get_sockaddr(destination_endpoint), address_length);
+  while (sent == -1 && errno == EINTR);
+
+  return sent;
+}
+
 static void
 _io_socket_watch_dispatch(struct io_socket *socket, struct io_socket_watch *watch)
 {
@@ -823,6 +921,12 @@ io_socket_tls_handshake_async(struct io_socket *socket, tls_role_t role,
   if (callback == NULL || (role != TLS_ROLE_SERVER && role != TLS_ROLE_CLIENT))
   {
     errno = EINVAL;
+    return -1;
+  }
+
+  if (socket->datagram)
+  {
+    errno = EOPNOTSUPP;
     return -1;
   }
 

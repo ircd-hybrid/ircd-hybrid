@@ -98,6 +98,8 @@ extern int io_socket_tls_handshake_async(struct io_socket *, tls_role_t, io_sock
 extern int io_socket_watch_read(struct io_socket *, io_socket_ready_callback_fn, void *);
 extern int io_socket_watch_write(struct io_socket *, io_socket_ready_callback_fn, void *);
 extern size_t io_socket_context_available_slots(const struct io_socket_context *);
+extern ssize_t io_socket_recvfrom(struct io_socket *, void *, size_t, struct io_addr *);
+extern ssize_t io_socket_sendto(struct io_socket *, const void *, size_t, const struct io_addr *);
 extern ssize_t io_socket_tls_read(struct io_socket *, char *, size_t, bool *);
 extern ssize_t io_socket_tls_write(struct io_socket *, const char *, size_t, bool *);
 extern enum io_socket_tls_state io_socket_tls_get_state(const struct io_socket *);

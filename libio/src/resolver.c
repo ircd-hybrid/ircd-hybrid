@@ -15,10 +15,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
-#include <sys/uio.h>
 
 #include "address.h"
 #include "dns.h"
@@ -244,11 +242,7 @@ _resolver_send_packet(const unsigned char *packet, size_t packet_length, size_t 
   if (socket == NULL || socket->handle == NULL)
     return false;
 
-  ssize_t bytes_sent;
-  do
-    bytes_sent = sendto(io_socket_fd(socket->handle), packet, packet_length, 0,
-                        address_get_sockaddr(nameserver), address_get_sockaddr_length(nameserver));
-  while (bytes_sent == -1 && errno == EINTR);
+  const ssize_t bytes_sent = io_socket_sendto(socket->handle, packet, packet_length, nameserver);
 
   return bytes_sent >= 0 && (size_t)bytes_sent == packet_length;
 }
@@ -1184,11 +1178,6 @@ _resolver_read_reply(struct io_socket *handle, void *context)
 
   const uint64_t generation = socket->generation;
   unsigned char packet[RESOLVER_UDP_MESSAGE_CAPACITY];
-  struct iovec buffer =
-  {
-    .iov_base = packet,
-    .iov_len = sizeof(packet)
-  };
 
   /* Keep reception armed before callbacks can reconfigure the resolver. */
   if (io_socket_watch_read(handle, _resolver_read_reply, socket) == -1)
@@ -1197,40 +1186,17 @@ _resolver_read_reply(struct io_socket *handle, void *context)
     return;
   }
 
-  const int fd = io_socket_fd(handle);
   for (size_t packets_read = 0; packets_read < RESOLVER_READ_PACKET_BUDGET; ++packets_read)
   {
-    struct io_addr source = { 0 };
-    struct msghdr message;
-    ssize_t bytes_received;
-
-    do
-    {
-      message = (struct msghdr)
-      {
-        .msg_name = &source.ss,
-        .msg_namelen = sizeof(source.ss),
-        .msg_iov = &buffer,
-        .msg_iovlen = 1
-      };
-
-      bytes_received = recvmsg(fd, &message, 0);
-    } while (bytes_received == -1 && errno == EINTR);
-
+    struct io_addr source;
+    const ssize_t bytes_received = io_socket_recvfrom(handle, packet, sizeof(packet), &source);
     if (bytes_received == -1)
+    {
+      if (errno == EMSGSIZE || errno == EBADMSG)
+        continue;
+
       return;
-
-    if (message.msg_flags & MSG_TRUNC)
-      continue;
-
-    const size_t source_length = (size_t)message.msg_namelen;
-    const size_t family_end = offsetof(struct sockaddr_storage, ss_family) + sizeof(source.ss.ss_family);
-    if (source_length < family_end || source_length > sizeof(source.ss))
-      continue;
-
-    const socklen_t expected_length = address_get_sockaddr_length(&source);
-    if (expected_length == 0 || source_length < (size_t)expected_length)
-      continue;
+    }
 
     struct resolver_completion completion;
     if (!_resolver_process_packet(socket, packet, (size_t)bytes_received, &source, &completion))

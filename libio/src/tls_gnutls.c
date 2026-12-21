@@ -356,10 +356,15 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
 }
 
 bool
-tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char **fingerprint)
+tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
 {
-  io_free(*fingerprint);
-  *fingerprint = NULL;
+  if (fingerprint == NULL || fingerprint_size == 0)
+    return false;
+
+  fingerprint[0] = '\0';
+
+  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || tls_data->session == NULL)
+    return false;
 
   gnutls_session_t session = tls_data->session;
   if (gnutls_certificate_type_get2(session, GNUTLS_CTYPE_PEERS) != GNUTLS_CRT_X509)
@@ -375,11 +380,7 @@ tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char **finger
   if (gnutls_fingerprint(GNUTLS_DIG_SHA256, &cert_list[0], digest, &digest_len) != GNUTLS_E_SUCCESS)
     return false;
 
-  char hex_digest[TLS_CERTFP_STRING_SIZE];
-  if (!io_bytes_to_hex(digest, digest_len, hex_digest, sizeof(hex_digest)))
-    return false;
-
-  *fingerprint = io_strdup(hex_digest);
-  return true;
+  return digest_len == sizeof(digest) &&
+         io_bytes_to_hex(digest, sizeof(digest), fingerprint, fingerprint_size);
 }
 #endif  /* HAVE_TLS_GNUTLS */

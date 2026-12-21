@@ -989,7 +989,11 @@ _client_tls_handshake_complete(struct io_socket *socket, enum io_socket_tls_hand
 
   assert(client->tls_cipher == NULL);
   client->tls_cipher = io_strdup(io_socket_tls_get_cipher(socket));
-  io_socket_tls_get_peer_certificate_fingerprint(socket, &client->tls_certfp);
+
+  char fingerprint[TLS_CERTFP_STRING_SIZE];
+  io_free(client->tls_certfp);
+  client->tls_certfp =
+    io_socket_tls_get_peer_certificate_fingerprint(socket, fingerprint, sizeof(fingerprint)) ? io_strdup(fingerprint) : NULL;
 
   if (client_is_connecting(client))
     server_start_irc_handshake(client);

@@ -65,7 +65,7 @@ extern void tls_session_close_notify(tls_data_t *);
 extern void tls_session_deinit(tls_data_t *);
 extern bool tls_configure(const tls_config_t *);
 extern bool tls_is_configured(void);
-extern bool tls_session_get_peer_certificate_fingerprint(tls_data_t *, char **);
+extern bool tls_session_get_peer_certificate_fingerprint(tls_data_t *, char *, size_t);
 extern bool tls_session_init(tls_data_t *, int, tls_role_t);
 extern ssize_t tls_session_read(tls_data_t *, char *, size_t, bool *);
 extern ssize_t tls_session_write(tls_data_t *, const char *, size_t, bool *);

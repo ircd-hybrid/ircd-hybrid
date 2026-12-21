@@ -388,12 +388,17 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
 }
 
 bool
-tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char **fingerprint)
+tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
 {
-  WOLFSSL *ssl = tls_data->session;
+  if (fingerprint == NULL || fingerprint_size == 0)
+    return false;
 
-  io_free(*fingerprint);
-  *fingerprint = NULL;
+  fingerprint[0] = '\0';
+
+  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || tls_data->session == NULL)
+    return false;
+
+  WOLFSSL *ssl = tls_data->session;
 
   WOLFSSL_X509 *cert = wolfSSL_get_peer_certificate(ssl);
   if (cert == NULL)
@@ -401,29 +406,11 @@ tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char **finger
 
   int der_len;
   const unsigned char *const der = wolfSSL_X509_get_der(cert, &der_len);
-  if (der == NULL || der_len <= 0)
-  {
-    wolfSSL_X509_free(cert);
-    return false;
-  }
-
   unsigned char digest[TLS_CERTFP_DIGEST_SIZE];
-  if (wc_Sha256Hash(der, (word32)der_len, digest))
-  {
-    wolfSSL_X509_free(cert);
-    return false;
-  }
-
-  char hex_digest[TLS_CERTFP_STRING_SIZE];
-  if (!io_bytes_to_hex(digest, sizeof(digest), hex_digest, sizeof(hex_digest)))
-  {
-    wolfSSL_X509_free(cert);
-    return false;
-  }
-
-  *fingerprint = io_strdup(hex_digest);
+  const bool hashed = der != NULL && der_len > 0 && wc_Sha256Hash(der, (word32)der_len, digest) == 0;
 
   wolfSSL_X509_free(cert);
-  return true;
+
+  return hashed && io_bytes_to_hex(digest, sizeof(digest), fingerprint, fingerprint_size);
 }
 #endif  /* HAVE_TLS_WOLFSSL */

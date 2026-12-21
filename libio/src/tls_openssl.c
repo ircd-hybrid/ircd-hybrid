@@ -389,12 +389,17 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
 }
 
 bool
-tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char **fingerprint)
+tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
 {
-  SSL *ssl = tls_data->session;
+  if (fingerprint == NULL || fingerprint_size == 0)
+    return false;
 
-  io_free(*fingerprint);
-  *fingerprint = NULL;
+  fingerprint[0] = '\0';
+
+  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || tls_data->session == NULL)
+    return false;
+
+  SSL *ssl = tls_data->session;
 
   const X509 *cert = SSL_get0_peer_certificate(ssl);
   if (cert == NULL)
@@ -408,11 +413,7 @@ tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char **finger
     return false;
   }
 
-  char hex_digest[TLS_CERTFP_STRING_SIZE];
-  if (!io_bytes_to_hex(digest, digest_len, hex_digest, sizeof(hex_digest)))
-    return false;
-
-  *fingerprint = io_strdup(hex_digest);
-  return true;
+  return digest_len == sizeof(digest) &&
+         io_bytes_to_hex(digest, sizeof(digest), fingerprint, fingerprint_size);
 }
 #endif  /* HAVE_TLS_OPENSSL */

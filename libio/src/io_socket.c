@@ -105,7 +105,7 @@ io_socket_context_available_slots(const struct io_socket_context *context)
 }
 
 static int
-io_socket_snapshot_compare(const void *left, const void *right)
+_io_socket_snapshot_compare(const void *left, const void *right)
 {
   const struct io_socket_snapshot *const a = left;
   const struct io_socket_snapshot *const b = right;
@@ -148,7 +148,7 @@ io_socket_context_snapshot(const struct io_socket_context *context,
     ++entry;
   }
 
-  qsort(snapshot, count, sizeof(*snapshot), io_socket_snapshot_compare);
+  qsort(snapshot, count, sizeof(*snapshot), _io_socket_snapshot_compare);
   *snapshot_out = snapshot;
   return 0;
 }
@@ -218,8 +218,8 @@ _io_socket_connect_operation_destroy(struct io_socket_connect_operation *operati
 }
 
 static void
-io_socket_connect_complete(struct io_socket_connect_operation *operation, enum io_socket_connect_status status,
-                           int system_error)
+_io_socket_connect_complete(struct io_socket_connect_operation *operation, enum io_socket_connect_status status,
+                            int system_error)
 {
   assert(operation);
 
@@ -232,13 +232,13 @@ io_socket_connect_complete(struct io_socket_connect_operation *operation, enum i
 }
 
 static void
-io_socket_connect_on_timeout(void *context)
+_io_socket_connect_on_timeout(void *context)
 {
-  io_socket_connect_complete(context, IO_SOCKET_CONNECT_TIMED_OUT, 0);
+  _io_socket_connect_complete(context, IO_SOCKET_CONNECT_TIMED_OUT, 0);
 }
 
 static void
-io_socket_connect_on_write_ready(int fd, void *context)
+_io_socket_connect_on_write_ready(int fd, void *context)
 {
   struct io_socket_connect_operation *const operation = context;
   assert(operation && operation->socket->fd == fd);
@@ -256,7 +256,7 @@ io_socket_connect_on_write_ready(int fd, void *context)
 
   const enum io_socket_connect_status status =
     system_error == 0 ? IO_SOCKET_CONNECT_SUCCESS : IO_SOCKET_CONNECT_FAILED;
-  io_socket_connect_complete(operation, status, system_error);
+  _io_socket_connect_complete(operation, status, system_error);
 }
 
 int
@@ -286,13 +286,13 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
   const socklen_t remote_length = address_get_sockaddr_length(remote_endpoint);
   if (remote_length == 0)
   {
-    io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, EAFNOSUPPORT);
+    _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, EAFNOSUPPORT);
     return 0;
   }
 
   if (address_get_port(remote_endpoint) == 0)
   {
-    io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, EINVAL);
+    _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, EINVAL);
     return 0;
   }
 
@@ -301,13 +301,13 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
     const socklen_t local_length = address_get_sockaddr_length(local_endpoint);
     if (local_length == 0)
     {
-      io_socket_connect_complete(operation, IO_SOCKET_CONNECT_BIND_FAILED, EAFNOSUPPORT);
+      _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_BIND_FAILED, EAFNOSUPPORT);
       return 0;
     }
 
     if (bind(socket->fd, address_get_sockaddr(local_endpoint), local_length) == -1)
     {
-      io_socket_connect_complete(operation, IO_SOCKET_CONNECT_BIND_FAILED, errno);
+      _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_BIND_FAILED, errno);
       return 0;
     }
   }
@@ -315,18 +315,18 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
   if (timeout_ms > 0)
   {
     operation->timeout_event =
-      event_create(socket->context->event_manager, "io_socket_connect_timeout", io_socket_connect_on_timeout,
+      event_create(socket->context->event_manager, "io_socket_connect_timeout", _io_socket_connect_on_timeout,
                    timeout_ms, true, operation);
     if (operation->timeout_event == NULL || event_schedule(operation->timeout_event) != EVENT_SUCCESS)
     {
-      io_socket_connect_complete(operation, IO_SOCKET_CONNECT_TIMER_FAILED, 0);
+      _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_TIMER_FAILED, 0);
       return 0;
     }
   }
 
   if (connect(socket->fd, address_get_sockaddr(remote_endpoint), remote_length) == 0)
   {
-    io_socket_connect_complete(operation, IO_SOCKET_CONNECT_SUCCESS, 0);
+    _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_SUCCESS, 0);
     return 0;
   }
 
@@ -339,13 +339,13 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
       operation->interrupted = true;
       break;
     default:
-      io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, system_error);
+      _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, system_error);
       return 0;
   }
 
-  if (io_poll_watch_write(socket->context->poller, socket->fd, io_socket_connect_on_write_ready,
+  if (io_poll_watch_write(socket->context->poller, socket->fd, _io_socket_connect_on_write_ready,
                           operation, &operation->write_watch_id) == -1)
-    io_socket_connect_complete(operation, IO_SOCKET_CONNECT_WATCH_FAILED, errno);
+    _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_WATCH_FAILED, errno);
 
   return 0;
 }
@@ -1004,13 +1004,14 @@ io_socket_tls_write(struct io_socket *socket, const char *buffer, size_t length,
 }
 
 bool
-io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *socket, char **fingerprint)
+io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *socket, char *fingerprint, size_t fingerprint_size)
 {
   if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
-    return tls_session_get_peer_certificate_fingerprint(&socket->tls, fingerprint);
+    return tls_session_get_peer_certificate_fingerprint(&socket->tls, fingerprint, fingerprint_size);
 
-  io_free(*fingerprint);
-  *fingerprint = NULL;
+  if (fingerprint && fingerprint_size > 0)
+    fingerprint[0] = '\0';
+
   return false;
 }
 

@@ -27,16 +27,6 @@
 #include "list.h"
 #include "memory.h"
 
-static const char *const io_socket_connect_status_strings[IO_SOCKET_CONNECT_STATUS_COUNT] =
-{
-  [IO_SOCKET_CONNECT_SUCCESS] = "Success",
-  [IO_SOCKET_CONNECT_BIND_FAILED] = "Error during bind()",
-  [IO_SOCKET_CONNECT_TIMED_OUT] = "connect timeout",
-  [IO_SOCKET_CONNECT_FAILED] = "Error during connect()",
-  [IO_SOCKET_CONNECT_TIMER_FAILED] = "Unable to schedule connect timeout",
-  [IO_SOCKET_CONNECT_WATCH_FAILED] = "Unable to watch socket for connect completion"
-};
-
 struct io_socket_connect_operation
 {
   struct io_socket *socket;
@@ -363,10 +353,17 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
 const char *
 io_socket_connect_status_to_string(enum io_socket_connect_status status)
 {
-  if ((unsigned int)status >= IO_SOCKET_CONNECT_STATUS_COUNT)
-    return "Invalid socket connect status";
+  switch (status)
+  {
+    case IO_SOCKET_CONNECT_SUCCESS:      return "Success";
+    case IO_SOCKET_CONNECT_BIND_FAILED:  return "Error during bind()";
+    case IO_SOCKET_CONNECT_TIMED_OUT:    return "connect timeout";
+    case IO_SOCKET_CONNECT_FAILED:       return "Error during connect()";
+    case IO_SOCKET_CONNECT_TIMER_FAILED: return "Unable to schedule connect timeout";
+    case IO_SOCKET_CONNECT_WATCH_FAILED: return "Unable to watch socket for connect completion";
+  }
 
-  return io_socket_connect_status_strings[status];
+  return "Invalid socket connect status";
 }
 
 static struct io_socket *

@@ -31,7 +31,6 @@ static const char *const io_socket_connect_status_strings[IO_SOCKET_CONNECT_STAT
   [IO_SOCKET_CONNECT_BIND_FAILED] = "Error during bind()",
   [IO_SOCKET_CONNECT_TIMED_OUT] = "connect timeout",
   [IO_SOCKET_CONNECT_FAILED] = "Error during connect()",
-  [IO_SOCKET_CONNECT_UNSPECIFIED_ERROR] = "Unspecified connection error",
   [IO_SOCKET_CONNECT_TIMER_FAILED] = "Unable to schedule connect timeout",
   [IO_SOCKET_CONNECT_WATCH_FAILED] = "Unable to watch socket for connect completion"
 };
@@ -237,16 +236,6 @@ io_socket_connect_complete(struct io_socket_connect_operation *operation, enum i
 
   io_socket_connect_operation_destroy(operation);
   callback(socket, status, system_error, callback_context);
-}
-
-bool
-io_socket_connect_cancel(struct io_socket *socket)
-{
-  if (socket->connect_operation == NULL)
-    return false;
-
-  io_socket_connect_operation_destroy(socket->connect_operation);
-  return true;
 }
 
 static void
@@ -518,7 +507,9 @@ io_socket_close(struct io_socket *socket)
   struct io_socket_context *const context = socket->context;
 
   io_poll_unwatch(context->poller, socket->fd);
-  io_socket_connect_cancel(socket);
+
+  if (socket->connect_operation)
+    io_socket_connect_operation_destroy(socket->connect_operation);
 
   if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
     tls_session_close_notify(&socket->tls);
@@ -592,10 +583,15 @@ io_socket_accept(struct io_socket *listener, struct io_addr *peer_endpoint, cons
     return (struct io_socket_accept_result){ .status = status, .system_error = system_error };
   }
 
-  if (_io_socket_validate_endpoint(&endpoint, endpoint_length))
+  const int endpoint_error = _io_socket_validate_endpoint(&endpoint, endpoint_length);
+  if (endpoint_error)
   {
     close(fd);
-    return (struct io_socket_accept_result){ .status = IO_SOCKET_ACCEPT_INVALID_PEER_ENDPOINT };
+    return (struct io_socket_accept_result)
+    {
+      .status = IO_SOCKET_ACCEPT_INVALID_PEER_ENDPOINT,
+      .system_error = endpoint_error
+    };
   }
 
   address_unmap_ipv4(&endpoint);

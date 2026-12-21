@@ -59,7 +59,6 @@ enum io_socket_connect_status
   IO_SOCKET_CONNECT_BIND_FAILED,
   IO_SOCKET_CONNECT_TIMED_OUT,
   IO_SOCKET_CONNECT_FAILED,
-  IO_SOCKET_CONNECT_UNSPECIFIED_ERROR,
   IO_SOCKET_CONNECT_TIMER_FAILED,
   IO_SOCKET_CONNECT_WATCH_FAILED,
   IO_SOCKET_CONNECT_STATUS_COUNT
@@ -87,7 +86,6 @@ typedef void (*io_socket_tls_handshake_callback_fn)(struct io_socket *, enum io_
 
 extern void io_socket_close(struct io_socket *);
 extern void io_socket_set_description_fmt(struct io_socket *, const char *, ...) IO_AFP(2,3);
-extern bool io_socket_connect_cancel(struct io_socket *);
 extern bool io_socket_errno_is_transient(int);
 extern bool io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *, char **);
 extern int io_socket_connect_tcp(struct io_socket *, const struct io_addr *, const struct io_addr *, io_socket_connect_callback_fn, void *, uintmax_t);

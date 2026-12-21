@@ -118,9 +118,13 @@ _module_is_stable(const struct module *module)
       return module->handle == NULL && module->exit_handler == NULL && module->failure.code != MODULE_SUCCESS;
     case MODULE_STATE_BROKEN:
       return module->handle != NULL && module->exit_handler == NULL && module->failure.code == MODULE_ERR_CLOSE_FAILED;
-    default:
-      return false;
+    case MODULE_STATE_LOADING:
+    case MODULE_STATE_RELOADING:
+    case MODULE_STATE_UNLOADING:
+      break;
   }
+
+  return false;
 }
 
 static bool

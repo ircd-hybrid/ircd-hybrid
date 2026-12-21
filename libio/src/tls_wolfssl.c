@@ -9,17 +9,30 @@
  * \brief Includes all wolfSSL-specific TLS functions
  */
 
+#include "config.h"
+
+#ifdef HAVE_LIBWOLFSSL
+#include "tls_internal.h"
+
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <wolfssl/version.h>
+#include <wolfssl/openssl/evp.h>
+#include <wolfssl/wolfcrypt/sha256.h>
 
 #include "io_hex.h"
 #include "log.h"
 #include "memory.h"
-#include "tls.h"
 
-#ifdef HAVE_TLS_WOLFSSL
+struct tls_context
+{
+  WOLFSSL_CTX *server_ctx;
+  WOLFSSL_CTX *client_ctx;
+  unsigned int ref_count;
+};
+
 static tls_context_t tls_ctx;
 
 static void
@@ -62,6 +75,12 @@ static int
 _tls_verify_accept_all_cb(int preverify_ok, WOLFSSL_X509_STORE_CTX *x509_ctx)
 {
   return 1;
+}
+
+bool
+tls_is_supported(void)
+{
+  return true;
 }
 
 bool
@@ -413,4 +432,4 @@ tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerp
 
   return hashed && io_bytes_to_hex(digest, sizeof(digest), fingerprint, fingerprint_size);
 }
-#endif  /* HAVE_TLS_WOLFSSL */
+#endif  /* HAVE_LIBWOLFSSL */

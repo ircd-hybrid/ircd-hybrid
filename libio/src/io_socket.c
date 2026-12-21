@@ -26,6 +26,7 @@
 #include "io_string.h"
 #include "list.h"
 #include "memory.h"
+#include "tls_internal.h"
 
 struct io_socket_connect_operation
 {

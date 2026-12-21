@@ -9,15 +9,26 @@
  * \brief Includes all OpenSSL-specific TLS functions
  */
 
+#include "config.h"
+
+#ifdef HAVE_LIBCRYPTO
+#include "tls_internal.h"
+
 #include <errno.h>
 #include <stdio.h>
+#include <openssl/err.h>
 
 #include "io_hex.h"
 #include "log.h"
 #include "memory.h"
-#include "tls.h"
 
-#ifdef HAVE_TLS_OPENSSL
+struct tls_context
+{
+  SSL_CTX *server_ctx;
+  SSL_CTX *client_ctx;
+  unsigned int ref_count;
+};
+
 static tls_context_t tls_ctx;
 
 static void
@@ -60,6 +71,12 @@ static int
 _tls_verify_accept_all_cb(int preverify_ok, X509_STORE_CTX *x509_ctx)
 {
   return 1;
+}
+
+bool
+tls_is_supported(void)
+{
+  return true;
 }
 
 bool
@@ -416,4 +433,4 @@ tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerp
   return digest_len == sizeof(digest) &&
          io_bytes_to_hex(digest, sizeof(digest), fingerprint, fingerprint_size);
 }
-#endif  /* HAVE_TLS_OPENSSL */
+#endif  /* HAVE_LIBCRYPTO */

@@ -18,6 +18,7 @@
 #include "log.h"
 #include "memory.h"
 #include "misc.h"
+#include "tls.h"
 
 #include "accept.h"
 #include "channel_invite.h"

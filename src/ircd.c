@@ -41,6 +41,7 @@
 #include "memory.h"
 #include "module.h"
 #include "resolver.h"
+#include "tls.h"
 
 #include "channel_mode.h"
 #include "client.h"

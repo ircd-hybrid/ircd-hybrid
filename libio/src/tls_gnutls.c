@@ -9,15 +9,26 @@
  * \brief Includes all GnuTLS-specific TLS functions
  */
 
+#include "config.h"
+
+#ifdef HAVE_LIBGNUTLS
+#include "tls_internal.h"
+
 #include <errno.h>
 #include <stdio.h>
+#include <gnutls/x509.h>
 
 #include "io_hex.h"
 #include "log.h"
 #include "memory.h"
-#include "tls.h"
 
-#ifdef HAVE_TLS_GNUTLS
+struct tls_context
+{
+  gnutls_certificate_credentials_t x509_cred;
+  gnutls_priority_t priorities;
+  unsigned int ref_count;
+};
+
 static const char tls_priority_overrides[] =
   "-VERS-SSL3.0:"
   "-VERS-TLS1.0:"
@@ -48,6 +59,12 @@ _tls_context_unref(tls_context_t context)
 {
   if (--context->ref_count == 0)
     _tls_context_free(context);
+}
+
+bool
+tls_is_supported(void)
+{
+  return true;
 }
 
 bool
@@ -383,4 +400,4 @@ tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerp
   return digest_len == sizeof(digest) &&
          io_bytes_to_hex(digest, sizeof(digest), fingerprint, fingerprint_size);
 }
-#endif  /* HAVE_TLS_GNUTLS */
+#endif  /* HAVE_LIBGNUTLS */

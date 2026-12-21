@@ -20,6 +20,7 @@
 #include "io_time.h"
 #include "log.h"
 #include "memory.h"
+#include "tls.h"
 
 #include "client.h"
 #include "conf.h"
@@ -305,10 +306,8 @@ listener_add(uint16_t port, const char *addr_string, listener_flag_t flags)
   if (port == 0)
     return LISTENER_INVALID_PORT;
 
-#ifndef HAVE_TLS
-  if (flags & LISTENER_TLS)
+  if ((flags & LISTENER_TLS) && !tls_is_supported())
     return LISTENER_TLS_UNAVAILABLE;
-#endif
 
   /* If ipv6 and no address specified we need to have two listeners; one for each protocol. */
   if (string_is_empty(addr_string))

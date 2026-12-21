@@ -9,13 +9,17 @@
  * \brief Dummy file for no TLS support
  */
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <sys/types.h>
+#include "config.h"
 
-#include "tls.h"
+#if !defined(HAVE_LIBCRYPTO) && !defined(HAVE_LIBGNUTLS) && !defined(HAVE_LIBWOLFSSL)
+#include "tls_internal.h"
 
-#ifndef HAVE_TLS
+bool
+tls_is_supported(void)
+{
+  return false;
+}
+
 bool
 tls_is_configured(void)
 {
@@ -97,4 +101,4 @@ tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerp
 
   return false;
 }
-#endif  /* HAVE_TLS */
+#endif

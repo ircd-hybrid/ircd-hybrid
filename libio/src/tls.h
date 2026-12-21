@@ -12,19 +12,6 @@
 #ifndef INCLUDED_tls_h
 #define INCLUDED_tls_h
 #include <stdbool.h>
-#include <stddef.h>
-#include <sys/types.h>
-
-#include "config.h"  /**< Autotools-generated HAVE_LIBCRYPTO & HAVE_LIBGNUTLS & HAVE_LIBWOLFSSL. */
-#ifdef HAVE_LIBCRYPTO
-#include "tls_openssl.h"
-#elif defined(HAVE_LIBGNUTLS)
-#include "tls_gnutls.h"
-#elif defined(HAVE_LIBWOLFSSL)
-#include "tls_wolfssl.h"
-#else
-#include "tls_none.h"
-#endif
 
 enum
 {
@@ -37,14 +24,6 @@ typedef enum tls_role
   TLS_ROLE_SERVER,
   TLS_ROLE_CLIENT
 } tls_role_t;
-
-typedef enum tls_session_handshake_status
-{
-  TLS_HANDSHAKE_DONE,
-  TLS_HANDSHAKE_WANT_READ,
-  TLS_HANDSHAKE_WANT_WRITE,
-  TLS_HANDSHAKE_ERROR
-} tls_handshake_status_t;
 
 typedef struct
 {
@@ -61,15 +40,8 @@ typedef struct
 
 extern void tls_clear_config(void);
 extern void tls_library_init(void);
-extern void tls_session_close_notify(tls_data_t *);
-extern void tls_session_deinit(tls_data_t *);
 extern bool tls_configure(const tls_config_t *);
 extern bool tls_is_configured(void);
-extern bool tls_session_get_peer_certificate_fingerprint(tls_data_t *, char *, size_t);
-extern bool tls_session_init(tls_data_t *, int, tls_role_t);
-extern ssize_t tls_session_read(tls_data_t *, char *, size_t, bool *);
-extern ssize_t tls_session_write(tls_data_t *, const char *, size_t, bool *);
-extern tls_handshake_status_t tls_session_handshake(tls_data_t *, const char **);
+extern bool tls_is_supported(void);
 extern tls_library_info_t tls_library_get_info(void);
-extern const char *tls_session_get_cipher(const tls_data_t *);
 #endif  /* INCLUDED_tls_h */

@@ -76,6 +76,7 @@ libio_la_SOURCES =  address.c     \
                     tls.h         \
                     tls_gnutls.c  \
                     tls_gnutls.h  \
+                    tls_internal.h \
                     tls_none.c    \
                     tls_none.h    \
                     tls_openssl.c \

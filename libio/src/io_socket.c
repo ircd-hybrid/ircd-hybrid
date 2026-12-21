@@ -207,7 +207,7 @@ io_socket_errno_is_transient(int error_code)
 }
 
 static void
-io_socket_connect_operation_destroy(struct io_socket_connect_operation *operation)
+_io_socket_connect_operation_destroy(struct io_socket_connect_operation *operation)
 {
   assert(operation);
 
@@ -234,7 +234,7 @@ io_socket_connect_complete(struct io_socket_connect_operation *operation, enum i
   const io_socket_connect_callback_fn callback = operation->callback;
   void *const callback_context = operation->callback_context;
 
-  io_socket_connect_operation_destroy(operation);
+  _io_socket_connect_operation_destroy(operation);
   callback(socket, status, system_error, callback_context);
 }
 
@@ -461,9 +461,7 @@ struct io_socket *
 io_socket_listen(struct io_socket_context *context, const struct io_addr *bind_addr, int backlog,
                  unsigned int flags, const char *description)
 {
-  assert(backlog > 0);
-
-  if (flags & ~(unsigned int)IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT)
+  if (backlog <= 0 || flags & ~(unsigned int)IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT)
   {
     errno = EINVAL;
     return NULL;
@@ -509,7 +507,7 @@ io_socket_close(struct io_socket *socket)
   io_poll_unwatch(context->poller, socket->fd);
 
   if (socket->connect_operation)
-    io_socket_connect_operation_destroy(socket->connect_operation);
+    _io_socket_connect_operation_destroy(socket->connect_operation);
 
   if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
     tls_session_close_notify(&socket->tls);

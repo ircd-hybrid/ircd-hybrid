@@ -166,25 +166,6 @@ io_socket_context_snapshot(const struct io_socket_context *context,
   return 0;
 }
 
-static bool
-_io_socket_configure(int fd, enum io_socket_state state)
-{
-  if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
-    return false;
-
-  const int status_flags = fcntl(fd, F_GETFL, 0);
-  if (status_flags == -1 || fcntl(fd, F_SETFL, status_flags | O_NONBLOCK) == -1)
-    return false;
-
-  if (state != IO_SOCKET_STATE_DATAGRAM)
-  {
-    const int enabled = 1;
-    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof(enabled));
-  }
-
-  return true;
-}
-
 /*
  * stolen from squid - its a neat (but overused! :) routine which we
  * can use to see whether we can ignore this errno or not. It is
@@ -382,28 +363,80 @@ io_socket_connect_status_to_string(enum io_socket_connect_status status)
   return "Invalid socket connect status";
 }
 
+static bool
+_io_socket_fd_in_range(const struct io_socket_context *context, int fd)
+{
+  return fd >= 0 && fd < io_poll_fd_limit(context->poller);
+}
+
+static bool
+_io_socket_configure_fd(int fd, int type)
+{
+  if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
+    return false;
+
+  const int status_flags = fcntl(fd, F_GETFL, 0);
+  if (status_flags == -1 || fcntl(fd, F_SETFL, status_flags | O_NONBLOCK) == -1)
+    return false;
+
+  if (type == SOCK_STREAM)
+  {
+    const int enabled = 1;
+    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof(enabled));
+  }
+
+  return true;
+}
+
+static int
+_io_socket_create_fd(const struct io_socket_context *context, int family, int type)
+{
+  assert(type == SOCK_STREAM || type == SOCK_DGRAM);
+
+  if (family != AF_INET && family != AF_INET6)
+  {
+    errno = EAFNOSUPPORT;
+    return -1;
+  }
+
+  if (io_socket_context_available_slots(context) == 0)
+  {
+    errno = ENFILE;
+    return -1;
+  }
+
+  const int fd = socket(family, type, type == SOCK_STREAM ? IPPROTO_TCP : IPPROTO_UDP);
+  if (fd == -1)
+    return -1;
+
+  if (!_io_socket_fd_in_range(context, fd))
+  {
+    errno = EMFILE;
+    goto fail;
+  }
+
+  if (!_io_socket_configure_fd(fd, type))
+    goto fail;
+
+  return fd;
+
+fail:
+  const int error = errno;
+  close(fd);
+  errno = error;
+  return -1;
+}
+
 static struct io_socket *
 _io_socket_adopt(struct io_socket_context *context, int fd, enum io_socket_state state,
-                 const char *description, int *system_error_out)
+                 const char *description)
 {
+  assert(_io_socket_fd_in_range(context, fd));
+  assert(io_socket_context_available_slots(context) > 0);
   assert(state == IO_SOCKET_STATE_TCP_NEW ||
          state == IO_SOCKET_STATE_TCP_CONNECTED ||
+         state == IO_SOCKET_STATE_LISTENING ||
          state == IO_SOCKET_STATE_DATAGRAM);
-
-  *system_error_out = 0;
-
-  if (fd >= io_poll_fd_limit(context->poller))
-  {
-    close(fd);
-    return NULL;
-  }
-
-  if (!_io_socket_configure(fd, state))
-  {
-    *system_error_out = errno;
-    close(fd);
-    return NULL;
-  }
 
   struct io_socket *const socket = io_calloc(sizeof(*socket));
   socket->context = context;
@@ -416,48 +449,24 @@ _io_socket_adopt(struct io_socket_context *context, int fd, enum io_socket_state
   return socket;
 }
 
-static struct io_socket *
-_io_socket_create(struct io_socket_context *context, int family, enum io_socket_state state,
-                  const char *description)
-{
-  assert(state == IO_SOCKET_STATE_TCP_NEW || state == IO_SOCKET_STATE_DATAGRAM);
-
-  if (family != AF_INET && family != AF_INET6)
-  {
-    errno = EAFNOSUPPORT;
-    return NULL;
-  }
-
-  if (io_socket_context_available_slots(context) == 0)
-  {
-    errno = ENFILE;
-    return NULL;
-  }
-
-  const bool datagram = state == IO_SOCKET_STATE_DATAGRAM;
-  const int fd = socket(family, datagram ? SOCK_DGRAM : SOCK_STREAM, datagram ? IPPROTO_UDP : IPPROTO_TCP);
-  if (fd < 0)
-    return NULL;
-
-  int system_error;
-  struct io_socket *const socket =
-    _io_socket_adopt(context, fd, state, description, &system_error);
-  if (socket == NULL)
-    errno = system_error ? system_error : EMFILE;
-
-  return socket;
-}
-
 struct io_socket *
 io_socket_create_tcp(struct io_socket_context *context, int family, const char *description)
 {
-  return _io_socket_create(context, family, IO_SOCKET_STATE_TCP_NEW, description);
+  const int fd = _io_socket_create_fd(context, family, SOCK_STREAM);
+  if (fd == -1)
+    return NULL;
+
+  return _io_socket_adopt(context, fd, IO_SOCKET_STATE_TCP_NEW, description);
 }
 
 struct io_socket *
 io_socket_create_udp(struct io_socket_context *context, int family, const char *description)
 {
-  return _io_socket_create(context, family, IO_SOCKET_STATE_DATAGRAM, description);
+  const int fd = _io_socket_create_fd(context, family, SOCK_DGRAM);
+  if (fd == -1)
+    return NULL;
+
+  return _io_socket_adopt(context, fd, IO_SOCKET_STATE_DATAGRAM, description);
 }
 
 static bool
@@ -490,35 +499,32 @@ io_socket_listen(struct io_socket_context *context, const struct io_addr *bind_a
     return NULL;
   }
 
-  struct io_socket *const listener =
-    io_socket_create_tcp(context, address_get_family(bind_addr), description);
-  if (listener == NULL)
+  const int fd = _io_socket_create_fd(context, address_get_family(bind_addr), SOCK_STREAM);
+  if (fd == -1)
     return NULL;
 
   const int enabled = 1;
-  if (setsockopt(listener->fd, SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled)) == -1)
+  if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled)) == -1)
     goto fail;
 
 #ifdef IPV6_V6ONLY
   if (address_is_ipv6(bind_addr) &&
-      setsockopt(listener->fd, IPPROTO_IPV6, IPV6_V6ONLY, &enabled, sizeof(enabled)) == -1)
+      setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &enabled, sizeof(enabled)) == -1)
     goto fail;
 #endif
 
-  if (bind(listener->fd, address_get_sockaddr(bind_addr), address_get_sockaddr_length(bind_addr)) == -1 ||
-      listen(listener->fd, backlog) == -1)
+  if (bind(fd, address_get_sockaddr(bind_addr), address_get_sockaddr_length(bind_addr)) == -1 ||
+      listen(fd, backlog) == -1)
     goto fail;
 
-  listener->state = IO_SOCKET_STATE_LISTENING;
-
-  if ((flags & IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT) && !_io_socket_enable_deferred_accept(listener->fd))
+  if ((flags & IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT) && !_io_socket_enable_deferred_accept(fd))
     goto fail;
 
-  return listener;
+  return _io_socket_adopt(context, fd, IO_SOCKET_STATE_LISTENING, description);
 
 fail:
   const int error = errno;
-  io_socket_close(listener);
+  close(fd);
   errno = error;
   return NULL;
 }
@@ -626,18 +632,27 @@ io_socket_accept(struct io_socket *listener, struct io_addr *peer_endpoint, cons
     };
   }
 
-  address_unmap_ipv4(&endpoint);
+  if (!_io_socket_fd_in_range(context, fd))
+  {
+    close(fd);
+    return (struct io_socket_accept_result){ .status = IO_SOCKET_ACCEPT_FD_LIMIT };
+  }
 
-  int system_error;
-  struct io_socket *const socket =
-    _io_socket_adopt(context, fd, IO_SOCKET_STATE_TCP_CONNECTED, description, &system_error);
-  if (socket == NULL)
+  if (!_io_socket_configure_fd(fd, SOCK_STREAM))
+  {
+    const int system_error = errno;
+    close(fd);
     return (struct io_socket_accept_result)
     {
-      .status = system_error ? IO_SOCKET_ACCEPT_SETUP_FAILED : IO_SOCKET_ACCEPT_FD_LIMIT,
+      .status = IO_SOCKET_ACCEPT_SETUP_FAILED,
       .system_error = system_error
     };
+  }
 
+  address_unmap_ipv4(&endpoint);
+
+  struct io_socket *const socket =
+    _io_socket_adopt(context, fd, IO_SOCKET_STATE_TCP_CONNECTED, description);
   *peer_endpoint = endpoint;
   return (struct io_socket_accept_result){ .status = IO_SOCKET_ACCEPT_SUCCESS, .socket = socket };
 }

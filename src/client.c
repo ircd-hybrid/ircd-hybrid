@@ -989,7 +989,9 @@ _client_tls_handshake_complete(struct io_socket *socket, enum io_socket_tls_hand
   }
 
   assert(client->tls_cipher == NULL);
-  client->tls_cipher = io_strdup(io_socket_tls_get_cipher(socket));
+  char cipher[TLS_CIPHER_STRING_SIZE];
+  client->tls_cipher =
+    io_socket_tls_get_cipher(socket, cipher, sizeof(cipher)) ? io_strdup(cipher) : NULL;
 
   char fingerprint[TLS_CERTFP_STRING_SIZE];
   io_free(client->tls_certfp);

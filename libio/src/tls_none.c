@@ -42,10 +42,13 @@ tls_clear_config(void)
 {
 }
 
-const char *
-tls_session_get_cipher(const tls_data_t *tls_data)
+bool
+tls_session_get_cipher(const tls_data_t *tls_data, char *cipher, size_t cipher_size)
 {
-  return NULL;
+  if (cipher && cipher_size > 0)
+    cipher[0] = '\0';
+
+  return false;
 }
 
 tls_library_info_t

@@ -330,15 +330,17 @@ _server_establish_report_link(struct Client *client)
 
   if (client_has_tls(client))
   {
+    const char *const cipher = string_or_default(client->tls_cipher, "unknown");
+
     sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_ADMIN, SEND_TYPE_NOTICE,
                    "Link with %s established: [TLS: %s] (Capabilities: %s)",
-                   admin_client_name, client->tls_cipher, capabilities);
+                   admin_client_name, cipher, capabilities);
     sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_OPER, SEND_TYPE_NOTICE,
                    "Link with %s established: [TLS: %s] (Capabilities: %s)",
-                   oper_client_name, client->tls_cipher, capabilities);
+                   oper_client_name, cipher, capabilities);
 
     log_write(LOG_TYPE_IRCD, "Link with %s established: [TLS: %s] (Capabilities: %s)",
-              admin_client_name, client->tls_cipher, capabilities);
+              admin_client_name, cipher, capabilities);
   }
   else
   {

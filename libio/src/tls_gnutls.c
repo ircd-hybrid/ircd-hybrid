@@ -19,6 +19,7 @@
 #include <gnutls/x509.h>
 
 #include "io_hex.h"
+#include "io_string.h"
 #include "log.h"
 #include "memory.h"
 
@@ -163,17 +164,33 @@ tls_configure(const tls_config_t *config)
   return true;
 }
 
-const char *
-tls_session_get_cipher(const tls_data_t *tls_data)
+bool
+tls_session_get_cipher(const tls_data_t *tls_data, char *cipher, size_t cipher_size)
 {
-  static char buf[128];
+  if (cipher == NULL || cipher_size == 0)
+    return false;
 
-  snprintf(buf, sizeof(buf), "%s-%s-%s-%s",
-           gnutls_protocol_get_name(gnutls_protocol_get_version(tls_data->session)),
-           gnutls_kx_get_name(gnutls_kx_get(tls_data->session)),
-           gnutls_cipher_get_name(gnutls_cipher_get(tls_data->session)),
-           gnutls_mac_get_name(gnutls_mac_get(tls_data->session)));
-  return buf;
+  cipher[0] = '\0';
+
+  gnutls_session_t session = tls_data->session;
+  if (session == NULL)
+    return false;
+
+  const char *const version = gnutls_protocol_get_name(gnutls_protocol_get_version(session));
+  const char *const kx = gnutls_kx_get_name(gnutls_kx_get(session));
+  const char *const name = gnutls_cipher_get_name(gnutls_cipher_get(session));
+  const char *const mac = gnutls_mac_get_name(gnutls_mac_get(session));
+  if (string_is_empty(version) || string_is_empty(kx) || string_is_empty(name) || string_is_empty(mac))
+    return false;
+
+  const int written = snprintf(cipher, cipher_size, "%s-%s-%s-%s", version, kx, name, mac);
+  if (written < 0 || (size_t)written >= cipher_size)
+  {
+    cipher[0] = '\0';
+    return false;
+  }
+
+  return true;
 }
 
 tls_library_info_t

@@ -1005,6 +1005,18 @@ io_socket_tls_write(struct io_socket *socket, const char *buffer, size_t length,
 }
 
 bool
+io_socket_tls_get_cipher(const struct io_socket *socket, char *cipher, size_t cipher_size)
+{
+  if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
+    return tls_session_get_cipher(&socket->tls, cipher, cipher_size);
+
+  if (cipher && cipher_size > 0)
+    cipher[0] = '\0';
+
+  return false;
+}
+
+bool
 io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *socket, char *fingerprint, size_t fingerprint_size)
 {
   if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
@@ -1014,10 +1026,4 @@ io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *socket, char *f
     fingerprint[0] = '\0';
 
   return false;
-}
-
-const char *
-io_socket_tls_get_cipher(const struct io_socket *socket)
-{
-  return socket->tls_state == IO_SOCKET_TLS_ESTABLISHED ? tls_session_get_cipher(&socket->tls) : NULL;
 }

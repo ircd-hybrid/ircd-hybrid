@@ -253,7 +253,7 @@ user_welcome(struct Client *client)
   if (client_has_tls(client))
   {
     sendto_one_notice(client, &me, ":*** Connected securely via %s",
-                      client->tls_cipher);
+                      string_or_default(client->tls_cipher, "an unknown cipher"));
 
     if (!string_is_empty(client->tls_certfp))
       sendto_one_notice(client, &me, ":*** Your client certificate fingerprint is %s",

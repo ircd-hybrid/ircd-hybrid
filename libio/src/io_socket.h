@@ -86,6 +86,7 @@ typedef void (*io_socket_tls_handshake_callback_fn)(struct io_socket *, enum io_
 extern void io_socket_close(struct io_socket *);
 extern void io_socket_set_description_fmt(struct io_socket *, const char *, ...) IO_AFP(2,3);
 extern bool io_socket_errno_is_transient(int);
+extern bool io_socket_tls_get_cipher(const struct io_socket *, char *, size_t);
 extern bool io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *, char *, size_t);
 extern int io_socket_connect_tcp(struct io_socket *, const struct io_addr *, const struct io_addr *, io_socket_connect_callback_fn, void *, uintmax_t);
 extern int io_socket_context_destroy(struct io_socket_context *);
@@ -109,5 +110,4 @@ extern struct io_socket *io_socket_listen(struct io_socket_context *, const stru
 extern struct io_socket_context *io_socket_context_create(struct io_poll *, event_manager_t, size_t);
 extern const char *io_socket_accept_status_to_string(enum io_socket_accept_status);
 extern const char *io_socket_connect_status_to_string(enum io_socket_connect_status);
-extern const char *io_socket_tls_get_cipher(const struct io_socket *);
 #endif  /* INCLUDED_io_socket_h */

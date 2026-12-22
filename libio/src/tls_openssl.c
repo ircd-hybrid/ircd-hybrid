@@ -19,6 +19,7 @@
 #include <openssl/err.h>
 
 #include "io_hex.h"
+#include "io_string.h"
 #include "log.h"
 #include "memory.h"
 
@@ -190,14 +191,35 @@ tls_library_init(void)
 {
 }
 
-const char *
-tls_session_get_cipher(const tls_data_t *tls_data)
+bool
+tls_session_get_cipher(const tls_data_t *tls_data, char *cipher, size_t cipher_size)
 {
-  static char buf[128];
-  SSL *ssl = tls_data->session;
+  if (cipher == NULL || cipher_size == 0)
+    return false;
 
-  snprintf(buf, sizeof(buf), "%s-%s", SSL_get_version(ssl), SSL_get_cipher(ssl));
-  return buf;
+  cipher[0] = '\0';
+
+  const SSL *const ssl = tls_data->session;
+  if (ssl == NULL)
+    return false;
+
+  const SSL_CIPHER *const current_cipher = SSL_get_current_cipher(ssl);
+  if (current_cipher == NULL)
+    return false;
+
+  const char *const version = SSL_get_version(ssl);
+  const char *const name = SSL_CIPHER_get_name(current_cipher);
+  if (string_is_empty(version) || string_is_empty(name))
+    return false;
+
+  const int written = snprintf(cipher, cipher_size, "%s-%s", version, name);
+  if (written < 0 || (size_t)written >= cipher_size)
+  {
+    cipher[0] = '\0';
+    return false;
+  }
+
+  return true;
 }
 
 tls_library_info_t

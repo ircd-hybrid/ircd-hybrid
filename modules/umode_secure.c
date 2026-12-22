@@ -53,9 +53,10 @@ whois_send_hook(void *ctx_)
     return HOOK_FLOW_CONTINUE;
 
   char buf[IRCD_BUFSIZE];
-  snprintf(buf, sizeof(buf), ctx->target->tls_cipher ?
-           "is using a secure connection [%s]" :
-           "is using a secure connection", ctx->target->tls_cipher);
+  if (string_is_empty(ctx->target->tls_cipher))
+    strlcpy(buf, "is using a secure connection", sizeof(buf));
+  else
+    snprintf(buf, sizeof(buf), "is using a secure connection [%s]", ctx->target->tls_cipher);
   sendto_one_numeric(ctx->source, &me, RPL_WHOISSECURE, ctx->target->name, buf);
 
   if (!string_is_empty(ctx->target->tls_certfp))

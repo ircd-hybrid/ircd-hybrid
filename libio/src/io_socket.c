@@ -58,13 +58,22 @@ struct io_socket_tls_handshake
   void *context;
 };
 
+enum io_socket_state
+{
+  IO_SOCKET_STATE_TCP_NEW,
+  IO_SOCKET_STATE_TCP_CONNECTING,
+  IO_SOCKET_STATE_TCP_CONNECTED,
+  IO_SOCKET_STATE_TCP_FAILED,
+  IO_SOCKET_STATE_LISTENING,
+  IO_SOCKET_STATE_DATAGRAM
+};
+
 struct io_socket
 {
   struct io_socket_context *context;
   list_node_t node;
   int fd;
-  bool datagram;
-  bool connect_available;
+  enum io_socket_state state;
   char *description;
   tls_data_t tls;
   enum io_socket_tls_state tls_state;
@@ -155,7 +164,7 @@ io_socket_context_snapshot(const struct io_socket_context *context,
 }
 
 static bool
-_io_socket_configure(int fd, int protocol)
+_io_socket_configure(int fd, enum io_socket_state state)
 {
   if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
     return false;
@@ -164,7 +173,7 @@ _io_socket_configure(int fd, int protocol)
   if (status_flags == -1 || fcntl(fd, F_SETFL, status_flags | O_NONBLOCK) == -1)
     return false;
 
-  if (protocol == IPPROTO_TCP)
+  if (state != IO_SOCKET_STATE_DATAGRAM)
   {
     const int enabled = 1;
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof(enabled));
@@ -206,6 +215,7 @@ _io_socket_connect_operation_destroy(struct io_socket_connect_operation *operati
   assert(operation);
 
   struct io_socket *const socket = operation->socket;
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTING);
   assert(socket->connect_operation == operation);
   socket->connect_operation = NULL;
 
@@ -229,6 +239,7 @@ _io_socket_connect_complete(struct io_socket_connect_operation *operation, enum 
   void *const callback_context = operation->callback_context;
 
   _io_socket_connect_operation_destroy(operation);
+  socket->state = status == IO_SOCKET_CONNECT_SUCCESS ? IO_SOCKET_STATE_TCP_CONNECTED : IO_SOCKET_STATE_TCP_FAILED;
   callback(socket, status, system_error, callback_context);
 }
 
@@ -269,19 +280,20 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
   assert(remote_endpoint);
   assert(callback);
 
-  if (!socket->connect_available)
+  if (socket->state != IO_SOCKET_STATE_TCP_NEW)
   {
-    errno = socket->connect_operation ? EBUSY : EINVAL;
+    errno = socket->state == IO_SOCKET_STATE_TCP_CONNECTING ? EBUSY : EINVAL;
     return -1;
   }
 
-  socket->connect_available = false;
+  assert(socket->connect_operation == NULL);
 
   struct io_socket_connect_operation *const operation = io_calloc(sizeof(*operation));
   operation->socket = socket;
   operation->callback = callback;
   operation->callback_context = callback_context;
 
+  socket->state = IO_SOCKET_STATE_TCP_CONNECTING;
   socket->connect_operation = operation;
 
   const socklen_t remote_length = address_get_sockaddr_length(remote_endpoint);
@@ -368,9 +380,13 @@ io_socket_connect_status_to_string(enum io_socket_connect_status status)
 }
 
 static struct io_socket *
-_io_socket_adopt(struct io_socket_context *context, int fd, int protocol,
-                 const char *description, bool connect_available, int *system_error_out)
+_io_socket_adopt(struct io_socket_context *context, int fd, enum io_socket_state state,
+                 const char *description, int *system_error_out)
 {
+  assert(state == IO_SOCKET_STATE_TCP_NEW ||
+         state == IO_SOCKET_STATE_TCP_CONNECTED ||
+         state == IO_SOCKET_STATE_DATAGRAM);
+
   *system_error_out = 0;
 
   if (fd >= io_poll_fd_limit(context->poller))
@@ -379,7 +395,7 @@ _io_socket_adopt(struct io_socket_context *context, int fd, int protocol,
     return NULL;
   }
 
-  if (!_io_socket_configure(fd, protocol))
+  if (!_io_socket_configure(fd, state))
   {
     *system_error_out = errno;
     close(fd);
@@ -389,8 +405,7 @@ _io_socket_adopt(struct io_socket_context *context, int fd, int protocol,
   struct io_socket *const socket = io_calloc(sizeof(*socket));
   socket->context = context;
   socket->fd = fd;
-  socket->datagram = protocol == IPPROTO_UDP;
-  socket->connect_available = connect_available;
+  socket->state = state;
   if (description)
     socket->description = io_strndup(description, IO_SOCKET_DESCRIPTION_MAX);
 
@@ -399,9 +414,11 @@ _io_socket_adopt(struct io_socket_context *context, int fd, int protocol,
 }
 
 static struct io_socket *
-_io_socket_create(struct io_socket_context *context, int family, int socket_type, int protocol,
+_io_socket_create(struct io_socket_context *context, int family, enum io_socket_state state,
                   const char *description)
 {
+  assert(state == IO_SOCKET_STATE_TCP_NEW || state == IO_SOCKET_STATE_DATAGRAM);
+
   if (family != AF_INET && family != AF_INET6)
   {
     errno = EAFNOSUPPORT;
@@ -414,13 +431,14 @@ _io_socket_create(struct io_socket_context *context, int family, int socket_type
     return NULL;
   }
 
-  const int fd = socket(family, socket_type, protocol);
+  const bool datagram = state == IO_SOCKET_STATE_DATAGRAM;
+  const int fd = socket(family, datagram ? SOCK_DGRAM : SOCK_STREAM, datagram ? IPPROTO_UDP : IPPROTO_TCP);
   if (fd < 0)
     return NULL;
 
   int system_error;
   struct io_socket *const socket =
-    _io_socket_adopt(context, fd, protocol, description, protocol == IPPROTO_TCP, &system_error);
+    _io_socket_adopt(context, fd, state, description, &system_error);
   if (socket == NULL)
     errno = system_error ? system_error : EMFILE;
 
@@ -430,13 +448,13 @@ _io_socket_create(struct io_socket_context *context, int family, int socket_type
 struct io_socket *
 io_socket_create_tcp(struct io_socket_context *context, int family, const char *description)
 {
-  return _io_socket_create(context, family, SOCK_STREAM, IPPROTO_TCP, description);
+  return _io_socket_create(context, family, IO_SOCKET_STATE_TCP_NEW, description);
 }
 
 struct io_socket *
 io_socket_create_udp(struct io_socket_context *context, int family, const char *description)
 {
-  return _io_socket_create(context, family, SOCK_DGRAM, IPPROTO_UDP, description);
+  return _io_socket_create(context, family, IO_SOCKET_STATE_DATAGRAM, description);
 }
 
 static bool
@@ -488,10 +506,11 @@ io_socket_listen(struct io_socket_context *context, const struct io_addr *bind_a
       listen(listener->fd, backlog) == -1)
     goto fail;
 
+  listener->state = IO_SOCKET_STATE_LISTENING;
+
   if ((flags & IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT) && !_io_socket_enable_deferred_accept(listener->fd))
     goto fail;
 
-  listener->connect_available = false;
   return listener;
 
 fail:
@@ -501,12 +520,23 @@ fail:
   return NULL;
 }
 
+static void
+_io_socket_unwatch(struct io_socket *socket)
+{
+  io_poll_unwatch(socket->context->poller, socket->fd);
+  socket->read_watch = (struct io_socket_watch){ 0 };
+  socket->write_watch = (struct io_socket_watch){ 0 };
+}
+
 void
 io_socket_close(struct io_socket *socket)
 {
   struct io_socket_context *const context = socket->context;
 
-  io_poll_unwatch(context->poller, socket->fd);
+  assert((socket->state == IO_SOCKET_STATE_TCP_CONNECTING) == (socket->connect_operation != NULL));
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTED || socket->tls_state == IO_SOCKET_TLS_PLAINTEXT);
+
+  _io_socket_unwatch(socket);
 
   if (socket->connect_operation)
     _io_socket_connect_operation_destroy(socket->connect_operation);
@@ -543,6 +573,13 @@ io_socket_accept(struct io_socket *listener, struct io_addr *peer_endpoint, cons
 {
   assert(listener);
   assert(peer_endpoint);
+
+  if (listener->state != IO_SOCKET_STATE_LISTENING)
+    return (struct io_socket_accept_result)
+    {
+      .status = IO_SOCKET_ACCEPT_NOT_LISTENING,
+      .system_error = EINVAL
+    };
 
   struct io_socket_context *const context = listener->context;
 
@@ -599,7 +636,7 @@ io_socket_accept(struct io_socket *listener, struct io_addr *peer_endpoint, cons
 
   int system_error;
   struct io_socket *const socket =
-    _io_socket_adopt(context, fd, IPPROTO_TCP, description, false, &system_error);
+    _io_socket_adopt(context, fd, IO_SOCKET_STATE_TCP_CONNECTED, description, &system_error);
   if (socket == NULL)
     return (struct io_socket_accept_result)
     {
@@ -624,6 +661,7 @@ io_socket_accept_status_to_string(enum io_socket_accept_status status)
     case IO_SOCKET_ACCEPT_INVALID_PEER_ENDPOINT: return "invalid peer endpoint returned by accept()";
     case IO_SOCKET_ACCEPT_SYSCALL_FAILED:        return "accept() failed";
     case IO_SOCKET_ACCEPT_SETUP_FAILED:          return "accepted socket setup failed";
+    case IO_SOCKET_ACCEPT_NOT_LISTENING:         return "socket is not listening";
   }
 
   return "unknown socket accept status";
@@ -701,7 +739,7 @@ io_socket_recvfrom(struct io_socket *socket, void *buffer, size_t length, struct
   assert(buffer || length == 0);
   assert(source_endpoint);
 
-  if (!socket->datagram)
+  if (socket->state != IO_SOCKET_STATE_DATAGRAM)
   {
     errno = EOPNOTSUPP;
     return -1;
@@ -759,7 +797,7 @@ io_socket_sendto(struct io_socket *socket, const void *buffer, size_t length,
   assert(buffer || length == 0);
   assert(destination_endpoint);
 
-  if (!socket->datagram)
+  if (socket->state != IO_SOCKET_STATE_DATAGRAM)
   {
     errno = EOPNOTSUPP;
     return -1;
@@ -820,16 +858,46 @@ _io_socket_write_ready(int fd, void *context)
 static int
 _io_socket_watch_set(struct io_socket *socket, bool write, io_socket_ready_callback_fn callback, void *context)
 {
-  if (socket->connect_operation || socket->tls_state == IO_SOCKET_TLS_HANDSHAKING)
-  {
-    errno = EBUSY;
-    return -1;
-  }
+  assert(socket);
 
   if (callback == NULL)
   {
     errno = EINVAL;
     return -1;
+  }
+
+  switch (socket->state)
+  {
+    case IO_SOCKET_STATE_TCP_NEW:
+    case IO_SOCKET_STATE_TCP_FAILED:
+      errno = ENOTCONN;
+      return -1;
+    case IO_SOCKET_STATE_TCP_CONNECTING:
+      errno = EBUSY;
+      return -1;
+    case IO_SOCKET_STATE_LISTENING:
+      if (write)
+      {
+        errno = EOPNOTSUPP;
+        return -1;
+      }
+      break;
+    case IO_SOCKET_STATE_TCP_CONNECTED:
+    case IO_SOCKET_STATE_DATAGRAM:
+      break;
+  }
+
+  switch (socket->tls_state)
+  {
+    case IO_SOCKET_TLS_PLAINTEXT:
+    case IO_SOCKET_TLS_ESTABLISHED:
+      break;
+    case IO_SOCKET_TLS_HANDSHAKING:
+      errno = EBUSY;
+      return -1;
+    case IO_SOCKET_TLS_FAILED:
+      errno = ENOTCONN;
+      return -1;
   }
 
   struct io_poll *const poller = socket->context->poller;
@@ -840,7 +908,6 @@ _io_socket_watch_set(struct io_socket *socket, bool write, io_socket_ready_callb
 
   struct io_socket_watch *const watch = write ? &socket->write_watch : &socket->read_watch;
   *watch = (struct io_socket_watch){ .callback = callback, .context = context };
-  socket->connect_available = false;
   return 0;
 }
 
@@ -862,6 +929,7 @@ _io_socket_tls_handshake_complete(struct io_socket *socket, enum io_socket_tls_h
 {
   const struct io_socket_tls_handshake handshake = socket->tls_handshake;
   assert(handshake.callback);
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTED);
   assert(socket->tls_state == IO_SOCKET_TLS_HANDSHAKING);
 
   socket->tls_handshake = (struct io_socket_tls_handshake){ 0 };
@@ -884,6 +952,7 @@ _io_socket_tls_handshake_ready(int fd, void *context)
 static void
 _io_socket_tls_handshake_step(struct io_socket *socket)
 {
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTED);
   assert(socket->tls_state == IO_SOCKET_TLS_HANDSHAKING);
   assert(socket->tls_handshake.callback);
 
@@ -922,10 +991,21 @@ io_socket_tls_handshake_async(struct io_socket *socket, tls_role_t role,
     return -1;
   }
 
-  if (socket->datagram)
+  switch (socket->state)
   {
-    errno = EOPNOTSUPP;
-    return -1;
+    case IO_SOCKET_STATE_TCP_NEW:
+    case IO_SOCKET_STATE_TCP_FAILED:
+      errno = ENOTCONN;
+      return -1;
+    case IO_SOCKET_STATE_TCP_CONNECTING:
+      errno = EBUSY;
+      return -1;
+    case IO_SOCKET_STATE_LISTENING:
+    case IO_SOCKET_STATE_DATAGRAM:
+      errno = EOPNOTSUPP;
+      return -1;
+    case IO_SOCKET_STATE_TCP_CONNECTED:
+      break;
   }
 
   if (socket->tls_state != IO_SOCKET_TLS_PLAINTEXT)
@@ -934,13 +1014,12 @@ io_socket_tls_handshake_async(struct io_socket *socket, tls_role_t role,
     return -1;
   }
 
-  if (socket->connect_operation || socket->read_watch.callback || socket->write_watch.callback)
+  if (socket->read_watch.callback || socket->write_watch.callback)
   {
     errno = EBUSY;
     return -1;
   }
 
-  socket->connect_available = false;
   socket->tls_state = IO_SOCKET_TLS_HANDSHAKING;
   socket->tls_handshake = (struct io_socket_tls_handshake){ .callback = callback, .context = callback_context };
 
@@ -964,8 +1043,18 @@ io_socket_tls_get_state(const struct io_socket *socket)
 static ssize_t
 _io_socket_tls_record_result(struct io_socket *socket, ssize_t result)
 {
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTED);
+  assert(socket->tls_state == IO_SOCKET_TLS_ESTABLISHED);
+
   if (result < 0 && !io_socket_errno_is_transient(errno))
+  {
+    const int system_error = errno;
+
     socket->tls_state = IO_SOCKET_TLS_FAILED;
+    _io_socket_unwatch(socket);
+
+    errno = system_error;
+  }
 
   return result;
 }

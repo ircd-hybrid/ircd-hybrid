@@ -426,7 +426,7 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
 }
 
 bool
-tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
+tls_session_get_peer_certificate_fingerprint(const tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
 {
   if (fingerprint == NULL || fingerprint_size == 0)
     return false;
@@ -436,7 +436,7 @@ tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerp
   if (fingerprint_size < TLS_CERTFP_STRING_SIZE || tls_data->session == NULL)
     return false;
 
-  WOLFSSL *ssl = tls_data->session;
+  WOLFSSL *const ssl = tls_data->session;
 
   WOLFSSL_X509 *cert = wolfSSL_get_peer_certificate(ssl);
   if (cert == NULL)

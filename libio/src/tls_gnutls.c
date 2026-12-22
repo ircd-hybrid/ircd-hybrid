@@ -390,7 +390,7 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
 }
 
 bool
-tls_session_get_peer_certificate_fingerprint(tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
+tls_session_get_peer_certificate_fingerprint(const tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
 {
   if (fingerprint == NULL || fingerprint_size == 0)
     return false;

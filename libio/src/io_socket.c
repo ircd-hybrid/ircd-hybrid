@@ -1103,7 +1103,7 @@ io_socket_tls_get_cipher(const struct io_socket *socket, char *cipher, size_t ci
 }
 
 bool
-io_socket_tls_get_peer_certificate_fingerprint(struct io_socket *socket, char *fingerprint, size_t fingerprint_size)
+io_socket_tls_get_peer_certificate_fingerprint(const struct io_socket *socket, char *fingerprint, size_t fingerprint_size)
 {
   if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
     return tls_session_get_peer_certificate_fingerprint(&socket->tls, fingerprint, fingerprint_size);

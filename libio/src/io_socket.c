@@ -28,15 +28,6 @@
 #include "memory.h"
 #include "tls_internal.h"
 
-struct io_socket_connect_operation
-{
-  struct io_socket *socket;
-  io_socket_connect_callback_fn callback;
-  void *callback_context;
-  event_handle_t timeout_event;
-  bool interrupted;
-};
-
 struct io_socket_context
 {
   struct io_poll *poller;
@@ -51,10 +42,24 @@ struct io_socket_watch
   void *context;
 };
 
-struct io_socket_tls_handshake
+struct io_socket_connect_operation
+{
+  io_socket_connect_callback_fn callback;
+  void *context;
+  event_handle_t timeout_event;
+  bool interrupted;
+};
+
+struct io_socket_tls_handshake_operation
 {
   io_socket_tls_handshake_callback_fn callback;
   void *context;
+};
+
+union io_socket_operation
+{
+  struct io_socket_connect_operation connect;
+  struct io_socket_tls_handshake_operation tls_handshake;
 };
 
 enum io_socket_state
@@ -76,8 +81,7 @@ struct io_socket
   char *description;
   tls_data_t tls;
   enum io_socket_tls_state tls_state;
-  struct io_socket_tls_handshake tls_handshake;
-  struct io_socket_connect_operation *connect_operation;
+  union io_socket_operation operation;
   struct io_socket_watch read_watch;
   struct io_socket_watch write_watch;
 };
@@ -217,67 +221,62 @@ _io_socket_unwatch(struct io_socket *socket)
 }
 
 static void
-_io_socket_connect_operation_destroy(struct io_socket_connect_operation *operation)
+_io_socket_operation_clear(struct io_socket *socket)
 {
-  assert(operation);
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTING || socket->tls_state == IO_SOCKET_TLS_HANDSHAKING);
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTED || socket->tls_state == IO_SOCKET_TLS_PLAINTEXT);
 
-  struct io_socket *const socket = operation->socket;
-  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTING);
-  assert(socket->connect_operation == operation);
-  socket->connect_operation = NULL;
+  _io_socket_unwatch(socket);
 
-  if (operation->timeout_event)
-    event_destroy(operation->timeout_event);
+  if (socket->state == IO_SOCKET_STATE_TCP_CONNECTING && socket->operation.connect.timeout_event)
+    event_destroy(socket->operation.connect.timeout_event);
 
-  io_free(operation);
+  socket->operation = (union io_socket_operation){ 0 };
 }
 
 static void
-_io_socket_connect_complete(struct io_socket_connect_operation *operation, enum io_socket_connect_status status,
+_io_socket_connect_complete(struct io_socket *socket, enum io_socket_connect_status status,
                             int system_error)
 {
-  assert(operation);
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTING);
+  assert(socket->tls_state == IO_SOCKET_TLS_PLAINTEXT);
+  assert(socket->operation.connect.callback);
 
-  struct io_socket *const socket = operation->socket;
-  const io_socket_connect_callback_fn callback = operation->callback;
-  void *const callback_context = operation->callback_context;
+  const io_socket_connect_callback_fn callback = socket->operation.connect.callback;
+  void *const context = socket->operation.connect.context;
 
-  _io_socket_connect_operation_destroy(operation);
+  _io_socket_operation_clear(socket);
   socket->state = status == IO_SOCKET_CONNECT_SUCCESS ? IO_SOCKET_STATE_TCP_CONNECTED : IO_SOCKET_STATE_TCP_FAILED;
-  callback(socket, status, system_error, callback_context);
+  callback(socket, status, system_error, context);
 }
 
 static void
 _io_socket_connect_on_timeout(void *context)
 {
-  struct io_socket_connect_operation *const operation = context;
-  assert(operation);
-
-  /* The connect watch has not been consumed by readiness dispatch. */
-  _io_socket_unwatch(operation->socket);
-  _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_TIMED_OUT, 0);
+  _io_socket_connect_complete(context, IO_SOCKET_CONNECT_TIMED_OUT, 0);
 }
 
 static void
 _io_socket_connect_on_write_ready(int fd, void *context)
 {
-  struct io_socket_connect_operation *const operation = context;
-  assert(operation && operation->socket->fd == fd);
+  struct io_socket *const socket = context;
+  assert(socket->fd == fd);
+  assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTING);
 
   int system_error = 0;
   socklen_t option_length = sizeof(system_error);
   if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &system_error, &option_length) == -1)
     system_error = errno;
-  else if (system_error == 0 && operation->interrupted)
+  else if (system_error == 0 && socket->operation.connect.interrupted)
   {
     struct io_addr peer_endpoint;
-    if (io_socket_get_peer_endpoint(operation->socket, &peer_endpoint) == -1)
+    if (io_socket_get_peer_endpoint(socket, &peer_endpoint) == -1)
       system_error = errno;
   }
 
   const enum io_socket_connect_status status =
     system_error == 0 ? IO_SOCKET_CONNECT_SUCCESS : IO_SOCKET_CONNECT_FAILED;
-  _io_socket_connect_complete(operation, status, system_error);
+  _io_socket_connect_complete(socket, status, system_error);
 }
 
 int
@@ -295,26 +294,22 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
     return -1;
   }
 
-  assert(socket->connect_operation == NULL);
+  assert(socket->tls_state == IO_SOCKET_TLS_PLAINTEXT);
 
-  struct io_socket_connect_operation *const operation = io_calloc(sizeof(*operation));
-  operation->socket = socket;
-  operation->callback = callback;
-  operation->callback_context = callback_context;
-
+  struct io_socket_connect_operation *const operation = &socket->operation.connect;
+  *operation = (struct io_socket_connect_operation){ .callback = callback, .context = callback_context };
   socket->state = IO_SOCKET_STATE_TCP_CONNECTING;
-  socket->connect_operation = operation;
 
   const socklen_t remote_length = address_get_sockaddr_length(remote_endpoint);
   if (remote_length == 0)
   {
-    _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, EAFNOSUPPORT);
+    _io_socket_connect_complete(socket, IO_SOCKET_CONNECT_FAILED, EAFNOSUPPORT);
     return 0;
   }
 
   if (address_get_port(remote_endpoint) == 0)
   {
-    _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, EINVAL);
+    _io_socket_connect_complete(socket, IO_SOCKET_CONNECT_FAILED, EINVAL);
     return 0;
   }
 
@@ -323,13 +318,13 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
     const socklen_t local_length = address_get_sockaddr_length(local_endpoint);
     if (local_length == 0)
     {
-      _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_BIND_FAILED, EAFNOSUPPORT);
+      _io_socket_connect_complete(socket, IO_SOCKET_CONNECT_BIND_FAILED, EAFNOSUPPORT);
       return 0;
     }
 
     if (bind(socket->fd, address_get_sockaddr(local_endpoint), local_length) == -1)
     {
-      _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_BIND_FAILED, errno);
+      _io_socket_connect_complete(socket, IO_SOCKET_CONNECT_BIND_FAILED, errno);
       return 0;
     }
   }
@@ -338,17 +333,17 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
   {
     operation->timeout_event =
       event_create(socket->context->event_manager, "io_socket_connect_timeout", _io_socket_connect_on_timeout,
-                   timeout_ms, true, operation);
+                   timeout_ms, true, socket);
     if (operation->timeout_event == NULL || event_schedule(operation->timeout_event) != EVENT_SUCCESS)
     {
-      _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_TIMER_FAILED, 0);
+      _io_socket_connect_complete(socket, IO_SOCKET_CONNECT_TIMER_FAILED, 0);
       return 0;
     }
   }
 
   if (connect(socket->fd, address_get_sockaddr(remote_endpoint), remote_length) == 0)
   {
-    _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_SUCCESS, 0);
+    _io_socket_connect_complete(socket, IO_SOCKET_CONNECT_SUCCESS, 0);
     return 0;
   }
 
@@ -361,12 +356,12 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
       operation->interrupted = true;
       break;
     default:
-      _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_FAILED, system_error);
+      _io_socket_connect_complete(socket, IO_SOCKET_CONNECT_FAILED, system_error);
       return 0;
   }
 
-  if (io_poll_watch_write(socket->context->poller, socket->fd, _io_socket_connect_on_write_ready, operation) == -1)
-    _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_WATCH_FAILED, errno);
+  if (io_poll_watch_write(socket->context->poller, socket->fd, _io_socket_connect_on_write_ready, socket) == -1)
+    _io_socket_connect_complete(socket, IO_SOCKET_CONNECT_WATCH_FAILED, errno);
 
   return 0;
 }
@@ -533,13 +528,12 @@ io_socket_close(struct io_socket *socket)
 {
   struct io_socket_context *const context = socket->context;
 
-  assert((socket->state == IO_SOCKET_STATE_TCP_CONNECTING) == (socket->connect_operation != NULL));
   assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTED || socket->tls_state == IO_SOCKET_TLS_PLAINTEXT);
 
-  _io_socket_unwatch(socket);
-
-  if (socket->connect_operation)
-    _io_socket_connect_operation_destroy(socket->connect_operation);
+  if (socket->state == IO_SOCKET_STATE_TCP_CONNECTING || socket->tls_state == IO_SOCKET_TLS_HANDSHAKING)
+    _io_socket_operation_clear(socket);
+  else
+    _io_socket_unwatch(socket);
 
   if (socket->tls_state == IO_SOCKET_TLS_ESTABLISHED)
     tls_session_close_notify(&socket->tls);
@@ -927,14 +921,16 @@ static void
 _io_socket_tls_handshake_complete(struct io_socket *socket, enum io_socket_tls_handshake_status status,
                                   int system_error, const char *tls_error)
 {
-  const struct io_socket_tls_handshake handshake = socket->tls_handshake;
-  assert(handshake.callback);
   assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTED);
   assert(socket->tls_state == IO_SOCKET_TLS_HANDSHAKING);
+  assert(socket->operation.tls_handshake.callback);
 
-  socket->tls_handshake = (struct io_socket_tls_handshake){ 0 };
+  const io_socket_tls_handshake_callback_fn callback = socket->operation.tls_handshake.callback;
+  void *const context = socket->operation.tls_handshake.context;
+
+  _io_socket_operation_clear(socket);
   socket->tls_state = status == IO_SOCKET_TLS_HANDSHAKE_SUCCESS ? IO_SOCKET_TLS_ESTABLISHED : IO_SOCKET_TLS_FAILED;
-  handshake.callback(socket, status, system_error, tls_error, handshake.context);
+  callback(socket, status, system_error, tls_error, context);
 }
 
 static void _io_socket_tls_handshake_step(struct io_socket *);
@@ -954,7 +950,7 @@ _io_socket_tls_handshake_step(struct io_socket *socket)
 {
   assert(socket->state == IO_SOCKET_STATE_TCP_CONNECTED);
   assert(socket->tls_state == IO_SOCKET_TLS_HANDSHAKING);
-  assert(socket->tls_handshake.callback);
+  assert(socket->operation.tls_handshake.callback);
 
   struct io_poll *const poller = socket->context->poller;
   const char *tls_error = NULL;
@@ -1020,8 +1016,9 @@ io_socket_tls_handshake_async(struct io_socket *socket, tls_role_t role,
     return -1;
   }
 
+  socket->operation.tls_handshake =
+    (struct io_socket_tls_handshake_operation){ .callback = callback, .context = callback_context };
   socket->tls_state = IO_SOCKET_TLS_HANDSHAKING;
-  socket->tls_handshake = (struct io_socket_tls_handshake){ .callback = callback, .context = callback_context };
 
   errno = 0;
   if (!tls_session_init(&socket->tls, socket->fd, role))

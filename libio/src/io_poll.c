@@ -147,7 +147,7 @@ io_poll_remove_interests(struct io_poll *poller, int fd, struct io_poll_fd_state
 
 static int
 io_poll_watch_set(struct io_poll *poller, int fd, unsigned int interest,
-                  io_poll_handler_fn handler, void *context, uint64_t *watch_id)
+                  io_poll_handler_fn handler, void *context)
 {
   struct io_poll_fd_state *const state = io_poll_fd_state_find(poller, fd);
   if (state == NULL || handler == NULL)
@@ -169,34 +169,19 @@ io_poll_watch_set(struct io_poll *poller, int fd, unsigned int interest,
   struct io_poll_watch *const watch = interest == IO_POLL_EVENT_READ ? &state->read : &state->write;
   *watch = (struct io_poll_watch){ .handler = handler, .context = context, .id = poller->last_watch_id };
 
-  if (watch_id)
-    *watch_id = watch->id;
-
   return 0;
 }
 
 int
 io_poll_watch_read(struct io_poll *poller, int fd, io_poll_handler_fn handler, void *context)
 {
-  return io_poll_watch_set(poller, fd, IO_POLL_EVENT_READ, handler, context, NULL);
+  return io_poll_watch_set(poller, fd, IO_POLL_EVENT_READ, handler, context);
 }
 
 int
-io_poll_watch_write(struct io_poll *poller, int fd, io_poll_handler_fn handler, void *context,
-                    uint64_t *watch_id)
+io_poll_watch_write(struct io_poll *poller, int fd, io_poll_handler_fn handler, void *context)
 {
-  return io_poll_watch_set(poller, fd, IO_POLL_EVENT_WRITE, handler, context, watch_id);
-}
-
-void
-io_poll_unwatch_write(struct io_poll *poller, int fd, uint64_t watch_id)
-{
-  struct io_poll_fd_state *const state = io_poll_fd_state_find(poller, fd);
-  if (state == NULL || watch_id == 0 || state->write.id != watch_id)
-    return;
-
-  state->write = (struct io_poll_watch){ 0 };
-  io_poll_remove_interests(poller, fd, state, IO_POLL_EVENT_WRITE);
+  return io_poll_watch_set(poller, fd, IO_POLL_EVENT_WRITE, handler, context);
 }
 
 void

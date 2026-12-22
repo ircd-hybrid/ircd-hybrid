@@ -34,7 +34,6 @@ struct io_socket_connect_operation
   io_socket_connect_callback_fn callback;
   void *callback_context;
   event_handle_t timeout_event;
-  uint64_t write_watch_id;
   bool interrupted;
 };
 
@@ -210,6 +209,14 @@ io_socket_errno_is_transient(int error_code)
 }
 
 static void
+_io_socket_unwatch(struct io_socket *socket)
+{
+  io_poll_unwatch(socket->context->poller, socket->fd);
+  socket->read_watch = (struct io_socket_watch){ 0 };
+  socket->write_watch = (struct io_socket_watch){ 0 };
+}
+
+static void
 _io_socket_connect_operation_destroy(struct io_socket_connect_operation *operation)
 {
   assert(operation);
@@ -221,9 +228,6 @@ _io_socket_connect_operation_destroy(struct io_socket_connect_operation *operati
 
   if (operation->timeout_event)
     event_destroy(operation->timeout_event);
-
-  if (operation->write_watch_id)
-    io_poll_unwatch_write(socket->context->poller, socket->fd, operation->write_watch_id);
 
   io_free(operation);
 }
@@ -246,7 +250,12 @@ _io_socket_connect_complete(struct io_socket_connect_operation *operation, enum 
 static void
 _io_socket_connect_on_timeout(void *context)
 {
-  _io_socket_connect_complete(context, IO_SOCKET_CONNECT_TIMED_OUT, 0);
+  struct io_socket_connect_operation *const operation = context;
+  assert(operation);
+
+  /* The connect watch has not been consumed by readiness dispatch. */
+  _io_socket_unwatch(operation->socket);
+  _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_TIMED_OUT, 0);
 }
 
 static void
@@ -356,8 +365,7 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
       return 0;
   }
 
-  if (io_poll_watch_write(socket->context->poller, socket->fd, _io_socket_connect_on_write_ready,
-                          operation, &operation->write_watch_id) == -1)
+  if (io_poll_watch_write(socket->context->poller, socket->fd, _io_socket_connect_on_write_ready, operation) == -1)
     _io_socket_connect_complete(operation, IO_SOCKET_CONNECT_WATCH_FAILED, errno);
 
   return 0;
@@ -518,14 +526,6 @@ fail:
   io_socket_close(listener);
   errno = error;
   return NULL;
-}
-
-static void
-_io_socket_unwatch(struct io_socket *socket)
-{
-  io_poll_unwatch(socket->context->poller, socket->fd);
-  socket->read_watch = (struct io_socket_watch){ 0 };
-  socket->write_watch = (struct io_socket_watch){ 0 };
 }
 
 void
@@ -901,7 +901,7 @@ _io_socket_watch_set(struct io_socket *socket, bool write, io_socket_ready_callb
   }
 
   struct io_poll *const poller = socket->context->poller;
-  const int result = write ? io_poll_watch_write(poller, socket->fd, _io_socket_write_ready, socket, NULL) :
+  const int result = write ? io_poll_watch_write(poller, socket->fd, _io_socket_write_ready, socket) :
                              io_poll_watch_read(poller, socket->fd, _io_socket_read_ready, socket);
   if (result == -1)
     return -1;
@@ -968,7 +968,7 @@ _io_socket_tls_handshake_step(struct io_socket *socket)
         return;
       break;
     case TLS_HANDSHAKE_WANT_WRITE:
-      if (io_poll_watch_write(poller, socket->fd, _io_socket_tls_handshake_ready, socket, NULL) == 0)
+      if (io_poll_watch_write(poller, socket->fd, _io_socket_tls_handshake_ready, socket) == 0)
         return;
       break;
     case TLS_HANDSHAKE_ERROR:

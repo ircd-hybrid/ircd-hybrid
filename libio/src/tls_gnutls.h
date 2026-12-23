@@ -14,11 +14,11 @@
 
 #include <gnutls/gnutls.h>
 
-typedef struct tls_context *tls_context_t;
+struct tls_context;
 
-typedef struct
+struct tls_session
 {
-  gnutls_session_t session;
-  tls_context_t context;
-} tls_data_t;
+  gnutls_session_t handle;
+  struct tls_context *context;
+};
 #endif  /* INCLUDED_tls_gnutls_h */

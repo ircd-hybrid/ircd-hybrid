@@ -31,12 +31,12 @@ typedef enum tls_session_handshake_status
   TLS_HANDSHAKE_ERROR
 } tls_handshake_status_t;
 
-extern void tls_session_close_notify(tls_data_t *);
-extern void tls_session_deinit(tls_data_t *);
-extern bool tls_session_get_cipher(const tls_data_t *, char *, size_t);
-extern bool tls_session_get_peer_certificate_fingerprint(const tls_data_t *, char *, size_t);
-extern bool tls_session_init(tls_data_t *, int, tls_role_t);
-extern ssize_t tls_session_read(tls_data_t *, char *, size_t, bool *);
-extern ssize_t tls_session_write(tls_data_t *, const char *, size_t, bool *);
-extern tls_handshake_status_t tls_session_handshake(tls_data_t *, const char **);
+extern void tls_session_close_notify(struct tls_session *);
+extern void tls_session_deinit(struct tls_session *);
+extern bool tls_session_get_cipher(const struct tls_session *, char *, size_t);
+extern bool tls_session_get_peer_certificate_fingerprint(const struct tls_session *, char *, size_t);
+extern bool tls_session_init(struct tls_session *, int, tls_role_t);
+extern ssize_t tls_session_read(struct tls_session *, char *, size_t, bool *);
+extern ssize_t tls_session_write(struct tls_session *, const char *, size_t, bool *);
+extern tls_handshake_status_t tls_session_handshake(struct tls_session *, const char **);
 #endif  /* INCLUDED_tls_internal_h */

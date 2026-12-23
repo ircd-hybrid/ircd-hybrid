@@ -14,11 +14,11 @@
 
 #include <openssl/ssl.h>
 
-typedef struct tls_context *tls_context_t;
+struct tls_context;
 
-typedef struct
+struct tls_session
 {
-  SSL *session;
-  tls_context_t context;
-} tls_data_t;
+  SSL *handle;
+  struct tls_context *context;
+};
 #endif  /* INCLUDED_tls_openssl_h */

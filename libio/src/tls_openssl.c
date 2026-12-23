@@ -30,10 +30,10 @@ struct tls_context
   unsigned int ref_count;
 };
 
-static tls_context_t tls_ctx;
+static struct tls_context *tls_ctx;
 
 static void
-_tls_context_free(tls_context_t context)
+_tls_context_free(struct tls_context *context)
 {
   if (context->server_ctx)
     SSL_CTX_free(context->server_ctx);
@@ -44,13 +44,13 @@ _tls_context_free(tls_context_t context)
 }
 
 static void
-_tls_context_ref(tls_context_t context)
+_tls_context_ref(struct tls_context *context)
 {
   ++context->ref_count;
 }
 
 static void
-_tls_context_unref(tls_context_t context)
+_tls_context_unref(struct tls_context *context)
 {
   if (--context->ref_count == 0)
     _tls_context_free(context);
@@ -89,7 +89,7 @@ tls_is_configured(void)
 void
 tls_clear_config(void)
 {
-  tls_context_t context = tls_ctx;
+  struct tls_context *const context = tls_ctx;
 
   tls_ctx = NULL;
 
@@ -97,10 +97,10 @@ tls_clear_config(void)
     _tls_context_unref(context);
 }
 
-static tls_context_t
+static struct tls_context *
 _tls_context_new(void)
 {
-  tls_context_t context = io_calloc(sizeof(*context));
+  struct tls_context *const context = io_calloc(sizeof(*context));
   _tls_context_ref(context);
 
   ERR_clear_error();
@@ -166,7 +166,7 @@ tls_configure(const tls_config_t *config)
   if (config == NULL || config->certificate_file == NULL || config->private_key_file == NULL)
     return false;
 
-  tls_context_t context = _tls_context_new();
+  struct tls_context *const context = _tls_context_new();
   if (context == NULL)
     return false;
 
@@ -177,7 +177,7 @@ tls_configure(const tls_config_t *config)
     return false;
   }
 
-  tls_context_t old_context = tls_ctx;
+  struct tls_context *const old_context = tls_ctx;
   tls_ctx = context;
 
   if (old_context)
@@ -192,22 +192,22 @@ tls_library_init(void)
 }
 
 bool
-tls_session_get_cipher(const tls_data_t *tls_data, char *cipher, size_t cipher_size)
+tls_session_get_cipher(const struct tls_session *session, char *cipher, size_t cipher_size)
 {
   if (cipher == NULL || cipher_size == 0)
     return false;
 
   cipher[0] = '\0';
 
-  const SSL *const ssl = tls_data->session;
-  if (ssl == NULL)
+  const SSL *const handle = session->handle;
+  if (handle == NULL)
     return false;
 
-  const SSL_CIPHER *const current_cipher = SSL_get_current_cipher(ssl);
+  const SSL_CIPHER *const current_cipher = SSL_get_current_cipher(handle);
   if (current_cipher == NULL)
     return false;
 
-  const char *const version = SSL_get_version(ssl);
+  const char *const version = SSL_get_version(handle);
   const char *const name = SSL_CIPHER_get_name(current_cipher);
   if (string_is_empty(version) || string_is_empty(name))
     return false;
@@ -234,38 +234,38 @@ tls_library_get_info(void)
 }
 
 void
-tls_session_deinit(tls_data_t *tls_data)
+tls_session_deinit(struct tls_session *session)
 {
-  if (tls_data->session == NULL)
+  if (session->handle == NULL)
     return;
 
-  SSL *session = tls_data->session;
-  tls_context_t context = tls_data->context;
+  SSL *const handle = session->handle;
+  struct tls_context *const context = session->context;
 
-  tls_data->session = NULL;
-  tls_data->context = NULL;
+  session->handle = NULL;
+  session->context = NULL;
 
-  SSL_free(session);
+  SSL_free(handle);
   _tls_context_unref(context);
 }
 
 ssize_t
-tls_session_read(tls_data_t *tls_data, char *buf, size_t bufsize, bool *want_write)
+tls_session_read(struct tls_session *session, char *buf, size_t bufsize, bool *want_write)
 {
   *want_write = false;
 
   ERR_clear_error();
   errno = 0;
 
-  SSL *ssl = tls_data->session;
+  SSL *const handle = session->handle;
   size_t nread = 0;
-  const int ret = SSL_read_ex(ssl, buf, bufsize, &nread);
+  const int ret = SSL_read_ex(handle, buf, bufsize, &nread);
   if (ret == 1)
     return (ssize_t)nread;
 
   const int saved_errno = errno;
 
-  switch (SSL_get_error(ssl, ret))
+  switch (SSL_get_error(handle, ret))
   {
     case SSL_ERROR_WANT_READ:
       errno = EWOULDBLOCK;
@@ -288,22 +288,22 @@ tls_session_read(tls_data_t *tls_data, char *buf, size_t bufsize, bool *want_wri
 }
 
 ssize_t
-tls_session_write(tls_data_t *tls_data, const char *buf, size_t bufsize, bool *want_read)
+tls_session_write(struct tls_session *session, const char *buf, size_t bufsize, bool *want_read)
 {
   *want_read = false;
 
   ERR_clear_error();
   errno = 0;
 
-  SSL *ssl = tls_data->session;
+  SSL *const handle = session->handle;
   size_t nwritten = 0;
-  const int ret = SSL_write_ex(ssl, buf, bufsize, &nwritten);
+  const int ret = SSL_write_ex(handle, buf, bufsize, &nwritten);
   if (ret == 1)
     return (ssize_t)nwritten;
 
   const int saved_errno = errno;
 
-  switch (SSL_get_error(ssl, ret))
+  switch (SSL_get_error(handle, ret))
   {
     case SSL_ERROR_WANT_WRITE:
       errno = EWOULDBLOCK;
@@ -326,22 +326,22 @@ tls_session_write(tls_data_t *tls_data, const char *buf, size_t bufsize, bool *w
 }
 
 void
-tls_session_close_notify(tls_data_t *tls_data)
+tls_session_close_notify(struct tls_session *session)
 {
-  SSL *ssl = tls_data->session;
-  SSL_set_shutdown(ssl, SSL_RECEIVED_SHUTDOWN);
+  SSL *const handle = session->handle;
+  SSL_set_shutdown(handle, SSL_RECEIVED_SHUTDOWN);
 
-  if (SSL_shutdown(ssl) == 0)
-    SSL_shutdown(ssl);
+  if (SSL_shutdown(handle) == 0)
+    SSL_shutdown(handle);
 }
 
 bool
-tls_session_init(tls_data_t *tls_data, int fd, tls_role_t role)
+tls_session_init(struct tls_session *session, int fd, tls_role_t role)
 {
   if (tls_ctx == NULL)
     return false;
 
-  tls_context_t context = tls_ctx;
+  struct tls_context *const context = tls_ctx;
 
   SSL_CTX *ctx;
   switch (role)
@@ -358,44 +358,44 @@ tls_session_init(tls_data_t *tls_data, int fd, tls_role_t role)
 
   _tls_context_ref(context);
 
-  SSL *session = SSL_new(ctx);
-  if (session == NULL)
+  SSL *const handle = SSL_new(ctx);
+  if (handle == NULL)
     goto fail;
 
   if (role == TLS_ROLE_SERVER)
-    SSL_set_accept_state(session);
+    SSL_set_accept_state(handle);
   else
-    SSL_set_connect_state(session);
+    SSL_set_connect_state(handle);
 
-  if (SSL_set_fd(session, fd) != 1)
+  if (SSL_set_fd(handle, fd) != 1)
     goto fail;
 
-  tls_data->session = session;
-  tls_data->context = context;
+  session->handle = handle;
+  session->context = context;
   return true;
 
 fail:
-  if (session)
-    SSL_free(session);
+  if (handle)
+    SSL_free(handle);
 
   _tls_context_unref(context);
   return false;
 }
 
 tls_handshake_status_t
-tls_session_handshake(tls_data_t *tls_data, const char **errstr)
+tls_session_handshake(struct tls_session *session, const char **errstr)
 {
   if (errstr)
     *errstr = NULL;
 
   ERR_clear_error();
 
-  SSL *ssl = tls_data->session;
-  const int ret = SSL_do_handshake(ssl);
+  SSL *const handle = session->handle;
+  const int ret = SSL_do_handshake(handle);
   if (ret == 1)
     return TLS_HANDSHAKE_DONE;
 
-  switch (SSL_get_error(ssl, ret))
+  switch (SSL_get_error(handle, ret))
   {
     case SSL_ERROR_WANT_READ:
       return TLS_HANDSHAKE_WANT_READ;
@@ -428,19 +428,19 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
 }
 
 bool
-tls_session_get_peer_certificate_fingerprint(const tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
+tls_session_get_peer_certificate_fingerprint(const struct tls_session *session, char *fingerprint, size_t fingerprint_size)
 {
   if (fingerprint == NULL || fingerprint_size == 0)
     return false;
 
   fingerprint[0] = '\0';
 
-  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || tls_data->session == NULL)
+  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || session->handle == NULL)
     return false;
 
-  const SSL *const ssl = tls_data->session;
+  const SSL *const handle = session->handle;
 
-  const X509 *cert = SSL_get0_peer_certificate(ssl);
+  const X509 *cert = SSL_get0_peer_certificate(handle);
   if (cert == NULL)
     return false;
 

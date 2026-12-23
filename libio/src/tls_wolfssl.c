@@ -35,10 +35,10 @@ struct tls_context
   unsigned int ref_count;
 };
 
-static tls_context_t tls_ctx;
+static struct tls_context *tls_ctx;
 
 static void
-_tls_context_free(tls_context_t context)
+_tls_context_free(struct tls_context *context)
 {
   if (context->server_ctx)
     wolfSSL_CTX_free(context->server_ctx);
@@ -49,13 +49,13 @@ _tls_context_free(tls_context_t context)
 }
 
 static void
-_tls_context_ref(tls_context_t context)
+_tls_context_ref(struct tls_context *context)
 {
   ++context->ref_count;
 }
 
 static void
-_tls_context_unref(tls_context_t context)
+_tls_context_unref(struct tls_context *context)
 {
   if (--context->ref_count == 0)
     _tls_context_free(context);
@@ -94,7 +94,7 @@ tls_is_configured(void)
 void
 tls_clear_config(void)
 {
-  tls_context_t context = tls_ctx;
+  struct tls_context *const context = tls_ctx;
 
   tls_ctx = NULL;
 
@@ -102,10 +102,10 @@ tls_clear_config(void)
     _tls_context_unref(context);
 }
 
-static tls_context_t
+static struct tls_context *
 _tls_context_new(void)
 {
-  tls_context_t context = io_calloc(sizeof(*context));
+  struct tls_context *const context = io_calloc(sizeof(*context));
   _tls_context_ref(context);
 
   wolfSSL_ERR_clear_error();
@@ -139,7 +139,7 @@ fail:
 }
 
 static bool
-_tls_context_load_credentials(tls_context_t context, const tls_config_t *config)
+_tls_context_load_credentials(struct tls_context *context, const tls_config_t *config)
 {
   wolfSSL_ERR_clear_error();
 
@@ -173,7 +173,7 @@ tls_configure(const tls_config_t *config)
   if (config == NULL || config->certificate_file == NULL || config->private_key_file == NULL)
     return false;
 
-  tls_context_t context = _tls_context_new();
+  struct tls_context *const context = _tls_context_new();
   if (context == NULL)
     return false;
 
@@ -183,7 +183,7 @@ tls_configure(const tls_config_t *config)
     return false;
   }
 
-  tls_context_t old_context = tls_ctx;
+  struct tls_context *const old_context = tls_ctx;
   tls_ctx = context;
 
   if (old_context)
@@ -200,19 +200,19 @@ tls_library_init(void)
 }
 
 bool
-tls_session_get_cipher(const tls_data_t *tls_data, char *cipher, size_t cipher_size)
+tls_session_get_cipher(const struct tls_session *session, char *cipher, size_t cipher_size)
 {
   if (cipher == NULL || cipher_size == 0)
     return false;
 
   cipher[0] = '\0';
 
-  WOLFSSL *const ssl = tls_data->session;
-  if (ssl == NULL)
+  WOLFSSL *const handle = session->handle;
+  if (handle == NULL)
     return false;
 
-  const char *const version = wolfSSL_get_version(ssl);
-  const char *const name = wolfSSL_get_cipher(ssl);
+  const char *const version = wolfSSL_get_version(handle);
+  const char *const name = wolfSSL_get_cipher(handle);
   if (string_is_empty(version) || string_is_empty(name) || strcmp(name, "None") == 0)
     return false;
 
@@ -238,39 +238,39 @@ tls_library_get_info(void)
 }
 
 void
-tls_session_deinit(tls_data_t *tls_data)
+tls_session_deinit(struct tls_session *session)
 {
-  if (tls_data->session == NULL)
+  if (session->handle == NULL)
     return;
 
-  WOLFSSL *session = tls_data->session;
-  tls_context_t context = tls_data->context;
+  WOLFSSL *const handle = session->handle;
+  struct tls_context *const context = session->context;
 
-  tls_data->session = NULL;
-  tls_data->context = NULL;
+  session->handle = NULL;
+  session->context = NULL;
 
-  wolfSSL_free(session);
+  wolfSSL_free(handle);
   _tls_context_unref(context);
 }
 
 ssize_t
-tls_session_read(tls_data_t *tls_data, char *buf, size_t bufsize, bool *want_write)
+tls_session_read(struct tls_session *session, char *buf, size_t bufsize, bool *want_write)
 {
   *want_write = false;
 
-  WOLFSSL *ssl = tls_data->session;
+  WOLFSSL *const handle = session->handle;
   const int size = bufsize > INT_MAX ? INT_MAX : (int)bufsize;
 
   errno = 0;
 
   /* TODO: Use wolfSSL_read_ex() once wolfSSL >= 5.8.0 is required. */
-  const int ret = wolfSSL_read(ssl, buf, size);
+  const int ret = wolfSSL_read(handle, buf, size);
   if (ret > 0)
     return ret;
 
   const int saved_errno = errno;
 
-  switch (wolfSSL_get_error(ssl, ret))
+  switch (wolfSSL_get_error(handle, ret))
   {
     case WOLFSSL_ERROR_WANT_READ:
       errno = EWOULDBLOCK;
@@ -292,23 +292,23 @@ tls_session_read(tls_data_t *tls_data, char *buf, size_t bufsize, bool *want_wri
 }
 
 ssize_t
-tls_session_write(tls_data_t *tls_data, const char *buf, size_t bufsize, bool *want_read)
+tls_session_write(struct tls_session *session, const char *buf, size_t bufsize, bool *want_read)
 {
   *want_read = false;
 
-  WOLFSSL *ssl = tls_data->session;
+  WOLFSSL *const handle = session->handle;
   const int size = bufsize > INT_MAX ? INT_MAX : (int)bufsize;
 
   errno = 0;
 
   /* TODO: Use wolfSSL_write_ex() once wolfSSL >= 5.8.0 is required. */
-  const int ret = wolfSSL_write(ssl, buf, size);
+  const int ret = wolfSSL_write(handle, buf, size);
   if (ret > 0)
     return ret;
 
   const int saved_errno = errno;
 
-  switch (wolfSSL_get_error(ssl, ret))
+  switch (wolfSSL_get_error(handle, ret))
   {
     case WOLFSSL_ERROR_WANT_WRITE:
       errno = EWOULDBLOCK;
@@ -330,22 +330,22 @@ tls_session_write(tls_data_t *tls_data, const char *buf, size_t bufsize, bool *w
 }
 
 void
-tls_session_close_notify(tls_data_t *tls_data)
+tls_session_close_notify(struct tls_session *session)
 {
-  WOLFSSL *ssl = tls_data->session;
+  WOLFSSL *const handle = session->handle;
 
-  int ret = wolfSSL_shutdown(ssl);
+  int ret = wolfSSL_shutdown(handle);
   if (ret == WOLFSSL_SHUTDOWN_NOT_DONE)
-    wolfSSL_shutdown(ssl);
+    wolfSSL_shutdown(handle);
 }
 
 bool
-tls_session_init(tls_data_t *tls_data, int fd, tls_role_t role)
+tls_session_init(struct tls_session *session, int fd, tls_role_t role)
 {
   if (tls_ctx == NULL)
     return false;
 
-  tls_context_t context = tls_ctx;
+  struct tls_context *const context = tls_ctx;
 
   WOLFSSL_CTX *ctx;
   switch (role)
@@ -362,42 +362,42 @@ tls_session_init(tls_data_t *tls_data, int fd, tls_role_t role)
 
   _tls_context_ref(context);
 
-  WOLFSSL *session = wolfSSL_new(ctx);
-  if (session == NULL)
+  WOLFSSL *const handle = wolfSSL_new(ctx);
+  if (handle == NULL)
     goto fail;
 
   if (role == TLS_ROLE_SERVER)
-    wolfSSL_set_accept_state(session);
+    wolfSSL_set_accept_state(handle);
   else
-    wolfSSL_set_connect_state(session);
+    wolfSSL_set_connect_state(handle);
 
-  if (wolfSSL_set_fd(session, fd) != WOLFSSL_SUCCESS)
+  if (wolfSSL_set_fd(handle, fd) != WOLFSSL_SUCCESS)
     goto fail;
 
-  tls_data->session = session;
-  tls_data->context = context;
+  session->handle = handle;
+  session->context = context;
   return true;
 
 fail:
-  if (session)
-    wolfSSL_free(session);
+  if (handle)
+    wolfSSL_free(handle);
 
   _tls_context_unref(context);
   return false;
 }
 
 tls_handshake_status_t
-tls_session_handshake(tls_data_t *tls_data, const char **errstr)
+tls_session_handshake(struct tls_session *session, const char **errstr)
 {
   if (errstr)
     *errstr = NULL;
 
-  WOLFSSL *ssl = tls_data->session;
-  const int ret = wolfSSL_negotiate(ssl);
+  WOLFSSL *const handle = session->handle;
+  const int ret = wolfSSL_negotiate(handle);
   if (ret == WOLFSSL_SUCCESS)
     return TLS_HANDSHAKE_DONE;
 
-  const int error = wolfSSL_get_error(ssl, ret);
+  const int error = wolfSSL_get_error(handle, ret);
   switch (error)
   {
     case WOLFSSL_ERROR_WANT_READ:
@@ -426,19 +426,19 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
 }
 
 bool
-tls_session_get_peer_certificate_fingerprint(const tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
+tls_session_get_peer_certificate_fingerprint(const struct tls_session *session, char *fingerprint, size_t fingerprint_size)
 {
   if (fingerprint == NULL || fingerprint_size == 0)
     return false;
 
   fingerprint[0] = '\0';
 
-  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || tls_data->session == NULL)
+  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || session->handle == NULL)
     return false;
 
-  WOLFSSL *const ssl = tls_data->session;
+  WOLFSSL *const handle = session->handle;
 
-  WOLFSSL_X509 *cert = wolfSSL_get_peer_certificate(ssl);
+  WOLFSSL_X509 *cert = wolfSSL_get_peer_certificate(handle);
   if (cert == NULL)
     return false;
 

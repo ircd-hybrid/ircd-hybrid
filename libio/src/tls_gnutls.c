@@ -36,10 +36,10 @@ static const char tls_priority_overrides[] =
   "-VERS-TLS1.1:"
   "%SERVER_PRECEDENCE";
 
-static tls_context_t tls_ctx;
+static struct tls_context *tls_ctx;
 
 static void
-_tls_context_free(tls_context_t context)
+_tls_context_free(struct tls_context *context)
 {
   if (context->priorities)
     gnutls_priority_deinit(context->priorities);
@@ -50,13 +50,13 @@ _tls_context_free(tls_context_t context)
 }
 
 static void
-_tls_context_ref(tls_context_t context)
+_tls_context_ref(struct tls_context *context)
 {
   ++context->ref_count;
 }
 
 static void
-_tls_context_unref(tls_context_t context)
+_tls_context_unref(struct tls_context *context)
 {
   if (--context->ref_count == 0)
     _tls_context_free(context);
@@ -77,7 +77,7 @@ tls_is_configured(void)
 void
 tls_clear_config(void)
 {
-  tls_context_t context = tls_ctx;
+  struct tls_context *const context = tls_ctx;
 
   tls_ctx = NULL;
 
@@ -96,10 +96,10 @@ _tls_report_error(const char *operation, int error)
   log_write(LOG_TYPE_IRCD, "GnuTLS error: %s: %s", operation, gnutls_strerror(error));
 }
 
-static tls_context_t
+static struct tls_context *
 _tls_context_new(void)
 {
-  tls_context_t context = io_calloc(sizeof(*context));
+  struct tls_context *const context = io_calloc(sizeof(*context));
   _tls_context_ref(context);
 
   int ret = gnutls_certificate_allocate_credentials(&context->x509_cred);
@@ -124,7 +124,7 @@ fail:
 }
 
 static bool
-_tls_context_load_credentials(tls_context_t context, const tls_config_t *config)
+_tls_context_load_credentials(struct tls_context *context, const tls_config_t *config)
 {
   const int ret =
     gnutls_certificate_set_x509_key_file(context->x509_cred,
@@ -145,7 +145,7 @@ tls_configure(const tls_config_t *config)
   if (config == NULL || config->certificate_file == NULL || config->private_key_file == NULL)
     return false;
 
-  tls_context_t context = _tls_context_new();
+  struct tls_context *const context = _tls_context_new();
   if (context == NULL)
     return false;
 
@@ -155,7 +155,7 @@ tls_configure(const tls_config_t *config)
     return false;
   }
 
-  tls_context_t old_context = tls_ctx;
+  struct tls_context *const old_context = tls_ctx;
   tls_ctx = context;
 
   if (old_context)
@@ -165,21 +165,21 @@ tls_configure(const tls_config_t *config)
 }
 
 bool
-tls_session_get_cipher(const tls_data_t *tls_data, char *cipher, size_t cipher_size)
+tls_session_get_cipher(const struct tls_session *session, char *cipher, size_t cipher_size)
 {
   if (cipher == NULL || cipher_size == 0)
     return false;
 
   cipher[0] = '\0';
 
-  gnutls_session_t session = tls_data->session;
-  if (session == NULL)
+  const gnutls_session_t handle = session->handle;
+  if (handle == NULL)
     return false;
 
-  const char *const version = gnutls_protocol_get_name(gnutls_protocol_get_version(session));
-  const char *const kx = gnutls_kx_get_name(gnutls_kx_get(session));
-  const char *const name = gnutls_cipher_get_name(gnutls_cipher_get(session));
-  const char *const mac = gnutls_mac_get_name(gnutls_mac_get(session));
+  const char *const version = gnutls_protocol_get_name(gnutls_protocol_get_version(handle));
+  const char *const kx = gnutls_kx_get_name(gnutls_kx_get(handle));
+  const char *const name = gnutls_cipher_get_name(gnutls_cipher_get(handle));
+  const char *const mac = gnutls_mac_get_name(gnutls_mac_get(handle));
   if (string_is_empty(version) || string_is_empty(kx) || string_is_empty(name) || string_is_empty(mac))
     return false;
 
@@ -205,30 +205,30 @@ tls_library_get_info(void)
 }
 
 void
-tls_session_deinit(tls_data_t *tls_data)
+tls_session_deinit(struct tls_session *session)
 {
-  if (tls_data->session == NULL)
+  if (session->handle == NULL)
     return;
 
-  gnutls_session_t session = tls_data->session;
-  tls_context_t context = tls_data->context;
+  const gnutls_session_t handle = session->handle;
+  struct tls_context *const context = session->context;
 
-  tls_data->session = NULL;
-  tls_data->context = NULL;
+  session->handle = NULL;
+  session->context = NULL;
 
-  gnutls_deinit(session);
+  gnutls_deinit(handle);
   _tls_context_unref(context);
 }
 
 ssize_t
-tls_session_read(tls_data_t *tls_data, char *buf, size_t bufsize, bool *want_write)
+tls_session_read(struct tls_session *session, char *buf, size_t bufsize, bool *want_write)
 {
   *want_write = false;
 
   errno = 0;
 
-  gnutls_session_t session = tls_data->session;
-  const ssize_t ret = gnutls_record_recv(session, buf, bufsize);
+  const gnutls_session_t handle = session->handle;
+  const ssize_t ret = gnutls_record_recv(handle, buf, bufsize);
   if (ret > 0)
     return ret;
 
@@ -244,7 +244,7 @@ tls_session_read(tls_data_t *tls_data, char *buf, size_t bufsize, bool *want_wri
   {
     case GNUTLS_E_AGAIN:
     case GNUTLS_E_INTERRUPTED:
-      *want_write = gnutls_record_get_direction(session) != 0;
+      *want_write = gnutls_record_get_direction(handle) != 0;
       errno = EWOULDBLOCK;
       return -1;
     case GNUTLS_E_PULL_ERROR:
@@ -258,14 +258,14 @@ tls_session_read(tls_data_t *tls_data, char *buf, size_t bufsize, bool *want_wri
 }
 
 ssize_t
-tls_session_write(tls_data_t *tls_data, const char *buf, size_t bufsize, bool *want_read)
+tls_session_write(struct tls_session *session, const char *buf, size_t bufsize, bool *want_read)
 {
   *want_read = false;
 
   errno = 0;
 
-  gnutls_session_t session = tls_data->session;
-  const ssize_t ret = gnutls_record_send(session, buf, bufsize);
+  const gnutls_session_t handle = session->handle;
+  const ssize_t ret = gnutls_record_send(handle, buf, bufsize);
   if (ret > 0)
     return ret;
 
@@ -281,7 +281,7 @@ tls_session_write(tls_data_t *tls_data, const char *buf, size_t bufsize, bool *w
   {
     case GNUTLS_E_AGAIN:
     case GNUTLS_E_INTERRUPTED:
-      *want_read = gnutls_record_get_direction(session) == 0;
+      *want_read = gnutls_record_get_direction(handle) == 0;
       errno = EWOULDBLOCK;
       return -1;
     case GNUTLS_E_PULL_ERROR:
@@ -295,13 +295,13 @@ tls_session_write(tls_data_t *tls_data, const char *buf, size_t bufsize, bool *w
 }
 
 void
-tls_session_close_notify(tls_data_t *tls_data)
+tls_session_close_notify(struct tls_session *session)
 {
-  gnutls_bye(tls_data->session, GNUTLS_SHUT_WR);
+  gnutls_bye(session->handle, GNUTLS_SHUT_WR);
 }
 
 bool
-tls_session_init(tls_data_t *tls_data, int fd, tls_role_t role)
+tls_session_init(struct tls_session *session, int fd, tls_role_t role)
 {
   if (tls_ctx == NULL)
     return false;
@@ -320,54 +320,54 @@ tls_session_init(tls_data_t *tls_data, int fd, tls_role_t role)
       return false;
   }
 
-  tls_context_t context = tls_ctx;
+  struct tls_context *const context = tls_ctx;
   _tls_context_ref(context);
 
-  gnutls_session_t session = NULL;
-  int ret = gnutls_init(&session, flags);
+  gnutls_session_t handle = NULL;
+  int ret = gnutls_init(&handle, flags);
   if (ret != GNUTLS_E_SUCCESS)
   {
     _tls_context_unref(context);
     return false;
   }
 
-  ret = gnutls_priority_set(session, context->priorities);
+  ret = gnutls_priority_set(handle, context->priorities);
   if (ret != GNUTLS_E_SUCCESS)
     goto fail;
 
-  ret = gnutls_credentials_set(session, GNUTLS_CRD_CERTIFICATE, context->x509_cred);
+  ret = gnutls_credentials_set(handle, GNUTLS_CRD_CERTIFICATE, context->x509_cred);
   if (ret != GNUTLS_E_SUCCESS)
     goto fail;
 
-  gnutls_transport_set_int(session, fd);
+  gnutls_transport_set_int(handle, fd);
 
   if (role == TLS_ROLE_SERVER)
-    gnutls_certificate_server_set_request(session, GNUTLS_CERT_REQUEST);
+    gnutls_certificate_server_set_request(handle, GNUTLS_CERT_REQUEST);
 
-  tls_data->session = session;
-  tls_data->context = context;
+  session->handle = handle;
+  session->context = context;
   return true;
 
 fail:
-  gnutls_deinit(session);
+  gnutls_deinit(handle);
   _tls_context_unref(context);
   return false;
 }
 
 tls_handshake_status_t
-tls_session_handshake(tls_data_t *tls_data, const char **errstr)
+tls_session_handshake(struct tls_session *session, const char **errstr)
 {
   if (errstr)
     *errstr = NULL;
 
-  gnutls_session_t session = tls_data->session;
-  const int ret = gnutls_handshake(session);
+  const gnutls_session_t handle = session->handle;
+  const int ret = gnutls_handshake(handle);
   if (ret == GNUTLS_E_SUCCESS)
     return TLS_HANDSHAKE_DONE;
 
   if (ret == GNUTLS_E_AGAIN || ret == GNUTLS_E_INTERRUPTED)
   {
-    if (gnutls_record_get_direction(session) == 0)
+    if (gnutls_record_get_direction(handle) == 0)
       return TLS_HANDSHAKE_WANT_READ;
 
     return TLS_HANDSHAKE_WANT_WRITE;
@@ -377,7 +377,7 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
   {
     if (ret == GNUTLS_E_WARNING_ALERT_RECEIVED || ret == GNUTLS_E_FATAL_ALERT_RECEIVED)
     {
-      const gnutls_alert_description_t alert = gnutls_alert_get(session);
+      const gnutls_alert_description_t alert = gnutls_alert_get(handle);
       const char *const reason = gnutls_alert_get_name(alert);
 
       *errstr = reason ? reason : gnutls_strerror(ret);
@@ -390,22 +390,22 @@ tls_session_handshake(tls_data_t *tls_data, const char **errstr)
 }
 
 bool
-tls_session_get_peer_certificate_fingerprint(const tls_data_t *tls_data, char *fingerprint, size_t fingerprint_size)
+tls_session_get_peer_certificate_fingerprint(const struct tls_session *session, char *fingerprint, size_t fingerprint_size)
 {
   if (fingerprint == NULL || fingerprint_size == 0)
     return false;
 
   fingerprint[0] = '\0';
 
-  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || tls_data->session == NULL)
+  if (fingerprint_size < TLS_CERTFP_STRING_SIZE || session->handle == NULL)
     return false;
 
-  gnutls_session_t session = tls_data->session;
-  if (gnutls_certificate_type_get2(session, GNUTLS_CTYPE_PEERS) != GNUTLS_CRT_X509)
+  const gnutls_session_t handle = session->handle;
+  if (gnutls_certificate_type_get2(handle, GNUTLS_CTYPE_PEERS) != GNUTLS_CRT_X509)
     return false;
 
   unsigned int cert_list_size = 0;
-  const gnutls_datum_t *cert_list = gnutls_certificate_get_peers(session, &cert_list_size);
+  const gnutls_datum_t *cert_list = gnutls_certificate_get_peers(handle, &cert_list_size);
   if (cert_list == NULL || cert_list_size == 0)
     return false;
 

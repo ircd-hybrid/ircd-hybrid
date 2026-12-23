@@ -10,5 +10,8 @@
 #ifndef INCLUDED_tls_none_h
 #define INCLUDED_tls_none_h
 
-typedef void * tls_data_t;
+struct tls_session
+{
+  unsigned char unused;
+};
 #endif  /* INCLUDED_tls_none_h */

@@ -15,11 +15,11 @@
 #include <wolfssl/options.h>
 #include <wolfssl/ssl.h>
 
-typedef struct tls_context *tls_context_t;
+struct tls_context;
 
-typedef struct
+struct tls_session
 {
-  WOLFSSL *session;
-  tls_context_t context;
-} tls_data_t;
+  WOLFSSL *handle;
+  struct tls_context *context;
+};
 #endif  /* INCLUDED_tls_wolfssl_h */

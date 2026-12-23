@@ -206,8 +206,7 @@ dbuf_queue_append(struct dbuf_queue *queue, const void *data, size_t length)
     assert(block->length < DBUF_BLOCK_CAPACITY);
 
     const size_t available_capacity = DBUF_BLOCK_CAPACITY - block->length;
-    const size_t append_length =
-      remaining_length < available_capacity ? remaining_length : available_capacity;
+    const size_t append_length = io_min_size(remaining_length, available_capacity);
 
     const bool appended = dbuf_block_append(block, data_cursor, append_length);
     assert(appended);

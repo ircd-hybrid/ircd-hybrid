@@ -47,7 +47,7 @@ struct dbuf_queue_iterator
 };
 
 extern void dbuf_block_append_fmt(struct dbuf_block *, const char *, ...) IO_AFP(2,3);
-extern void dbuf_block_append_vfmt(struct dbuf_block *, const char *, va_list);
+extern void dbuf_block_append_vfmt(struct dbuf_block *, const char *, va_list) IO_AFP(2,0);
 extern void dbuf_block_ref(struct dbuf_block *);
 extern void dbuf_block_truncate(struct dbuf_block *, size_t);
 extern void dbuf_block_unref(struct dbuf_block *);

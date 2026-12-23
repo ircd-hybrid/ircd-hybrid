@@ -354,7 +354,12 @@ client_update_name(struct Client *client, const char *new_name)
   hash_add_client(client);
 
   if (client_is_local(client) && client->connection->socket)
-    io_socket_set_description_fmt(client->connection->socket, "Name: %s", client->name);
+  {
+    const bool description_set =
+      io_socket_set_description_fmt(client->connection->socket, "Name: %s", client->name);
+    assert(description_set);
+    (void)description_set;
+  }
 }
 
 const struct Client *

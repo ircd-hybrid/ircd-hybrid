@@ -357,7 +357,10 @@ server_connect(struct ConnectItem *connect, const struct Client *initiator)
 
   client_set_state(client, CLIENT_STATE_CONNECTING);
 
-  io_socket_set_description_fmt(client->connection->socket, "Server: %s", client->name);
+  const bool description_set =
+    io_socket_set_description_fmt(client->connection->socket, "Server: %s", client->name);
+  assert(description_set);
+  (void)description_set;
 
   list_add(client, &client->connection->node, &unknown_list);
   hash_add_client(client);

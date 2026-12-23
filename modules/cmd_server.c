@@ -277,7 +277,10 @@ _server_establish_finalize_local(struct Client *client, struct ConnectItem *conn
   io_free(client->connection->password);
   client->connection->password = NULL;
 
-  io_socket_set_description_fmt(client->connection->socket, "Server: %s", client->name);
+  const bool description_set =
+    io_socket_set_description_fmt(client->connection->socket, "Server: %s", client->name);
+  assert(description_set);
+  (void)description_set;
 
   client_set_class(client, connect->klass, CLIENT_CLASS_BASE);
 

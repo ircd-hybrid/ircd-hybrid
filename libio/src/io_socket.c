@@ -267,7 +267,12 @@ io_socket_connect_tcp(struct io_socket *socket, const struct io_addr *remote_end
 {
   assert(socket);
   assert(remote_endpoint);
-  assert(callback);
+
+  if (callback == NULL)
+  {
+    errno = EINVAL;
+    return -1;
+  }
 
   if (socket->state != IO_SOCKET_STATE_TCP_NEW)
   {
@@ -676,7 +681,7 @@ io_socket_accept_status_to_string(enum io_socket_accept_status status)
   return "unknown socket accept status";
 }
 
-void
+bool
 io_socket_set_description_fmt(struct io_socket *socket, const char *format, ...)
 {
   char *description = NULL;
@@ -687,14 +692,18 @@ io_socket_set_description_fmt(struct io_socket *socket, const char *format, ...)
     va_list args;
 
     va_start(args, format);
-    vsnprintf(buffer, sizeof(buffer), format, args);
+    const int written = vsnprintf(buffer, sizeof(buffer), format, args);
     va_end(args);
+
+    if (written < 0)
+      return false;
 
     description = io_strdup(buffer);
   }
 
   io_free(socket->description);
   socket->description = description;
+  return true;
 }
 
 int

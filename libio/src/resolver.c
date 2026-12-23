@@ -736,7 +736,7 @@ _resolver_validate_response_records(const struct resolver_request *request,
         const unsigned char *const rdata = reader->packet.data + record.rdata.offset;
         struct io_addr addr;
 
-        if (!address_from_bytes(&addr, family, rdata, record.rdata.length))
+        if (!address_from_bytes(family, rdata, record.rdata.length, &addr))
           return false;
         break;
       }
@@ -897,7 +897,7 @@ _resolver_collect_addresses(const struct resolver_request *request,
     const unsigned char *const rdata = reader.packet.data + record.rdata.offset;
     struct io_addr address;
 
-    if (!address_from_bytes(&address, family, rdata, record.rdata.length))
+    if (!address_from_bytes(family, rdata, record.rdata.length, &address))
     {
       io_free(addresses);
       return RESOLVER_RESPONSE_RESULT_MALFORMED;

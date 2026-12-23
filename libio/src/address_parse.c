@@ -168,7 +168,7 @@ _address_parse_ipv4_prefix(const char *text, struct io_addr *addr_out, unsigned 
   }
 
   struct io_addr addr;
-  if (!address_from_bytes(&addr, AF_INET, address_bytes, sizeof(address_bytes)))
+  if (!address_from_bytes(AF_INET, address_bytes, sizeof(address_bytes), &addr))
     return false;
 
   *addr_out = addr;

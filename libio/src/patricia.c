@@ -262,9 +262,9 @@ _patricia_prefix_to_addr(const patricia_prefix_t *prefix, struct io_addr *addr)
   switch (prefix->family)
   {
     case AF_INET:
-      return address_from_bytes(addr, AF_INET, &prefix->addr.ipv4, sizeof(prefix->addr.ipv4));
+      return address_from_bytes(AF_INET, &prefix->addr.ipv4, sizeof(prefix->addr.ipv4), addr);
     case AF_INET6:
-      return address_from_bytes(addr, AF_INET6, &prefix->addr.ipv6, sizeof(prefix->addr.ipv6));
+      return address_from_bytes(AF_INET6, &prefix->addr.ipv6, sizeof(prefix->addr.ipv6), addr);
     default:
       return false;
   }

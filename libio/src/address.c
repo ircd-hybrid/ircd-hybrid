@@ -106,7 +106,7 @@ address_unmap_ipv4(struct io_addr *addr)
   const uint16_t port = address_get_port(addr);
 
   struct io_addr ipv4;
-  if (!address_from_bytes(&ipv4, AF_INET, &ipv4_address, sizeof(ipv4_address)))
+  if (!address_from_bytes(AF_INET, &ipv4_address, sizeof(ipv4_address), &ipv4))
   {
     assert(false);
     return;
@@ -217,7 +217,7 @@ address_to_string(const struct io_addr *addr, char *buf, size_t buflen)
 }
 
 bool
-address_from_bytes(struct io_addr *addr_out, int family, const void *bytes, size_t len)
+address_from_bytes(int family, const void *bytes, size_t len, struct io_addr *addr_out)
 {
   struct io_addr addr = { 0 };
 

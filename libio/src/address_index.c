@@ -380,10 +380,10 @@ address_index_entry_get_prefix(const address_index_entry_t *entry,
   switch (prefix->family)
   {
     case AF_INET:
-      success = address_from_bytes(addr_out, AF_INET, &prefix->addr.ipv4, sizeof(prefix->addr.ipv4));
+      success = address_from_bytes(AF_INET, &prefix->addr.ipv4, sizeof(prefix->addr.ipv4), addr_out);
       break;
     case AF_INET6:
-      success = address_from_bytes(addr_out, AF_INET6, &prefix->addr.ipv6, sizeof(prefix->addr.ipv6));
+      success = address_from_bytes(AF_INET6, &prefix->addr.ipv6, sizeof(prefix->addr.ipv6), addr_out);
       break;
     default:
       assert(false);

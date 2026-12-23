@@ -42,7 +42,7 @@ extern void address_unmap_ipv4(struct io_addr *);
 extern bool address_endpoint_equal(const struct io_addr *, const struct io_addr *);
 extern bool address_endpoint_to_string(const struct io_addr *, char *, size_t);
 extern bool address_equal(const struct io_addr *, const struct io_addr *);
-extern bool address_from_bytes(struct io_addr *, int, const void *, size_t);
+extern bool address_from_bytes(int, const void *, size_t, struct io_addr *);
 extern bool address_from_scoped_string(const char *, struct io_addr *);
 extern bool address_from_string(const char *, struct io_addr *);
 extern bool address_get_bytes(const struct io_addr *, const unsigned char **, size_t *);

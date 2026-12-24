@@ -10,6 +10,7 @@
 #include <assert.h>
 
 #include "address.h"
+#include "io.h"
 #include "io_string.h"
 #include "io_time.h"
 #include "list.h"
@@ -713,11 +714,9 @@ _channel_check_spambot_warning(struct Client *client, const char *name)
 
     if (part_delta > JOIN_LEAVE_COUNT_EXPIRE_TIME)
     {
-      const unsigned int decrement_count = part_delta / JOIN_LEAVE_COUNT_EXPIRE_TIME;
-      if (decrement_count > client->connection->join_part_count)
-        client->connection->join_part_count = 0;
-      else
-        client->connection->join_part_count -= decrement_count;
+      const uintmax_t decrement_count = part_delta / JOIN_LEAVE_COUNT_EXPIRE_TIME;
+      client->connection->join_part_count -=
+        io_min_uintmax(client->connection->join_part_count, decrement_count);
     }
     else if (now - client->connection->last_join_time < GlobalSetOptions.spam_time)
       ++client->connection->join_part_count;

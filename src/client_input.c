@@ -12,6 +12,7 @@
 #include <stddef.h>
 
 #include "dbuf.h"
+#include "io.h"
 
 #include "client.h"
 #include "client_input.h"
@@ -349,11 +350,9 @@ client_input_flood_recalc(void *data_)
     return;
 
   if (client_has_flag(client, FLAGS_FLOODDONE))
-    client->connection->input_parse_debt -= 2;
+    client->connection->input_parse_debt =
+      io_max_int(client->connection->input_parse_debt, 2) - 2;
   else
-    client->connection->input_parse_debt = 0;
-
-  if (client->connection->input_parse_debt < 0)
     client->connection->input_parse_debt = 0;
 
   client_input_process_recvq(client);

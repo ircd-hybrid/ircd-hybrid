@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "io.h"
 #include "io_string.h"
 #include "log.h"
 #include "module.h"
@@ -65,8 +66,8 @@ _module_announce(const struct module_command_context *command, const char *name,
 }
 
 static void
-_module_reload_report(const char *name, enum module_report_outcome outcome,
-                      const struct module_error_info *error, void *context)
+_module_reload_report_callback(const char *name, enum module_report_outcome outcome,
+                               const struct module_error_info *error, void *context)
 {
   const struct module_command_context *const command = context;
 
@@ -77,8 +78,8 @@ _module_reload_report(const char *name, enum module_report_outcome outcome,
 }
 
 static void
-_module_reload_summary(const struct module_command_context *command, enum module_error_code code,
-                       const struct module_reload_all_result *result, const struct module_error_info *error)
+_module_report_reload_summary(const struct module_command_context *command, enum module_error_code code,
+                              const struct module_reload_all_result *result, const struct module_error_info *error)
 {
   char message[IRCD_BUFSIZE];
 
@@ -96,7 +97,7 @@ _module_reload_summary(const struct module_command_context *command, enum module
 }
 
 static void
-_module_cmd_load(struct module_command_context *command, const char *name)
+_module_cmd_load(const struct module_command_context *command, const char *name)
 {
   struct module_error_info error;
 
@@ -109,7 +110,7 @@ _module_cmd_load(struct module_command_context *command, const char *name)
 }
 
 static void
-_module_cmd_unload(struct module_command_context *command, const char *name)
+_module_cmd_unload(const struct module_command_context *command, const char *name)
 {
   struct module_error_info error;
 
@@ -122,20 +123,21 @@ _module_cmd_unload(struct module_command_context *command, const char *name)
 }
 
 static void
-_module_cmd_reload(struct module_command_context *command, const char *name)
+_module_cmd_reload(const struct module_command_context *command, const char *name)
 {
   struct module_error_info error;
 
   if (strcmp(name, "*") == 0)
   {
+    struct module_command_context report_context = *command;
     struct module_reload_all_result result;
     const enum module_error_code code =
-      ircd_module_reload_all(&result, _module_reload_report, command, &error);
+      ircd_module_reload_all(&result, _module_reload_report_callback, &report_context, &error);
 
     if (code != MODULE_SUCCESS)
       _module_report_error(command, "reload", &error);
 
-    _module_reload_summary(command, code, &result, &error);
+    _module_report_reload_summary(command, code, &result, &error);
   }
   else if (ircd_module_reload(name, &error) != MODULE_SUCCESS)
     _module_report_error(command, "reload", &error);
@@ -214,7 +216,6 @@ struct module_list_context
   struct Client *source;
   const module_config_t *configuration;
   const char *pattern;
-  size_t count;
   size_t matched;
   int name_width;
 };
@@ -225,14 +226,11 @@ _module_list_measure(const module_t *module, void *context)
   struct module_list_context *const list = context;
   const char *const name = module_get_name(module);
 
-  ++list->count;
   if (!string_is_empty(list->pattern) && match(list->pattern, name))
     return;
 
   ++list->matched;
-  const int length = (int)strlen(name);
-  if (length > list->name_width)
-    list->name_width = length;
+  list->name_width = io_max_int(list->name_width, (int)strlen(name));
 }
 
 static void
@@ -253,7 +251,7 @@ _module_list_entry(const module_t *module, void *context)
 }
 
 static void
-_module_cmd_list(struct module_command_context *command, const char *pattern)
+_module_cmd_list(const struct module_command_context *command, const char *pattern)
 {
   module_manager_t *const manager = ircd_module_manager_get();
   struct Client *const source = command->source;
@@ -289,16 +287,17 @@ _module_cmd_list(struct module_command_context *command, const char *pattern)
     }
   }
 
-  const char *const entry_label = context.count == 1 ? "entry" : "entries";
+  const size_t count = module_manager_count(manager);
+  const char *const entry_label = count == 1 ? "entry" : "entries";
   if (!string_is_empty(pattern))
     sendto_one_notice(source, &me, ":End of module list: %zu of %zu %s shown.",
-                      context.matched, context.count, entry_label);
+                      context.matched, count, entry_label);
   else
-    sendto_one_notice(source, &me, ":End of module list: %zu %s.", context.count, entry_label);
+    sendto_one_notice(source, &me, ":End of module list: %zu %s.", count, entry_label);
 }
 
 static void
-_module_info_count(struct Client *source, const char *label, size_t count)
+_module_send_count_field(struct Client *source, const char *label, size_t count)
 {
   char value[sizeof(count) * CHAR_BIT + 1];
   snprintf(value, sizeof(value), "%zu", count);
@@ -356,7 +355,7 @@ _module_info_summary_entry(const module_t *module, void *context)
 }
 
 static void
-_module_info_summary(struct module_command_context *command, module_manager_t *manager)
+_module_info_summary(const struct module_command_context *command, module_manager_t *manager)
 {
   struct module_info_summary summary = { .configuration = module_manager_get_config(manager) };
 
@@ -373,17 +372,17 @@ _module_info_summary(struct module_command_context *command, module_manager_t *m
 
   sendto_one_notice(source, &me, ":Module manager:");
   _module_send_field(source, "Configured path:", path ? path : "not set");
-  _module_info_count(source, "Configured modules:", configured);
-  _module_info_count(source, "Managed modules:", summary.managed);
-  _module_info_count(source, "Active modules:", summary.active);
-  _module_info_count(source, "Failed modules:", summary.failed);
-  _module_info_count(source, "Broken modules:", summary.broken);
-  _module_info_count(source, "Configured, unmanaged:", configured - summary.configured_managed);
-  _module_info_count(source, "Managed, unconfigured:", summary.managed - summary.configured_managed);
+  _module_send_count_field(source, "Configured modules:", configured);
+  _module_send_count_field(source, "Managed modules:", summary.managed);
+  _module_send_count_field(source, "Active modules:", summary.active);
+  _module_send_count_field(source, "Failed modules:", summary.failed);
+  _module_send_count_field(source, "Broken modules:", summary.broken);
+  _module_send_count_field(source, "Configured, unmanaged:", configured - summary.configured_managed);
+  _module_send_count_field(source, "Managed, unconfigured:", summary.managed - summary.configured_managed);
 }
 
 static void
-_module_cmd_info(struct module_command_context *command, const char *name)
+_module_cmd_info(const struct module_command_context *command, const char *name)
 {
   module_manager_t *const manager = ircd_module_manager_get();
 
@@ -426,7 +425,7 @@ _module_cmd_info(struct module_command_context *command, const char *name)
 }
 
 static void
-_module_cmd_config(struct module_command_context *command, const char *pattern)
+_module_cmd_config(const struct module_command_context *command, const char *pattern)
 {
   module_manager_t *const manager = ircd_module_manager_get();
   const module_config_t *const configuration = module_manager_get_config(manager);
@@ -442,9 +441,7 @@ _module_cmd_config(struct module_command_context *command, const char *pattern)
       continue;
 
     ++matched;
-    const int length = (int)strlen(entry->name);
-    if (length > name_width)
-      name_width = length;
+    name_width = io_max_int(name_width, (int)strlen(entry->name));
   }
 
   struct Client *const source = command->source;
@@ -461,9 +458,9 @@ _module_cmd_config(struct module_command_context *command, const char *pattern)
     for (size_t value = count; value >= 10; value /= 10)
       ++position_width;
 
-    const int flags_width = MODULE_FLAGS_COLUMN_WIDTH;
     sendto_one_notice(source, &me, ":  %*s  %-*s  %-*s  %s",
-                      position_width, "#", name_width, "Module", flags_width, "Configured flags", "State");
+                      position_width, "#", name_width, "Module",
+                      MODULE_FLAGS_COLUMN_WIDTH, "Configured flags", "State");
 
     for (size_t i = 0; i < count; ++i)
     {
@@ -474,7 +471,7 @@ _module_cmd_config(struct module_command_context *command, const char *pattern)
       const module_t *const module = module_manager_find(manager, entry->name);
       sendto_one_notice(source, &me, ":  %*zu  %-*s  %-*s  %s",
                         position_width, i + 1, name_width, entry->name,
-                        flags_width, _module_flags_to_string(entry->policy_flags),
+                        MODULE_FLAGS_COLUMN_WIDTH, _module_flags_to_string(entry->policy_flags),
                         module ? module_state_to_string(module_get_state(module)) : "not loaded");
     }
   }
@@ -489,7 +486,7 @@ _module_cmd_config(struct module_command_context *command, const char *pattern)
 struct module_subcommand
 {
   const char *name;
-  void (*handler)(struct module_command_context *, const char *);
+  void (*handler)(const struct module_command_context *, const char *);
   bool argument_required;
 };
 
@@ -542,7 +539,7 @@ mo_module(struct Client *source, size_t parc, char *parv[])
 
   /* Preserve attribution before native callbacks can change user-mode state. */
   client_format_oper_name_buffer_t source_name_buffer;
-  struct module_command_context context =
+  const struct module_command_context context =
   {
     .source = source,
     .source_name = client_format_oper_name(source, &source_name_buffer)

@@ -16,6 +16,7 @@
 #include "address.h"
 #include "event.h"
 #include "ident.h"
+#include "io.h"
 #include "io_socket.h"
 #include "io_string.h"
 #include "list.h"
@@ -334,12 +335,10 @@ _ident_user_id_extract(const struct ident_user_id_reply *reply, char *username, 
   if (end == start)
     return false;
 
-  size_t username_length = end - start;
-  if (username_length >= username_capacity)
-    username_length = username_capacity - 1;
-
+  const size_t username_length = io_min_size(end - start, username_capacity - 1);
   memcpy(username, user_id.data + start, username_length);
   username[username_length] = '\0';
+
   return true;
 }
 

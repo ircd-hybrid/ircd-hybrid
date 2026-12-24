@@ -13,7 +13,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "io.h"
@@ -24,7 +23,6 @@
 #include "list.h"
 #include "log.h"
 #include "memory.h"
-#include "misc.h"
 #include "module.h"
 
 #include "channel.h"
@@ -34,6 +32,7 @@
 #include "client_id.h"
 #include "client_svstag.h"
 #include "conf.h"
+#include "conf_connect.h"
 #include "conf_service.h"
 #include "hash.h"
 #include "ircd.h"
@@ -61,20 +60,26 @@ typedef enum
   SERVER_REJECT_LEAF_LINK_POLICY,
 } server_rejection_reason_t;
 
-static const char *const server_rejection_reason_strings[] =
+static const char *
+_server_rejection_reason_to_string(server_rejection_reason_t reason)
 {
-  [SERVER_REJECT_INVALID_NAME] = "Invalid server name",
-  [SERVER_REJECT_INVALID_SID] = "Invalid server ID",
-  [SERVER_REJECT_INVALID_HOPCOUNT] = "Invalid hopcount",
-  [SERVER_REJECT_HOPS_MISMATCH] = "Hopcount mismatch in introduction",
-  [SERVER_REJECT_NAME_MISMATCH] = "Name mismatch with local configuration",
-  [SERVER_REJECT_NAME_COLLISION] = "Server name collision",
-  [SERVER_REJECT_SID_COLLISION] = "Server ID collision",
-  [SERVER_REJECT_CONFIG_MISMATCH] = "Credential or capability mismatch",
-  [SERVER_REJECT_HUB_POLICY] = "Hub policy violation",
-  [SERVER_REJECT_LEAF_POLICY] = "Leaf policy violation",
-  [SERVER_REJECT_LEAF_LINK_POLICY] = "Leaf link policy violation",
-};
+  switch (reason)
+  {
+    case SERVER_REJECT_INVALID_NAME:     return "Invalid server name";
+    case SERVER_REJECT_INVALID_SID:      return "Invalid server ID";
+    case SERVER_REJECT_INVALID_HOPCOUNT: return "Invalid hopcount";
+    case SERVER_REJECT_HOPS_MISMATCH:    return "Hopcount mismatch in introduction";
+    case SERVER_REJECT_NAME_MISMATCH:    return "Name mismatch with local configuration";
+    case SERVER_REJECT_NAME_COLLISION:   return "Server name collision";
+    case SERVER_REJECT_SID_COLLISION:    return "Server ID collision";
+    case SERVER_REJECT_CONFIG_MISMATCH:  return "Credential or capability mismatch";
+    case SERVER_REJECT_HUB_POLICY:       return "Hub policy violation";
+    case SERVER_REJECT_LEAF_POLICY:      return "Leaf policy violation";
+    case SERVER_REJECT_LEAF_LINK_POLICY: return "Leaf link policy violation";
+  }
+
+  return "Unknown server rejection reason";
+}
 
 typedef struct server_rejection_context
 {
@@ -87,11 +92,20 @@ typedef struct server_rejection_context
 } server_rejection_context_t;
 
 static void
+_server_reject_internal(const server_rejection_context_t *ctx, const char *detail_fmt, va_list args) IO_AFP(2, 0);
+static void
 _server_reject_internal(const server_rejection_context_t *ctx, const char *detail_fmt, va_list args)
 {
   char detail[IRCD_BUFSIZE];
 
-  vsnprintf(detail, sizeof(detail), detail_fmt, args);
+  const int written = vsnprintf(detail, sizeof(detail), detail_fmt, args);
+  if (written < 0)
+    strlcpy(detail, "Unable to format rejection details", sizeof(detail));
+  else if ((size_t)written >= sizeof(detail))
+  {
+    static const char truncation_marker[] = "[...truncated]";
+    memcpy(detail + sizeof(detail) - sizeof(truncation_marker), truncation_marker, sizeof(truncation_marker));
+  }
 
   log_write(LOG_TYPE_IRCD, "%s from %s: %s (%s)",
             ctx->event_text, ctx->log_event_source, ctx->reason_text, detail);
@@ -130,7 +144,7 @@ _server_reject_connection(struct Client *source, server_rejection_reason_t reaso
     .oper_event_source = oper_event_source,
     .log_event_source = log_event_source,
     .event_text = "Server link rejected",
-    .reason_text = server_rejection_reason_strings[reason]
+    .reason_text = _server_rejection_reason_to_string(reason)
   };
 
   va_list args;
@@ -178,7 +192,7 @@ _server_reject_introduction(struct Client *introducer, server_rejection_reason_t
     .oper_event_source = oper_event_source,
     .log_event_source = log_event_source,
     .event_text = "Server introduction rejected",
-    .reason_text = server_rejection_reason_strings[reason]
+    .reason_text = _server_rejection_reason_to_string(reason)
   };
 
   va_list ap;
@@ -516,7 +530,7 @@ mr_server(struct Client *source, size_t parc, char *parv[])
   }
 
   struct ConnectItem *connect = NULL;
-  connect_auth_result_t result = connect_authenticate_server(name, source, &connect);
+  const connect_auth_result_t result = connect_authenticate_server(name, source, &connect);
   if (result != CONNECT_AUTH_SUCCESS)
   {
     const char *const reason = connect_auth_result_to_string(result);

@@ -15,6 +15,7 @@
 #include <string.h>
 #include <stddef.h>
 
+#include "io.h"
 #include "io_string.h"
 #include "io_time.h"
 #include "memory.h"
@@ -233,7 +234,7 @@ whowas_off_history(struct Client *client)
  * If a matching entry is found, it returns a pointer to the associated Client struct; otherwise, it returns NULL.
  *
  * @param name      The name of the nickname to search for.
- * @param timelimit The maximum age for a client since log-off.
+ * @param max_age   The maximum age of a WHOWAS record in seconds.
  * @return A pointer to the Client struct representing the most recent user of the specified nickname within the time limit, or NULL if not found.
  */
 struct Client *
@@ -243,13 +244,14 @@ whowas_find_recent_client(const char *name, uintmax_t max_age)
   if (group == NULL)
     return NULL;
 
-  max_age = io_time_get(IO_TIME_REALTIME_SEC) - max_age;
+  const uintmax_t now = io_time_get(IO_TIME_REALTIME_SEC);
+  const uintmax_t cutoff_time = now - io_min_uintmax(now, max_age);
 
   list_node_t *node;
   LIST_FOREACH(node, group->whowas_records.head)
   {
-    struct Whowas *const whowas = node->data;
-    if (whowas->recorded_at >= max_age)
+    const struct Whowas *const whowas = node->data;
+    if (whowas->recorded_at >= cutoff_time)
       return whowas->client;
   }
 

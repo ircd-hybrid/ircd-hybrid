@@ -529,8 +529,6 @@ user_mode_result_to_string(user_mode_result_t result)
       return "User mode change denied by policy";
     case USER_MODE_RESULT_CALLBACK_FAILED:
       return "User mode callback failed";
-    case USER_MODE_RESULT_COUNT:
-      break;
   }
 
   return "Unknown user mode result";

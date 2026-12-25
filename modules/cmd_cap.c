@@ -38,6 +38,14 @@ enum
   CAP_REPLY_CONTINUED_SEPARATOR_LENGTH = sizeof(" * :") - 1,
 };
 
+static struct Cap *cap_notify_capability;
+static const struct CapConfig cap_notify_capability_config =
+{
+  .name = "cap-notify",
+  .flag = CAP_CAP_NOTIFY,
+  .available = true
+};
+
 static const struct Cap *
 find_cap(const char **caplist_p, bool *negate_p)
 {
@@ -406,13 +414,24 @@ static struct Command command_table =
 static bool
 init_handler(void *context, char *error_message, size_t error_message_size)
 {
-  return ircd_module_register_commands(&command_table, 1, error_message, error_message_size);
+  if (!ircd_module_register_cap(&cap_notify_capability_config, &cap_notify_capability,
+                                error_message, error_message_size))
+    return false;
+
+  if (!ircd_module_register_commands(&command_table, 1, error_message, error_message_size))
+  {
+    cap_unregister(&cap_notify_capability);
+    return false;
+  }
+
+  return true;
 }
 
 static void
 exit_handler(void *context)
 {
   command_del(&command_table);
+  cap_unregister(&cap_notify_capability);
 }
 
 const struct module_descriptor module_entry_v1 =

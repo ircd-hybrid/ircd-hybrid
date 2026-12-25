@@ -155,9 +155,6 @@ am__v_lt_1 =
 cap_away_notify_la_LIBADD =
 cap_away_notify_la_SOURCES = cap_away_notify.c
 cap_away_notify_la_OBJECTS = cap_away_notify.lo
-cap_cap_notify_la_LIBADD =
-cap_cap_notify_la_SOURCES = cap_cap_notify.c
-cap_cap_notify_la_OBJECTS = cap_cap_notify.lo
 cap_chghost_la_LIBADD =
 cap_chghost_la_SOURCES = cap_chghost.c
 cap_chghost_la_OBJECTS = cap_chghost.lo
@@ -564,8 +561,8 @@ DEFAULT_INCLUDES = -I.@am__isrc@ -I$(top_builddir)
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__maybe_remake_depfiles = depfiles
 am__depfiles_remade = ./$(DEPDIR)/cap_account_notify.Plo \
-	./$(DEPDIR)/cap_away_notify.Plo ./$(DEPDIR)/cap_cap_notify.Plo \
-	./$(DEPDIR)/cap_chghost.Plo ./$(DEPDIR)/cap_echo_message.Plo \
+	./$(DEPDIR)/cap_away_notify.Plo ./$(DEPDIR)/cap_chghost.Plo \
+	./$(DEPDIR)/cap_echo_message.Plo \
 	./$(DEPDIR)/cap_extended_join.Plo \
 	./$(DEPDIR)/cap_extended_monitor.Plo \
 	./$(DEPDIR)/cap_invite_notify.Plo \
@@ -655,74 +652,72 @@ AM_V_CCLD = $(am__v_CCLD_@AM_V@)
 am__v_CCLD_ = $(am__v_CCLD_@AM_DEFAULT_V@)
 am__v_CCLD_0 = @echo "  CCLD    " $@;
 am__v_CCLD_1 = 
-SOURCES = cap_account_notify.c cap_away_notify.c cap_cap_notify.c \
-	cap_chghost.c cap_echo_message.c cap_extended_join.c \
-	cap_extended_monitor.c cap_invite_notify.c cap_multi_prefix.c \
-	cap_no_implicit_names.c cap_standard_replies.c \
-	cap_userhost_in_names.c cmd_accept.c cmd_admin.c cmd_away.c \
-	cmd_bmask.c cmd_cap.c cmd_capab.c cmd_certfp.c cmd_close.c \
-	cmd_config.c cmd_connect.c cmd_die.c cmd_dline.c cmd_encap.c \
-	cmd_eob.c cmd_error.c cmd_etrace.c cmd_globops.c cmd_help.c \
-	cmd_info.c cmd_invite.c cmd_ison.c cmd_join.c cmd_kick.c \
-	cmd_kill.c cmd_kline.c cmd_knock.c cmd_links.c cmd_list.c \
-	cmd_locops.c cmd_lusers.c cmd_map.c cmd_message.c \
-	cmd_metadata.c cmd_mlock.c cmd_mode.c cmd_module.c \
-	cmd_monitor.c cmd_motd.c cmd_names.c cmd_nick.c cmd_oper.c \
-	cmd_part.c cmd_pass.c cmd_ping.c cmd_pong.c cmd_post.c \
-	cmd_quit.c cmd_rehash.c cmd_restart.c cmd_resv.c cmd_resync.c \
-	cmd_sasl.c cmd_server.c cmd_set.c cmd_sjoin.c cmd_squit.c \
-	cmd_stats.c cmd_svinfo.c cmd_svsaccount.c cmd_svshost.c \
-	cmd_svsjoin.c cmd_svskill.c cmd_svsmode.c cmd_svsnick.c \
-	cmd_svspart.c cmd_svstag.c cmd_tburst.c cmd_time.c cmd_tmode.c \
-	cmd_topic.c cmd_trace.c cmd_undline.c cmd_unkline.c \
-	cmd_unresv.c cmd_unxline.c cmd_user.c cmd_userhost.c \
-	cmd_version.c cmd_webirc.c cmd_who.c cmd_whois.c cmd_whowas.c \
-	cmd_xline.c extban_account.c extban_channel.c \
-	extban_fingerprint.c extban_gecos.c extban_join.c \
-	extban_knock.c extban_mute.c extban_nick.c extban_operclass.c \
-	extban_server.c extban_usermode.c umode_admin.c umode_bot.c \
-	umode_callerid.c umode_cloak.c umode_connect.c umode_deaf.c \
-	umode_expiration.c umode_external.c umode_farconnect.c \
-	umode_flood.c umode_hidden.c umode_hidechans.c \
-	umode_hideidle.c umode_invisible.c umode_locops.c \
-	umode_nickchange.c umode_oper.c umode_registered.c \
-	umode_regonly.c umode_reject.c umode_secure.c \
-	umode_secureonly.c umode_servnotice.c umode_skill.c \
-	umode_softcallerid.c umode_spy.c umode_webirc.c
-DIST_SOURCES = cap_account_notify.c cap_away_notify.c cap_cap_notify.c \
-	cap_chghost.c cap_echo_message.c cap_extended_join.c \
-	cap_extended_monitor.c cap_invite_notify.c cap_multi_prefix.c \
-	cap_no_implicit_names.c cap_standard_replies.c \
-	cap_userhost_in_names.c cmd_accept.c cmd_admin.c cmd_away.c \
-	cmd_bmask.c cmd_cap.c cmd_capab.c cmd_certfp.c cmd_close.c \
-	cmd_config.c cmd_connect.c cmd_die.c cmd_dline.c cmd_encap.c \
-	cmd_eob.c cmd_error.c cmd_etrace.c cmd_globops.c cmd_help.c \
-	cmd_info.c cmd_invite.c cmd_ison.c cmd_join.c cmd_kick.c \
-	cmd_kill.c cmd_kline.c cmd_knock.c cmd_links.c cmd_list.c \
-	cmd_locops.c cmd_lusers.c cmd_map.c cmd_message.c \
-	cmd_metadata.c cmd_mlock.c cmd_mode.c cmd_module.c \
-	cmd_monitor.c cmd_motd.c cmd_names.c cmd_nick.c cmd_oper.c \
-	cmd_part.c cmd_pass.c cmd_ping.c cmd_pong.c cmd_post.c \
-	cmd_quit.c cmd_rehash.c cmd_restart.c cmd_resv.c cmd_resync.c \
-	cmd_sasl.c cmd_server.c cmd_set.c cmd_sjoin.c cmd_squit.c \
-	cmd_stats.c cmd_svinfo.c cmd_svsaccount.c cmd_svshost.c \
-	cmd_svsjoin.c cmd_svskill.c cmd_svsmode.c cmd_svsnick.c \
-	cmd_svspart.c cmd_svstag.c cmd_tburst.c cmd_time.c cmd_tmode.c \
-	cmd_topic.c cmd_trace.c cmd_undline.c cmd_unkline.c \
-	cmd_unresv.c cmd_unxline.c cmd_user.c cmd_userhost.c \
-	cmd_version.c cmd_webirc.c cmd_who.c cmd_whois.c cmd_whowas.c \
-	cmd_xline.c extban_account.c extban_channel.c \
-	extban_fingerprint.c extban_gecos.c extban_join.c \
-	extban_knock.c extban_mute.c extban_nick.c extban_operclass.c \
-	extban_server.c extban_usermode.c umode_admin.c umode_bot.c \
-	umode_callerid.c umode_cloak.c umode_connect.c umode_deaf.c \
-	umode_expiration.c umode_external.c umode_farconnect.c \
-	umode_flood.c umode_hidden.c umode_hidechans.c \
-	umode_hideidle.c umode_invisible.c umode_locops.c \
-	umode_nickchange.c umode_oper.c umode_registered.c \
-	umode_regonly.c umode_reject.c umode_secure.c \
-	umode_secureonly.c umode_servnotice.c umode_skill.c \
-	umode_softcallerid.c umode_spy.c umode_webirc.c
+SOURCES = cap_account_notify.c cap_away_notify.c cap_chghost.c \
+	cap_echo_message.c cap_extended_join.c cap_extended_monitor.c \
+	cap_invite_notify.c cap_multi_prefix.c cap_no_implicit_names.c \
+	cap_standard_replies.c cap_userhost_in_names.c cmd_accept.c \
+	cmd_admin.c cmd_away.c cmd_bmask.c cmd_cap.c cmd_capab.c \
+	cmd_certfp.c cmd_close.c cmd_config.c cmd_connect.c cmd_die.c \
+	cmd_dline.c cmd_encap.c cmd_eob.c cmd_error.c cmd_etrace.c \
+	cmd_globops.c cmd_help.c cmd_info.c cmd_invite.c cmd_ison.c \
+	cmd_join.c cmd_kick.c cmd_kill.c cmd_kline.c cmd_knock.c \
+	cmd_links.c cmd_list.c cmd_locops.c cmd_lusers.c cmd_map.c \
+	cmd_message.c cmd_metadata.c cmd_mlock.c cmd_mode.c \
+	cmd_module.c cmd_monitor.c cmd_motd.c cmd_names.c cmd_nick.c \
+	cmd_oper.c cmd_part.c cmd_pass.c cmd_ping.c cmd_pong.c \
+	cmd_post.c cmd_quit.c cmd_rehash.c cmd_restart.c cmd_resv.c \
+	cmd_resync.c cmd_sasl.c cmd_server.c cmd_set.c cmd_sjoin.c \
+	cmd_squit.c cmd_stats.c cmd_svinfo.c cmd_svsaccount.c \
+	cmd_svshost.c cmd_svsjoin.c cmd_svskill.c cmd_svsmode.c \
+	cmd_svsnick.c cmd_svspart.c cmd_svstag.c cmd_tburst.c \
+	cmd_time.c cmd_tmode.c cmd_topic.c cmd_trace.c cmd_undline.c \
+	cmd_unkline.c cmd_unresv.c cmd_unxline.c cmd_user.c \
+	cmd_userhost.c cmd_version.c cmd_webirc.c cmd_who.c \
+	cmd_whois.c cmd_whowas.c cmd_xline.c extban_account.c \
+	extban_channel.c extban_fingerprint.c extban_gecos.c \
+	extban_join.c extban_knock.c extban_mute.c extban_nick.c \
+	extban_operclass.c extban_server.c extban_usermode.c \
+	umode_admin.c umode_bot.c umode_callerid.c umode_cloak.c \
+	umode_connect.c umode_deaf.c umode_expiration.c \
+	umode_external.c umode_farconnect.c umode_flood.c \
+	umode_hidden.c umode_hidechans.c umode_hideidle.c \
+	umode_invisible.c umode_locops.c umode_nickchange.c \
+	umode_oper.c umode_registered.c umode_regonly.c umode_reject.c \
+	umode_secure.c umode_secureonly.c umode_servnotice.c \
+	umode_skill.c umode_softcallerid.c umode_spy.c umode_webirc.c
+DIST_SOURCES = cap_account_notify.c cap_away_notify.c cap_chghost.c \
+	cap_echo_message.c cap_extended_join.c cap_extended_monitor.c \
+	cap_invite_notify.c cap_multi_prefix.c cap_no_implicit_names.c \
+	cap_standard_replies.c cap_userhost_in_names.c cmd_accept.c \
+	cmd_admin.c cmd_away.c cmd_bmask.c cmd_cap.c cmd_capab.c \
+	cmd_certfp.c cmd_close.c cmd_config.c cmd_connect.c cmd_die.c \
+	cmd_dline.c cmd_encap.c cmd_eob.c cmd_error.c cmd_etrace.c \
+	cmd_globops.c cmd_help.c cmd_info.c cmd_invite.c cmd_ison.c \
+	cmd_join.c cmd_kick.c cmd_kill.c cmd_kline.c cmd_knock.c \
+	cmd_links.c cmd_list.c cmd_locops.c cmd_lusers.c cmd_map.c \
+	cmd_message.c cmd_metadata.c cmd_mlock.c cmd_mode.c \
+	cmd_module.c cmd_monitor.c cmd_motd.c cmd_names.c cmd_nick.c \
+	cmd_oper.c cmd_part.c cmd_pass.c cmd_ping.c cmd_pong.c \
+	cmd_post.c cmd_quit.c cmd_rehash.c cmd_restart.c cmd_resv.c \
+	cmd_resync.c cmd_sasl.c cmd_server.c cmd_set.c cmd_sjoin.c \
+	cmd_squit.c cmd_stats.c cmd_svinfo.c cmd_svsaccount.c \
+	cmd_svshost.c cmd_svsjoin.c cmd_svskill.c cmd_svsmode.c \
+	cmd_svsnick.c cmd_svspart.c cmd_svstag.c cmd_tburst.c \
+	cmd_time.c cmd_tmode.c cmd_topic.c cmd_trace.c cmd_undline.c \
+	cmd_unkline.c cmd_unresv.c cmd_unxline.c cmd_user.c \
+	cmd_userhost.c cmd_version.c cmd_webirc.c cmd_who.c \
+	cmd_whois.c cmd_whowas.c cmd_xline.c extban_account.c \
+	extban_channel.c extban_fingerprint.c extban_gecos.c \
+	extban_join.c extban_knock.c extban_mute.c extban_nick.c \
+	extban_operclass.c extban_server.c extban_usermode.c \
+	umode_admin.c umode_bot.c umode_callerid.c umode_cloak.c \
+	umode_connect.c umode_deaf.c umode_expiration.c \
+	umode_external.c umode_farconnect.c umode_flood.c \
+	umode_hidden.c umode_hidechans.c umode_hideidle.c \
+	umode_invisible.c umode_locops.c umode_nickchange.c \
+	umode_oper.c umode_registered.c umode_regonly.c umode_reject.c \
+	umode_secure.c umode_secureonly.c umode_servnotice.c \
+	umode_skill.c umode_softcallerid.c umode_spy.c umode_webirc.c
 am__can_run_installinfo = \
   case $$AM_UPDATE_INFO_DIR in \
     n|no|NO) false;; \
@@ -885,7 +880,6 @@ AM_LDFLAGS = -module -avoid-version -shrext .so
 modulesdir = $(pkglibdir)/modules
 modules_LTLIBRARIES = cap_account_notify.la    \
                       cap_away_notify.la       \
-                      cap_cap_notify.la        \
                       cap_chghost.la           \
                       cap_echo_message.la      \
                       cap_extended_join.la     \
@@ -1089,9 +1083,6 @@ cap_account_notify.la: $(cap_account_notify_la_OBJECTS) $(cap_account_notify_la_
 
 cap_away_notify.la: $(cap_away_notify_la_OBJECTS) $(cap_away_notify_la_DEPENDENCIES) $(EXTRA_cap_away_notify_la_DEPENDENCIES) 
 	$(AM_V_CCLD)$(LINK) -rpath $(modulesdir) $(cap_away_notify_la_OBJECTS) $(cap_away_notify_la_LIBADD) $(LIBS)
-
-cap_cap_notify.la: $(cap_cap_notify_la_OBJECTS) $(cap_cap_notify_la_DEPENDENCIES) $(EXTRA_cap_cap_notify_la_DEPENDENCIES) 
-	$(AM_V_CCLD)$(LINK) -rpath $(modulesdir) $(cap_cap_notify_la_OBJECTS) $(cap_cap_notify_la_LIBADD) $(LIBS)
 
 cap_chghost.la: $(cap_chghost_la_OBJECTS) $(cap_chghost_la_DEPENDENCIES) $(EXTRA_cap_chghost_la_DEPENDENCIES) 
 	$(AM_V_CCLD)$(LINK) -rpath $(modulesdir) $(cap_chghost_la_OBJECTS) $(cap_chghost_la_LIBADD) $(LIBS)
@@ -1491,7 +1482,6 @@ distclean-compile:
 
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cap_account_notify.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cap_away_notify.Plo@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cap_cap_notify.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cap_chghost.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cap_echo_message.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cap_extended_join.Plo@am__quote@ # am--include-marker
@@ -1787,7 +1777,6 @@ clean-am: clean-generic clean-libtool clean-modulesLTLIBRARIES \
 distclean: distclean-am
 	-rm -f ./$(DEPDIR)/cap_account_notify.Plo
 	-rm -f ./$(DEPDIR)/cap_away_notify.Plo
-	-rm -f ./$(DEPDIR)/cap_cap_notify.Plo
 	-rm -f ./$(DEPDIR)/cap_chghost.Plo
 	-rm -f ./$(DEPDIR)/cap_echo_message.Plo
 	-rm -f ./$(DEPDIR)/cap_extended_join.Plo
@@ -1965,7 +1954,6 @@ installcheck-am:
 maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/cap_account_notify.Plo
 	-rm -f ./$(DEPDIR)/cap_away_notify.Plo
-	-rm -f ./$(DEPDIR)/cap_cap_notify.Plo
 	-rm -f ./$(DEPDIR)/cap_chghost.Plo
 	-rm -f ./$(DEPDIR)/cap_echo_message.Plo
 	-rm -f ./$(DEPDIR)/cap_extended_join.Plo

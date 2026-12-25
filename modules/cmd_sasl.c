@@ -540,7 +540,7 @@ m_authenticate(struct Client *source, size_t parc, char *parv[])
 
   struct SaslSession *session = _sasl_session_find(source);
   if (session && session->state == SASL_STATE_COMPLETE && client_is_unknown(source) &&
-      !client_has_flag(source, FLAGS_CAP302))
+      cap_client_get_version(source) < CAP_VERSION_302)
   {
     sendto_one_numeric(source, &me, ERR_SASLALREADY);
     return;

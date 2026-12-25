@@ -12,6 +12,8 @@
 
 struct Client;
 
+enum { CAP_VERSION_302 = 302 };
+
 enum
 {
   CAP_MULTI_PREFIX      = 1 << 0,   /**< multi-prefix client capability */
@@ -64,7 +66,9 @@ extern void cap_notify_batch_end(void);
 extern cap_result_t cap_register(const struct CapConfig *, struct Cap **);
 extern cap_result_t cap_update(struct Cap *, const char *, bool);
 extern void cap_unregister(struct Cap **);
+extern void cap_client_negotiate_version(struct Client *, unsigned int);
 extern void cap_client_set_flags(struct Client *, uint32_t);
+extern unsigned int cap_client_get_version(const struct Client *);
 extern const char *cap_result_to_string(cap_result_t);
 extern const struct Cap *cap_find(const char *);
 extern const list_t *cap_get_list(void);

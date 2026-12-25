@@ -196,7 +196,7 @@ _cap_notify_send_list(struct Client *client, const struct CapSnapshot *snapshot,
     return;
 
   const char *const subcommand_name = subcommand == CAP_NOTIFY_DEL ? "DEL" : "NEW";
-  const bool include_values = subcommand == CAP_NOTIFY_NEW && client_has_flag(client, FLAGS_CAP302);
+  const bool include_values = subcommand == CAP_NOTIFY_NEW && cap_client_get_version(client) >= CAP_VERSION_302;
   const char *const prefix = client_get_id_or_name(&me, client);
   const char *destination = client_get_id_or_name(client, client);
 
@@ -362,6 +362,26 @@ _cap_update(struct Cap *cap, const char *value, bool available)
 
   cap->available = available;
   cap_notify_batch_end();
+}
+
+unsigned int
+cap_client_get_version(const struct Client *client)
+{
+  assert(client);
+  return client_is_local(client) ? client->connection->cap_version : 0;
+}
+
+void
+cap_client_negotiate_version(struct Client *client, unsigned int version)
+{
+  assert(client);
+  assert(client_is_local(client));
+
+  if (version > client->connection->cap_version)
+    client->connection->cap_version = version;
+
+  if (version >= CAP_VERSION_302)
+    cap_client_set_flags(client, client->connection->cap_flags | CAP_CAP_NOTIFY);
 }
 
 void

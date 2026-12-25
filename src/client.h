@@ -94,7 +94,6 @@ enum
   FLAGS_SERVICE         = 1 << 18,  /**< User/server is a network service */
   FLAGS_SQUIT           = 1 << 21,
   FLAGS_EXEMPTXLINE     = 1 << 22,  /**< User is exempt from x-lines */
-  FLAGS_CAP302          = 1 << 23,  /**< User supports the IRCv3 CAP 302 extension */
   FLAGS_SPOOF           = 1 << 24,
   FLAGS_INTRODUCED      = 1 << 25,
 };
@@ -130,6 +129,7 @@ struct Connection
   uint32_t registration_flags;
   uint32_t ping_cookie_token;  /**< The challenge token for "ping cookie" authentication, 0 if none pending. */
   uint32_t cap_flags;  /**< Bitmask of user-announced CAP features. */
+  unsigned int cap_version;  /**< Highest CAP LS version announced, or 0 if unspecified. */
   uint32_t capab_flags;  /**< Bitmask of server-announced CAPAB features. */
 
   struct ClassItem *base_class;  /**< The class assigned on initial connection. */

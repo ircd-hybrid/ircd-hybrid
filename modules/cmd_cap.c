@@ -9,6 +9,7 @@
  */
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -31,7 +32,6 @@
 
 enum
 {
-  CAP_LS_VERSION_302 = 302,
   CAP_REPLY_LINE_LENGTH_MAX = IRCD_BUFSIZE - 2,
   CAP_REPLY_COMMAND_LENGTH = sizeof("CAP") - 1,
   CAP_REPLY_FINAL_SEPARATOR_LENGTH = sizeof(" :") - 1,
@@ -245,33 +245,31 @@ _cap_reply_send_list(struct Client *client, const uint32_t *set,
   _cap_reply_send_line(client, subcommand, caplist, false);
 }
 
-static bool
-_cap_ls_supports_302(const char *arg)
+static unsigned int
+_cap_ls_parse_version(const char *arg)
 {
   unsigned int version;
 
   const io_parse_status_t status = io_parse_uint(arg, &version);
+  if (status == IO_PARSE_OK)
+    return version;
   if (status == IO_PARSE_RANGE)
-    return true;
+    return UINT_MAX;
 
-  return status == IO_PARSE_OK && version >= CAP_LS_VERSION_302;
+  return 0;
 }
 
 static void
 cap_ls(struct Client *source, const char *arg)
 {
-  const bool cap302 = _cap_ls_supports_302(arg);
+  const unsigned int version = _cap_ls_parse_version(arg);
 
   if (client_is_unknown(source))  /* Registration hasn't completed; suspend it... */
     source->connection->registration_flags |= REG_NEED_CAP;
 
-  if (cap302)
-  {
-    client_set_flag(source, FLAGS_CAP302);
-    cap_client_set_flags(source, source->connection->cap_flags | CAP_CAP_NOTIFY);
-  }
+  cap_client_negotiate_version(source, version);
 
-  _cap_reply_send_list(source, NULL, NULL, "LS", cap302);  /* Send list of capabilities */
+  _cap_reply_send_list(source, NULL, NULL, "LS", version >= CAP_VERSION_302);
 }
 
 static void
@@ -293,7 +291,7 @@ cap_req(struct Client *source, const char *arg)
 
     if (cap == NULL || (!cap->available && !negate))
       error = true;
-    else if (negate && (cap->flag & CAP_CAP_NOTIFY) && client_has_flag(source, FLAGS_CAP302))
+    else if (negate && (cap->flag & CAP_CAP_NOTIFY) && cap_client_get_version(source) >= CAP_VERSION_302)
       error = true;
 
     if (error)
@@ -318,7 +316,7 @@ cap_req(struct Client *source, const char *arg)
   }
 
   /* Notify client of accepted changes and copy over results. */
-  _cap_reply_send_list(source, &set, &rem, "ACK", client_has_flag(source, FLAGS_CAP302));
+  _cap_reply_send_list(source, &set, &rem, "ACK", cap_client_get_version(source) >= CAP_VERSION_302);
 
   cap_client_set_flags(source, flags);
 }
@@ -342,7 +340,7 @@ cap_list(struct Client *source, const char *arg)
 {
   /* Send the list of the client's capabilities */
   _cap_reply_send_list(source, &source->connection->cap_flags, NULL, "LIST",
-                       client_has_flag(source, FLAGS_CAP302));
+                       cap_client_get_version(source) >= CAP_VERSION_302);
 }
 
 struct CapSubcommand

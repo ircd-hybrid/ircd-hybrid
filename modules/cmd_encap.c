@@ -7,74 +7,107 @@
  * \brief Includes required functions for processing the ENCAP command.
  */
 
+#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "io_string.h"
 #include "module.h"
 
-#include "ircd_module.h"
 #include "client.h"
+#include "command.h"
+#include "ircd_defs.h"
+#include "ircd_module.h"
 #include "parse.h"
 #include "send.h"
 #include "server_capab.h"
 
-/*
- * ms_encap()
- *
- * inputs	- destination server, subcommand, parameters
- * output	- none
- * side effects	- propagates subcommand to locally connected servers
- */
-static void
-ms_encap(struct Client *source, size_t parc, char *parv[])
+static size_t
+_encap_format_subcommand(size_t parc, char *const parv[], char buffer[IRCD_BUFSIZE], size_t limit)
 {
-  char buf[IRCD_BUFSIZE];
-  char *bufptr = buf;
-  size_t cur_len = 0, len;
+  assert(parc > 0);
+  assert(!string_is_empty(parv[0]));
+  assert(limit < IRCD_BUFSIZE);
 
-  for (size_t i = 1; i + 1 < parc; ++i)
+  size_t length = 0;
+  for (size_t i = 0; i < parc; ++i)
   {
-    len = strlen(parv[i]) + 1;  /* +1 for the space */
+    const char *const parameter = parv[i];
+    const size_t parameter_length = strlen(parameter);
+    const bool trailing = i + 1 == parc &&
+      (parameter_length == 0 || *parameter == ':' || memchr(parameter, ' ', parameter_length) != NULL);
+    const size_t added_length = parameter_length + (i != 0) + trailing;
 
-    /* Drop the whole command if this parameter would be truncated */
-    if ((cur_len + len) >= sizeof(buf))
-      return;
+    if (added_length > limit - length)
+      return 0;
 
-    snprintf(bufptr, sizeof(buf) - cur_len, "%s ", parv[i]);
-    cur_len += len;
-    bufptr += len;
+    if (i != 0)
+      buffer[length++] = ' ';
+    if (trailing)
+      buffer[length++] = ':';
+
+    memcpy(buffer + length, parameter, parameter_length);
+    length += parameter_length;
   }
 
-  /* Preserve parameters without expanding a line that already fills the wire limit. */
-  const char *const last = parv[parc - 1];
-  const bool trailing = string_is_empty(last) || *last == ':' || strchr(last, ' ');
-  snprintf(bufptr, sizeof(buf) - cur_len, "%s%s", trailing ? ":" : "", last);
+  buffer[length] = '\0';
+  return length;
+}
 
-  sendto_match_servs(source, parv[1], CAPAB_ENCAP, "ENCAP %s", buf);
-
-  if (match(parv[1], me.name))
-    return;
-
-  struct Command *const command = command_find(parv[2]);
+static void
+_encap_dispatch_local(struct Client *source, size_t parc, char *parv[], size_t length)
+{
+  struct Command *const command = command_find(parv[0]);
   if (command == NULL)
     return;
 
   const struct CommandHandler *const handler = &command->handlers[COMMAND_HANDLER_ENCAP];
-  command->bytes += strlen(buf);
-  command->ecount++;
+  if (handler->handler == NULL)
+    return;
+  assert(handler->args_min <= PARSE_MAX_PARAMETERS - 1);
 
-  char **const handler_parv = parv + 2;
-  const size_t handler_parc = parc - 2;
+  command->bytes += length;
+  ++command->ecount;
 
   if (handler->args_min &&
-      (handler_parc < handler->args_min ||
-       (!handler->empty_last_arg && string_is_empty(handler_parv[handler->args_min - 1]))))
+      (parc < handler->args_min ||
+       (!handler->empty_last_arg && string_is_empty(parv[handler->args_min - 1]))))
     return;
 
-  handler->handler(source, handler_parc, handler_parv);
+  handler->handler(source, parc, parv);
+}
+
+static void
+ms_encap(struct Client *source, size_t parc, char *parv[])
+{
+  assert(source && source->nexthop);
+  assert(client_is_server(source->nexthop));
+  assert(source->id[0]);
+  assert(parv);
+  assert(parc >= 3 && parc <= PARSE_MAX_PARAMETERS + 1);
+  assert(!string_is_empty(parv[1]));
+  assert(!string_is_empty(parv[2]));
+  assert(parv[parc] == NULL);
+
+  const char *const mask = parv[1];
+  const size_t subcommand_parc = parc - 2;
+  char **const subcommand_parv = parv + 2;
+
+  const size_t header_length = 1 + strlen(source->id) + (sizeof(" ENCAP ") - 1) + strlen(mask) + 1;
+  if (header_length >= IRCD_BUFSIZE - 2)
+    return;
+
+  char subcommand[IRCD_BUFSIZE];
+  const size_t subcommand_length =
+    _encap_format_subcommand(subcommand_parc, subcommand_parv, subcommand, IRCD_BUFSIZE - 2 - header_length);
+  if (subcommand_length == 0)
+    return;
+
+  sendto_match_servs(source, mask, CAPAB_ENCAP, "ENCAP %s %s", mask, subcommand);
+
+  if (match(mask, me.name) == 0)
+    _encap_dispatch_local(source, subcommand_parc, subcommand_parv, subcommand_length);
 }
 
 static struct Command command_table =

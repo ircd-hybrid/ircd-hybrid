@@ -12,7 +12,6 @@
 #include <stdint.h>
 
 #include "io_string.h"
-#include "list.h"
 #include "log.h"
 #include "memory.h"
 #include "module.h"
@@ -20,11 +19,12 @@
 #include "client.h"
 #include "client_format.h"
 #include "client_svstag.h"
+#include "command.h"
 #include "conf.h"
+#include "conf_oper.h"
 #include "ircd.h"
 #include "ircd_module.h"
 #include "numeric.h"
-#include "parse.h"
 #include "user_mode.h"
 #include "send.h"
 
@@ -39,7 +39,6 @@ _oper_commit(struct Client *client, const struct OperItem *oper)
   client_set_class(client, oper->klass, CLIENT_CLASS_OPER);
 
   assert(client->connection->oper_auth_name == NULL);
-  io_free(client->connection->oper_auth_name);
   client->connection->oper_auth_name = io_strdup(oper->name);
 
   client_set_oper_flag(client, oper->oper_privs);
@@ -82,7 +81,7 @@ _oper_commit(struct Client *client, const struct OperItem *oper)
  * \param reason   The reason why they have failed
  */
 static void
-_oper_report_failed_attempt(struct Client *client, const char *name, oper_auth_result_t result)
+_oper_report_failed_attempt(const struct Client *client, const char *name, oper_auth_result_t result)
 {
   const char *const reason = oper_auth_result_to_string(result);
 
@@ -116,7 +115,7 @@ m_oper(struct Client *source, size_t parc, char *parv[])
   const char *const password = parv[2];
 
   const struct OperItem *oper = NULL;
-  oper_auth_result_t result = oper_authenticate(source, opername, password, &oper);
+  const oper_auth_result_t result = oper_authenticate(source, opername, password, &oper);
   if (result == OPER_AUTH_SUCCESS)
   {
     assert(oper);

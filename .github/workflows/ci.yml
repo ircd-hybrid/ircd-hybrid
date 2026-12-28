@@ -5,6 +5,10 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
@@ -24,6 +28,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Install dependencies
       run: |
         if [[ "$RUNNER_OS" == "Linux" ]]; then
@@ -43,3 +49,25 @@ jobs:
       run: make -j$( (nproc || sysctl -n hw.logicalcpu || echo 1) 2>/dev/null)
     - name: make install
       run: make install
+
+  distcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libcrypt-dev libjansson-dev libssl-dev
+    - name: configure
+      run: ./configure --with-tls=openssl || (cat config.log; false)
+    - name: make distcheck
+      run: |
+        if ! make -j"$(nproc)" distcheck \
+          DISTCHECK_CONFIGURE_FLAGS="--with-tls=openssl --enable-warnings"; then
+          find . -mindepth 2 -type f -name config.log -print -exec cat {} \;
+          exit 1
+        fi

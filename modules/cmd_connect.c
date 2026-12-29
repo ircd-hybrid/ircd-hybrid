@@ -69,13 +69,13 @@ _connect_process_request(struct Client *source, const char *name)
 
   _connect_report_request(source, connect);
 
-  /*
-   * At this point we should be calling connect_server with a valid
-   * connect{} block and a valid port in the connect{} block.
-   */
-  if (!server_connect(connect, source))
-    sendto_one_notice(source, &me, ":*** Couldn't connect to %s.%u",
-                      connect->name, connect->port);
+  /* Keep the configuration alive through a possibly synchronous completion. */
+  connect_incref(connect);
+
+  const server_connect_result_t result = server_connect(connect, source);
+  if (result != SERVER_CONNECT_DISPATCHED)
+    sendto_one_notice(source, &me, ":*** Couldn't connect to %s.%u: %s",
+                      connect->name, connect->port, server_connect_result_to_string(result));
   else if (client_is_local(source) && client_is_admin(source))
     sendto_one_notice(source, &me, ":*** Connecting to %s[%s].%u",
                       connect->name, connect->host, connect->port);
@@ -83,10 +83,7 @@ _connect_process_request(struct Client *source, const char *name)
     sendto_one_notice(source, &me, ":*** Connecting to %s.%u",
                       connect->name, connect->port);
 
-  /*
-   * Client is either connecting with all the data it needs or has been
-   * destroyed.
-   */
+  connect_decref(connect);
 }
 
 /*! \brief CONNECT command handler

@@ -30,6 +30,16 @@ typedef enum
   SERVER_TS_PROTOCOL_MINIMUM = 6,  /**< The minimum TS protocol version that the server can support. */
 } server_ts_protocol_version_t;
 
+typedef enum
+{
+  SERVER_CONNECT_DISPATCHED = 0,
+  SERVER_CONNECT_RESULT_DNS_PENDING,
+  SERVER_CONNECT_RESULT_DNS_FAILED,
+  SERVER_CONNECT_RESULT_INVALID_ENDPOINT,
+  SERVER_CONNECT_RESULT_SOCKET_FAILED,
+  SERVER_CONNECT_RESULT_START_FAILED,
+} server_connect_result_t;
+
 /**
  * @enum server_route_result_t
  * @brief Enum representing the result of a server route attempt.
@@ -71,8 +81,9 @@ extern void server_connect_auto(void *);
 extern void server_destroy(struct Server *);
 extern void server_schedule_reconnect(struct Client *);
 extern void server_start_irc_handshake(struct Client *);
-extern bool server_connect(struct ConnectItem *, const struct Client *);
 extern bool server_is_valid_name(const char *);
+extern server_connect_result_t server_connect(struct ConnectItem *, const struct Client *);
+extern const char *server_connect_result_to_string(server_connect_result_t);
 extern const struct ConnectItem *server_conf_get(const struct Client *);
 extern struct Server *server_get_or_create(struct Client *);
 extern const server_route_t *server_route_command(struct Client *, const char *, size_t, char *[]);

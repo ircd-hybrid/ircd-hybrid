@@ -256,6 +256,19 @@ server_start_irc_handshake(struct Client *client)
 }
 
 static void
+_server_connect_fail(struct Client *client, const char *reason, int system_error)
+{
+  assert(client && client_is_local(client));
+  assert(client_is_connecting(client));
+
+  client_set_dead(client);
+  if (system_error)
+    client_exit_fmt(client, "Connection failed: %s: %s", reason, strerror(system_error));
+  else
+    client_exit_fmt(client, "Connection failed: %s", reason);
+}
+
+static void
 _server_connect_callback(struct io_socket *socket, enum io_socket_connect_status status, int system_error, void *context)
 {
   struct Client *const client = context;
@@ -264,13 +277,7 @@ _server_connect_callback(struct io_socket *socket, enum io_socket_connect_status
 
   if (status != IO_SOCKET_CONNECT_SUCCESS)
   {
-    const char *const status_text = io_socket_connect_status_to_string(status);
-
-    client_set_dead(client);  /* Prevent client_exit() from sending on a failed or closed connect socket. */
-    if (system_error)
-      client_exit_fmt(client, "Connection failed: %s: %s", status_text, strerror(system_error));
-    else
-      client_exit_fmt(client, "Connection failed: %s", status_text);
+    _server_connect_fail(client, io_socket_connect_status_to_string(status), system_error);
     return;
   }
 
@@ -294,7 +301,7 @@ _server_connect_callback(struct io_socket *socket, enum io_socket_connect_status
   client_start_tls_handshake(client);
 }
 
-bool
+server_connect_result_t
 server_connect(struct ConnectItem *connect, const struct Client *initiator)
 {
   assert(connect);
@@ -302,32 +309,29 @@ server_connect(struct ConnectItem *connect, const struct Client *initiator)
   assert(connect->klass);
   assert(!string_is_empty(connect->name));
   assert(!string_is_empty(connect->host));
-  assert(connect->port > 0);
   assert(connect->timeout > 0);
   assert(client_find_entity_by_name(connect->name) == NULL);
 
-  if (connect->dns_pending)
+  if (connect->dns_pending || connect->dns_failed)
   {
-    sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
-                   "Error connecting to %s: DNS lookup for connect{} in progress.",
-                   connect->name);
-    return false;
-  }
+    const server_connect_result_t result = connect->dns_pending ?
+      SERVER_CONNECT_RESULT_DNS_PENDING : SERVER_CONNECT_RESULT_DNS_FAILED;
 
-  if (connect->dns_failed)
-  {
     sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
-                   "Error connecting to %s: DNS lookup for connect{} failed.",
-                   connect->name);
-    return false;
+                   "Error connecting to %s: %s.",
+                   connect->name, server_connect_result_to_string(result));
+    return result;
   }
 
   struct io_addr remote_endpoint = connect->remote_addr;
-  if (!address_set_port(&remote_endpoint, connect->port))
-    return false;
-
   char addr_str[HOSTIPLEN + 1];
-  address_to_string(&remote_endpoint, addr_str, sizeof(addr_str));
+  if (connect->port == 0 || !address_set_port(&remote_endpoint, connect->port) ||
+      !address_to_string(&remote_endpoint, addr_str, sizeof(addr_str)))
+  {
+    log_write(LOG_TYPE_IRCD, "Unable to connect to %s: %s",
+              connect->name, server_connect_result_to_string(SERVER_CONNECT_RESULT_INVALID_ENDPOINT));
+    return SERVER_CONNECT_RESULT_INVALID_ENDPOINT;
+  }
 
   log_write(LOG_TYPE_IRCD, "Connect to %s[%s] @%s", connect->name, connect->host, addr_str);
 
@@ -338,7 +342,7 @@ server_connect(struct ConnectItem *connect, const struct Client *initiator)
     const int error = errno;
     log_write(LOG_TYPE_IRCD, "Failed to open socket for %s[%s]: %s",
               connect->name, connect->host, strerror(error));
-    return false;
+    return SERVER_CONNECT_RESULT_SOCKET_FAILED;
   }
 
   struct Client *const client = client_create_local();
@@ -369,8 +373,30 @@ server_connect(struct ConnectItem *connect, const struct Client *initiator)
     address_get_family(&connect->bind_addr) == AF_UNSPEC ? NULL : &connect->bind_addr;
   if (io_socket_connect_tcp(socket, &remote_endpoint, local_endpoint,
                             _server_connect_callback, client, connect->timeout * 1000ULL) == -1)
-    _server_connect_callback(socket, IO_SOCKET_CONNECT_FAILED, errno, client);
-  return true;
+  {
+    const int error = errno;
+    _server_connect_fail(client, server_connect_result_to_string(SERVER_CONNECT_RESULT_START_FAILED), error);
+    return SERVER_CONNECT_RESULT_START_FAILED;
+  }
+
+  /* The callback may have already run and initiated client teardown. */
+  return SERVER_CONNECT_DISPATCHED;
+}
+
+const char *
+server_connect_result_to_string(server_connect_result_t result)
+{
+  switch (result)
+  {
+    case SERVER_CONNECT_DISPATCHED:              return "Connection attempt dispatched";
+    case SERVER_CONNECT_RESULT_DNS_PENDING:      return "DNS lookup for connect{} in progress";
+    case SERVER_CONNECT_RESULT_DNS_FAILED:       return "DNS lookup for connect{} failed";
+    case SERVER_CONNECT_RESULT_INVALID_ENDPOINT: return "Invalid remote endpoint";
+    case SERVER_CONNECT_RESULT_SOCKET_FAILED:    return "Failed to open socket";
+    case SERVER_CONNECT_RESULT_START_FAILED:     return "Failed to dispatch TCP connection";
+  }
+
+  return "Unknown server connect result";
 }
 
 void

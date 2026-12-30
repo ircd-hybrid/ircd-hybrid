@@ -9,6 +9,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
@@ -30,25 +34,34 @@ jobs:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
-    - name: Install dependencies
+    - name: Install Linux dependencies
+      if: runner.os == 'Linux'
       run: |
-        if [[ "$RUNNER_OS" == "Linux" ]]; then
-          sudo apt-get update
-          sudo apt-get install -y libjansson-dev
-        elif [[ "$RUNNER_OS" == "macOS" ]]; then
-          brew install jansson
-        fi
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libcrypt-dev libjansson-dev libssl-dev
+    - name: Install macOS dependencies
+      if: runner.os == 'macOS'
+      run: brew install jansson openssl@3
     - name: configure
       run: |
         if [[ "$RUNNER_OS" == "macOS" ]]; then
-          export LDFLAGS="${LDFLAGS} -L/opt/homebrew/lib"
-          export CPPFLAGS="${CPPFLAGS} -isystem /opt/homebrew/include"
+          openssl_prefix="$(brew --prefix openssl@3)"
+          jansson_prefix="$(brew --prefix jansson)"
+          export CPPFLAGS="${CPPFLAGS:+$CPPFLAGS }-isystem $openssl_prefix/include -isystem $jansson_prefix/include"
+          export LDFLAGS="${LDFLAGS:+$LDFLAGS }-L$openssl_prefix/lib -L$jansson_prefix/lib"
         fi
-        ./configure --prefix="$RUNNER_TEMP/ircd-hybrid" --enable-warnings || (cat config.log; false)
+        ./configure \
+          --prefix="$RUNNER_TEMP/ircd-hybrid" \
+          --with-tls=openssl \
+          --enable-assert \
+          --enable-warnings || (cat config.log; false)
     - name: make
       run: make -j$( (nproc || sysctl -n hw.logicalcpu || echo 1) 2>/dev/null)
     - name: make install
       run: make install
+    - name: Smoke test
+      run: |
+        "$RUNNER_TEMP/ircd-hybrid/bin/ircd" --version
 
   distcheck:
     runs-on: ubuntu-latest

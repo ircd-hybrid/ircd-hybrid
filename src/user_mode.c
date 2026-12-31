@@ -399,26 +399,35 @@ user_mode_has_mode(const struct Client *client, const struct UserMode *mode)
 }
 
 static uint64_t
-_user_mode_purge_invalid(struct Client *client)
+_user_mode_get_unregistered_flags(void)
 {
+  uint64_t mode_flags = 0;
+
   for (size_t i = 0; i < USER_MODE_CAPACITY; ++i)
     if (user_mode_table[i] == NULL)
-      user_mode_unset_flag(client, UINT64_C(1) << i);
+      mode_flags |= UINT64_C(1) << i;
 
-  return client->user_mode_flags;
+  return mode_flags;
 }
 
 void
 user_mode_send_invalid(void)
 {
+  const uint64_t invalid_modes = _user_mode_get_unregistered_flags();
+  if (invalid_modes == 0)
+    return;
+
   list_node_t *node;
 
   LIST_FOREACH(node, local_client_list.head)
   {
     struct Client *const client = node->data;
     const uint64_t mode_flags_old = client->user_mode_flags;
-    if (mode_flags_old != _user_mode_purge_invalid(client))
-      user_mode_send(client, mode_flags_old, USER_MODE_SEND_USER | USER_MODE_SEND_SERVER);
+    if (!(mode_flags_old & invalid_modes))
+      continue;
+
+    user_mode_unset_flag(client, invalid_modes);
+    user_mode_send(client, mode_flags_old, USER_MODE_SEND_USER | USER_MODE_SEND_SERVER);
   }
 }
 

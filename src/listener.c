@@ -61,7 +61,6 @@ static void
 _listener_destroy(struct Listener *listener)
 {
   list_remove(&listener->node, &listener_list);
-  io_free(listener->name);
   io_free(listener);
 }
 
@@ -189,25 +188,8 @@ _listener_accept_ready(struct io_socket *socket, void *context)
 enum { LISTEN_BACKLOG = 511 };
 
 static bool
-_listener_finalize(struct Listener *listener)
+_listener_open(struct Listener *listener)
 {
-  char buf[HOSTIPLEN + 1];
-
-  if (!address_to_string(&listener->addr, buf, sizeof(buf)))
-  {
-    log_write(LOG_TYPE_IRCD, "listener_finalize: address_to_string() failed for listener");
-    return false;
-  }
-
-  if (buf[0] == ':' && buf[1] == ':')
-  {
-    memmove(buf + 1, buf, sizeof(buf) - 1);
-    buf[0] = '0';
-  }
-
-  io_free(listener->name);
-  listener->name = io_strdup(buf);
-
   const unsigned int listen_flags =
     listener_has_flag(listener, LISTENER_DEFER) ? IO_SOCKET_LISTEN_FLAG_DEFER_ACCEPT : 0;
   struct io_socket *const listener_socket =
@@ -340,7 +322,7 @@ listener_add(uint16_t port, const char *addr_string, listener_flag_t flags)
   if (listener_is_active(listener))
     return LISTENER_SUCCESS;
 
-  if (!_listener_finalize(listener))
+  if (!_listener_open(listener))
   {
     _listener_close(listener);
     return LISTENER_INITIALIZATION_FAILED;

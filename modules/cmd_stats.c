@@ -528,6 +528,22 @@ stats_operedup(struct Client *client, size_t parc, char *parv[])
   sendto_one_numeric(client, &me, RPL_STATSDEBUG | SND_EXPLICIT, "p :%u OPER(s)", count);
 }
 
+static const char *
+_stats_format_listener_address(const struct Listener *listener, char *buffer, size_t buffer_size)
+{
+  assert(listener);
+  assert(buffer);
+
+  if (buffer_size < 2 || !address_to_string(&listener->addr, buffer + 1, buffer_size - 1))
+    return "<unknown>";
+
+  if (buffer[1] != ':')
+    return buffer + 1;
+
+  buffer[0] = '0';
+  return buffer;
+}
+
 static void
 stats_ports(struct Client *client, size_t parc, char *parv[])
 {
@@ -549,8 +565,9 @@ stats_ports(struct Client *client, size_t parc, char *parv[])
       *bufptr++ = 'D';
     *bufptr = '\0';
 
-    const char *const visible_host =
-      client_is_admin(client) ? listener_get_name(listener) : me.name;
+    char address[ADDRESS_STRING_BUFSIZE + 1];
+    const char *const visible_host = client_is_admin(client) ?
+      _stats_format_listener_address(listener, address, sizeof(address)) : me.name;
     sendto_one_numeric(client, &me, RPL_STATSPLINE,
                        'P', listener_get_port(listener), visible_host, listener->ref_count, buf,
                        listener_is_active(listener) ? "active" : "disabled");

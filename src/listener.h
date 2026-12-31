@@ -43,7 +43,6 @@ struct Listener
 {
   list_node_t node;  /**< List node; linked into listener_list */
   struct io_addr addr;  /**< Holds an IPv6 or IPv4 address */
-  char *name;  /**< Holds an IPv6 or IPv4 address in string representation */
   listener_flag_t flags;  /**< Listener flags (tls, hidden, server, client, defer) */
   struct io_socket *socket;  /**< NULL if inactive. */
   event_handle_t accept_retry_event;
@@ -57,12 +56,6 @@ extern listener_result_t listener_add(uint16_t, const char *, listener_flag_t);
 extern const char *listener_format_endpoint(const struct Listener *, char *, size_t);
 extern const char *listener_result_to_string(listener_result_t);
 extern const list_t *listener_get_list(void);
-
-static inline const char *
-listener_get_name(const struct Listener *listener)
-{
-  return listener->name;
-}
 
 static inline uint16_t
 listener_get_port(const struct Listener *listener)

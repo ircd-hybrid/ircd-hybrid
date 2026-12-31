@@ -30,14 +30,13 @@
 #include "conf.h"
 #include "extban.h"
 #include "ircd.h"
+#include "ircd_defs.h"
 #include "isupport.h"
 #include "nuh.h"
 #include "numeric.h"
 #include "parse.h"
 #include "send.h"
-#include "server.h"
 #include "server_capab.h"
-#include "user_mode.h"
 
 static const struct chan_mode *channel_mode_by_letter[256];
 static char myinfo_modes[256];
@@ -47,6 +46,7 @@ static void chm_mask(struct ChannelModeContext *, const struct chan_mode *, enum
 static void chm_simple(struct ChannelModeContext *, const struct chan_mode *, enum channel_mode_action, const char *);
 static void chm_key(struct ChannelModeContext *, const struct chan_mode *, enum channel_mode_action, const char *);
 static void chm_limit(struct ChannelModeContext *, const struct chan_mode *, enum channel_mode_action, const char *);
+static void chm_flag(struct ChannelModeContext *, const struct chan_mode *, enum channel_mode_action, const char *);
 
 static const struct chan_mode channel_mode_table[] =
 {
@@ -75,6 +75,19 @@ static const struct chan_mode channel_mode_table[] =
   { .letter = 'T', .mode = CHANNEL_MODE_NONOTICE, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
   { .letter = 'V', .mode = CHANNEL_MODE_NOINVITE, .required_rank = CHACCESS_OP, .func = chm_simple, .class = MODE_CLASS_D },
   { .letter = 'Z', .mode = CHANNEL_MODE_ISSECURE, .required_rank = CHACCESS_REMOTE, .only_servers = true, .func = chm_simple, .class = MODE_CLASS_D },
+  { .letter = '\0' }
+};
+
+/*
+ * XXX: Currently this needs to be sorted from highest to lowest rank.
+ */
+const struct chan_mode cflag_tab[] =
+{
+  { .letter = 'q', .prefix = '~', .flag = CHFL_CHANOWNER, .rank = CHACCESS_OWNER, .required_rank = CHACCESS_OWNER, .func = chm_flag, .class = MODE_CLASS_B },
+  { .letter = 'a', .prefix = '&', .flag = CHFL_CHANADMIN, .rank = CHACCESS_ADMIN, .required_rank = CHACCESS_OWNER, .func = chm_flag, .class = MODE_CLASS_B },
+  { .letter = 'o', .prefix = '@', .flag = CHFL_CHANOP, .rank = CHACCESS_OP, .required_rank = CHACCESS_OP, .func = chm_flag, .class = MODE_CLASS_B },
+  { .letter = 'h', .prefix = '%', .flag = CHFL_HALFOP, .rank = CHACCESS_HALFOP, .required_rank = CHACCESS_OP, .func = chm_flag, .class = MODE_CLASS_B },
+  { .letter = 'v', .prefix = '+', .flag = CHFL_VOICE, .rank = CHACCESS_VOICE, .required_rank = CHACCESS_HALFOP, .func = chm_flag, .class = MODE_CLASS_B },
   { .letter = '\0' }
 };
 
@@ -178,10 +191,7 @@ _ban_format_mask(struct Ban *ban)
     formatted_length = snprintf(ban->banstr + prefix_length, parameter_capacity, "%s!%s@%s",
                                 ban->name, ban->user, ban->host);
 
-  if (formatted_length < 0 || (size_t)formatted_length >= parameter_capacity)
-    return false;
-
-  return true;
+  return formatted_length >= 0 && (size_t)formatted_length < parameter_capacity;
 }
 
 static bool
@@ -262,11 +272,8 @@ add_id(struct Client *client, struct Channel *channel, const char *banid, list_t
     if (!_ban_format_mask(ban))
       goto invalid;
   }
-  else
-  {
-    if (strlcpy(ban->banstr, banid, sizeof(ban->banstr)) >= sizeof(ban->banstr))
-      goto invalid;
-  }
+  else if (strlcpy(ban->banstr, banid, sizeof(ban->banstr)) >= sizeof(ban->banstr))
+    goto invalid;
 
   struct Ban *replaced = NULL;
   list_node_t *node;
@@ -603,7 +610,7 @@ static bool
 channel_mode_can_change(struct ChannelModeContext *ctx, const struct chan_mode *mode)
 {
   struct Client *const client = ctx->source;
-  struct Channel *const channel = ctx->channel;
+  const struct Channel *const channel = ctx->channel;
 
   if (!client_is_local_user(client))
     return true;
@@ -985,19 +992,6 @@ send_mode_changes_client(const struct ChannelModeContext *ctx)
 
   _channel_mode_flush_local_batch(ctx->channel, header, &batch);
 }
-
-/*
- * XXX: Currently this needs to be sorted from highest to lowest rank.
- */
-const struct chan_mode cflag_tab[] =
-{
-  { .letter = 'q', .prefix = '~', .flag = CHFL_CHANOWNER, .rank = CHACCESS_OWNER, .required_rank = CHACCESS_OWNER, .func = chm_flag, .class = MODE_CLASS_B },
-  { .letter = 'a', .prefix = '&', .flag = CHFL_CHANADMIN, .rank = CHACCESS_ADMIN, .required_rank = CHACCESS_OWNER, .func = chm_flag, .class = MODE_CLASS_B },
-  { .letter = 'o', .prefix = '@', .flag = CHFL_CHANOP, .rank = CHACCESS_OP, .required_rank = CHACCESS_OP, .func = chm_flag, .class = MODE_CLASS_B },
-  { .letter = 'h', .prefix = '%', .flag = CHFL_HALFOP, .rank = CHACCESS_HALFOP, .required_rank = CHACCESS_OP, .func = chm_flag, .class = MODE_CLASS_B },
-  { .letter = 'v', .prefix = '+', .flag = CHFL_VOICE, .rank = CHACCESS_VOICE, .required_rank = CHACCESS_HALFOP, .func = chm_flag, .class = MODE_CLASS_B },
-  { .letter = '\0' }
-};
 
 const char *
 channel_mode_get_myinfo_modes(bool parameterized_only)

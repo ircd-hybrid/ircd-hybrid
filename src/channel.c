@@ -8,6 +8,11 @@
  */
 
 #include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "address.h"
 #include "io.h"
@@ -15,7 +20,6 @@
 #include "io_time.h"
 #include "list.h"
 #include "memory.h"
-#include "misc.h"
 
 #include "cap.h"
 #include "channel.h"
@@ -34,7 +38,6 @@
 #include "ircd_hook.h"
 #include "numeric.h"
 #include "send.h"
-#include "server.h"
 #include "server_capab.h"
 #include "user_mode.h"
 
@@ -59,7 +62,7 @@ channel_find(const char *name)
 void
 channel_flood_record_join(struct Channel *channel, const struct Client *client)
 {
-  if (!(GlobalSetOptions.joinfloodtime && GlobalSetOptions.joinfloodcount))
+  if (GlobalSetOptions.joinfloodtime == 0 || GlobalSetOptions.joinfloodcount == 0)
     return;
 
   const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
@@ -84,7 +87,7 @@ channel_flood_record_join(struct Channel *channel, const struct Client *client)
   {
     channel->number_joined = GlobalSetOptions.joinfloodcount;
 
-    if (channel->sent_join_flood_notice == false)
+    if (!channel->sent_join_flood_notice)
     {
       channel->sent_join_flood_notice = true;
 
@@ -412,7 +415,7 @@ channel_send_namereply(struct Client *client, const struct Channel *channel)
     LIST_FOREACH(node, channel->member_list.head)
     {
       const struct ChannelMember *const member = node->data;
-      if (user_mode_has_flag(member->client, USER_MODE_INVISIBLE) && is_member == false)
+      if (user_mode_has_flag(member->client, USER_MODE_INVISIBLE) && !is_member)
         continue;
 
       size_t masklen = 0;
@@ -438,8 +441,7 @@ channel_send_namereply(struct Client *client, const struct Channel *channel)
 
       if (userhost_in_names)
         bufptr += snprintf(bufptr, sizeof(buf) - (bufptr - buf), bufptr != buf ? " %s%s!%s@%s" : "%s%s!%s@%s",
-                           prefix,
-                           member->client->name, member->client->username, member->client->host);
+                           prefix, member->client->name, member->client->username, member->client->host);
       else
         bufptr += snprintf(bufptr, sizeof(buf) - (bufptr - buf), bufptr != buf ? " %s%s" : "%s%s",
                            prefix, member->client->name);
@@ -532,7 +534,7 @@ is_extbanned(const struct Channel *channel, const struct Client *client, uint64_
 }
 
 static int
-_can_join(const struct Client *client, const struct Channel *channel, const char *key)
+_channel_can_join(const struct Client *client, const struct Channel *channel, const char *key)
 {
   if (channel_has_mode(channel, CHANNEL_MODE_SECUREONLY) && !user_mode_has_flag(client, USER_MODE_SECURE))
     return ERR_SECUREONLYCHAN;
@@ -543,10 +545,10 @@ _can_join(const struct Client *client, const struct Channel *channel, const char
   if (channel_has_mode(channel, CHANNEL_MODE_OPERONLY) && !client_is_oper(client))
     return ERR_OPERONLYCHAN;
 
-  if (channel_has_mode(channel, CHANNEL_MODE_INVITEONLY))
-    if (!channel_invite_is_pending(channel, client))
-      if (!find_bmask(client, channel, &channel->invite_exception_list, 0))
-        return ERR_INVITEONLYCHAN;
+  if (channel_has_mode(channel, CHANNEL_MODE_INVITEONLY) &&
+      !channel_invite_is_pending(channel, client) &&
+      !find_bmask(client, channel, &channel->invite_exception_list, 0))
+    return ERR_INVITEONLYCHAN;
 
   if (channel_has_key(channel) && (string_is_empty(key) || strcmp(channel->mode.key, key)))
     return ERR_BADCHANNELKEY;
@@ -594,16 +596,14 @@ channel_send_qualifies(struct Channel *channel, const struct Client *client, str
   if (client_is_server(client) || client_is_service(client))
     return CHANNEL_SEND_PERM_ELEVATED;
 
-  if (client_is_local(client) && !client_has_flag(client, FLAGS_EXEMPTRESV))
+  if (client_is_local(client) && !client_has_flag(client, FLAGS_EXEMPTRESV) &&
+      !(client_is_oper(client) && client_has_oper_flag(client, OPER_FLAG_JOIN_RESV)))
   {
-    if (!(client_is_oper(client) && client_has_oper_flag(client, OPER_FLAG_JOIN_RESV)))
+    const struct conf_resv *const resv = conf_resv_find(channel->name);
+    if (resv && !conf_resv_exempts_client(resv, client))
     {
-      const struct conf_resv *const resv = conf_resv_find(channel->name);
-      if (resv && !conf_resv_exempts_client(resv, client))
-      {
-        *error = "channel is reserved";
-        return CHANNEL_SEND_PERM_FORBIDDEN;
-      }
+      *error = "channel is reserved";
+      return CHANNEL_SEND_PERM_FORBIDDEN;
     }
   }
 
@@ -613,18 +613,17 @@ channel_send_qualifies(struct Channel *channel, const struct Client *client, str
     return CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
-  if (channel_has_mode(channel, CHANNEL_MODE_NOCTCP))
+  if (channel_has_mode(channel, CHANNEL_MODE_NOCTCP) &&
+      *message == '\001' && strncmp(message + 1, "ACTION ", 7))
   {
-    if (*message == '\001' && strncmp(message + 1, "ACTION ", 7))
-    {
-      *error = "CTCPs are not permitted";
-      return CHANNEL_SEND_PERM_FORBIDDEN;
-    }
+    *error = "CTCPs are not permitted";
+    return CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
-  if (member || (member = channel_member_find(channel, client)))
-    if (channel_member_get_highest_rank(member) > CHACCESS_PEON)
-      return CHANNEL_SEND_PERM_ELEVATED;
+  if (member == NULL)
+    member = channel_member_find(channel, client);
+  if (member && channel_member_get_highest_rank(member) > CHACCESS_PEON)
+    return CHANNEL_SEND_PERM_ELEVATED;
 
   if (statusmsg)
   {
@@ -656,28 +655,31 @@ channel_send_qualifies(struct Channel *channel, const struct Client *client, str
     return CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
+  if (!client_is_local(client))
+    return CHANNEL_SEND_PERM_STANDARD;
+
   *error = "you are banned (+b)";
 
-  if (client_is_local(client))
+  if (member == NULL)
   {
-    if (member)
-    {
-      if (member->flags & CHFL_BAN_SILENCED)
-        return CHANNEL_SEND_PERM_FORBIDDEN;
-
-      if (!(member->flags & CHFL_BAN_CHECKED))
-      {
-        if (is_banned(channel, client) || is_extbanned(channel, client, EXTBAN_MUTE))
-        {
-          member->flags |= (CHFL_BAN_CHECKED | CHFL_BAN_SILENCED);
-          return CHANNEL_SEND_PERM_FORBIDDEN;
-        }
-
-        member->flags |= CHFL_BAN_CHECKED;
-      }
-    }
-    else if (is_banned(channel, client) || is_extbanned(channel, client, EXTBAN_MUTE))
+    if (is_banned(channel, client) || is_extbanned(channel, client, EXTBAN_MUTE))
       return CHANNEL_SEND_PERM_FORBIDDEN;
+
+    return CHANNEL_SEND_PERM_STANDARD;
+  }
+
+  if (member->flags & CHFL_BAN_SILENCED)
+    return CHANNEL_SEND_PERM_FORBIDDEN;
+
+  if (!(member->flags & CHFL_BAN_CHECKED))
+  {
+    if (is_banned(channel, client) || is_extbanned(channel, client, EXTBAN_MUTE))
+    {
+      member->flags |= CHFL_BAN_CHECKED | CHFL_BAN_SILENCED;
+      return CHANNEL_SEND_PERM_FORBIDDEN;
+    }
+
+    member->flags |= CHFL_BAN_CHECKED;
   }
 
   return CHANNEL_SEND_PERM_STANDARD;
@@ -706,26 +708,25 @@ _channel_check_spambot_warning(struct Client *client, const char *name)
                      "User %s (%s@%s) trying to join %s is a possible spambot",
                      client->name, client->username, client->host, name);
     }
+
+    return;
   }
-  else
+
+  const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
+  const uintmax_t part_delta = now - client->connection->last_part_time;
+  if (part_delta > JOIN_LEAVE_COUNT_EXPIRE_TIME)
   {
-    const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
-    const uintmax_t part_delta = now - client->connection->last_part_time;
-
-    if (part_delta > JOIN_LEAVE_COUNT_EXPIRE_TIME)
-    {
-      const uintmax_t decrement_count = part_delta / JOIN_LEAVE_COUNT_EXPIRE_TIME;
-      client->connection->join_part_count -=
-        io_min_uintmax(client->connection->join_part_count, decrement_count);
-    }
-    else if (now - client->connection->last_join_time < GlobalSetOptions.spam_time)
-      ++client->connection->join_part_count;
-
-    if (name)
-      client->connection->last_join_time = now;
-    else
-      client->connection->last_part_time = now;
+    const uintmax_t decrement_count = part_delta / JOIN_LEAVE_COUNT_EXPIRE_TIME;
+    client->connection->join_part_count -=
+      io_min_uintmax(client->connection->join_part_count, decrement_count);
   }
+  else if (now - client->connection->last_join_time < GlobalSetOptions.spam_time)
+    ++client->connection->join_part_count;
+
+  if (name)
+    client->connection->last_join_time = now;
+  else
+    client->connection->last_part_time = now;
 }
 
 void
@@ -807,7 +808,7 @@ channel_join(struct Client *client, const char *name, const char *key)
     return;
   }
 
-  unsigned int max_channels = client_get_max_channels(client);
+  const unsigned int max_channels = client_get_max_channels(client);
   if (list_length(&client->channel_member_list) >= max_channels)
   {
     sendto_one_numeric(client, &me, ERR_TOOMANYCHANNELS, name);
@@ -826,7 +827,7 @@ channel_join(struct Client *client, const char *name, const char *key)
     if (channel_member_find(channel, client))
       return;
 
-    const int ret = _can_join(client, channel, key);
+    const int ret = _channel_can_join(client, channel, key);
     if (ret)
     {
       sendto_one_numeric(client, &me, ret, channel->name);
@@ -897,16 +898,13 @@ channel_part(struct Client *client, const char *name, const char *reason)
   if (client_is_local(client) && !client_is_oper(client))
     _channel_check_spambot_warning(client, NULL);
 
-  bool show_reason = true;
-  if (string_is_empty(reason))
-    show_reason = false;
-  else if (client_is_local(client))
+  bool show_reason = !string_is_empty(reason);
+  if (show_reason && client_is_local(client))
   {
     const char *error;
-    if (client_get_session_duration(client) <= ConfigGeneral.anti_spam_exit_message_time)
-      show_reason = false;
-    else if (channel_send_qualifies(channel, client, member, 0, reason, false, &error) == CHANNEL_SEND_PERM_FORBIDDEN)
-      show_reason = false;
+    show_reason =
+      client_get_session_duration(client) > ConfigGeneral.anti_spam_exit_message_time &&
+      channel_send_qualifies(channel, client, member, 0, reason, false, &error) != CHANNEL_SEND_PERM_FORBIDDEN;
   }
 
   if (show_reason)

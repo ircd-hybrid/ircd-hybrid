@@ -11,13 +11,14 @@
 #include <string.h>
 
 #include "io_string.h"
+#include "list.h"
 #include "memory.h"
 
 #include "client.h"
 #include "send.h"
 #include "user_mode.h"
 
-#define USER_MODE_CAPACITY 52
+enum { USER_MODE_CAPACITY = 52 };
 
 uint64_t USER_MODE_ADMIN;
 uint64_t USER_MODE_CALLERID;
@@ -42,17 +43,6 @@ uint64_t USER_MODE_WEBIRC;
 static struct UserMode *user_mode_table[USER_MODE_CAPACITY];
 static char user_mode_string[USER_MODE_CAPACITY + 1];
 
-static uint64_t
-_user_mode_char_to_bit(char mode_char)
-{
-  if (mode_char >= 'a' && mode_char <= 'z')
-    return 1ULL << (mode_char - 'a');
-  if (mode_char >= 'A' && mode_char <= 'Z')
-    return 1ULL << (mode_char - 'A' + 26);
-
-  return 0;
-}
-
 static int
 _user_mode_char_to_index(char mode_char)
 {
@@ -64,15 +54,18 @@ _user_mode_char_to_index(char mode_char)
   return -1;
 }
 
-static char
-_user_mode_index_to_char(int index)
+static uint64_t
+_user_mode_char_to_bit(char mode_char)
 {
-  if (index >= 0 && index < 26)
-    return 'a' + index;
-  if (index >= 26 && index < USER_MODE_CAPACITY)
-    return 'A' + index - 26;
+  const int index = _user_mode_char_to_index(mode_char);
+  return index < 0 ? 0 : UINT64_C(1) << index;
+}
 
-  return '\0';
+static char
+_user_mode_index_to_char(size_t index)
+{
+  assert(index < USER_MODE_CAPACITY);
+  return (char)(index < 26 ? 'a' + index : 'A' + index - 26);
 }
 
 const char *
@@ -108,7 +101,7 @@ _user_mode_remove_char(char mode_char)
     memmove(pos, pos + 1, strlen(pos));
 }
 
-struct UserMode *
+const struct UserMode *
 user_mode_find(char mode_char)
 {
   const int index = _user_mode_char_to_index(mode_char);
@@ -128,12 +121,9 @@ user_mode_register(struct UserMode *mode)
   if (user_mode_table[index])
     return USER_MODE_RESULT_MODE_ALREADY_EXISTS;
 
-  mode->mode_bit = _user_mode_char_to_bit(mode->mode_char);
-  if (mode->mode_bit == 0)
-    return USER_MODE_RESULT_INVALID_CHAR;
-
+  mode->mode_bit = UINT64_C(1) << index;
   if (mode->mode_flag)
-    *(mode->mode_flag) = mode->mode_bit;
+    *mode->mode_flag = mode->mode_bit;
 
   _user_mode_add_char(mode->mode_char);
 
@@ -145,7 +135,7 @@ user_mode_register(struct UserMode *mode)
 }
 
 user_mode_result_t
-user_mode_unregister(struct UserMode *mode)
+user_mode_unregister(const struct UserMode *mode)
 {
   const int index = _user_mode_char_to_index(mode->mode_char);
   if (index < 0)
@@ -155,7 +145,7 @@ user_mode_unregister(struct UserMode *mode)
     return USER_MODE_RESULT_MODE_NOT_FOUND;
 
   if (mode->mode_flag)
-    *(mode->mode_flag) = 0;
+    *mode->mode_flag = 0;
 
   _user_mode_remove_char(mode->mode_char);
 
@@ -192,18 +182,11 @@ user_mode_string_to_flags(const char *mode_string)
   uint64_t mode_flags = 0;
   for (const char *m = mode_string; *m; ++m)
   {
-    const int index = _user_mode_char_to_index(*m);
-    if (index >= 0)
-    {
-      const struct UserMode *const mode = user_mode_table[index];
-      if (mode)
-      {
-        if (!(mode->policy & (USER_MODE_POLICY_INTERNAL_ONLY |
-                              USER_MODE_POLICY_SERVICE_ONLY |
-                              USER_MODE_POLICY_MANUAL_ONLY)))
-          mode_flags |= mode->mode_bit;
-      }
-    }
+    const struct UserMode *const mode = user_mode_find(*m);
+    if (mode && !(mode->policy & (USER_MODE_POLICY_INTERNAL_ONLY |
+                                  USER_MODE_POLICY_SERVICE_ONLY |
+                                  USER_MODE_POLICY_MANUAL_ONLY)))
+      mode_flags |= mode->mode_bit;
   }
 
   return mode_flags;
@@ -229,7 +212,7 @@ _user_mode_check_policy(const struct UserMode *mode, const struct Client *client
 user_mode_result_t
 user_mode_change(struct Client *client, char mode_char, user_mode_source_t source, user_mode_action_t action)
 {
-  struct UserMode *const mode = user_mode_find(mode_char);
+  const struct UserMode *const mode = user_mode_find(mode_char);
   if (mode == NULL)
     return USER_MODE_RESULT_MODE_NOT_FOUND;
 
@@ -239,13 +222,13 @@ user_mode_change(struct Client *client, char mode_char, user_mode_source_t sourc
   switch (action)
   {
     case USER_MODE_ACTION_ADD:
-      if (mode->set_callback && mode->set_callback(client, source) == false)
+      if (mode->set_callback && !mode->set_callback(client, source))
         return USER_MODE_RESULT_CALLBACK_FAILED;
 
       user_mode_set_flag(client, mode->mode_bit);
       break;
     case USER_MODE_ACTION_DEL:
-      if (mode->unset_callback && mode->unset_callback(client, source) == false)
+      if (mode->unset_callback && !mode->unset_callback(client, source))
         return USER_MODE_RESULT_CALLBACK_FAILED;
 
       user_mode_unset_flag(client, mode->mode_bit);
@@ -305,14 +288,14 @@ user_mode_set_flag_exec(struct Client *client, uint64_t mode_flag, user_mode_sou
   bool success = true;
   for (size_t i = 0; i < USER_MODE_CAPACITY; ++i)
   {
-    const uint64_t mode_bit = 1ULL << i;
+    const uint64_t mode_bit = UINT64_C(1) << i;
     if (mode_flag & mode_bit)
     {
       const struct UserMode *const mode = user_mode_table[i];
       if (mode == NULL)
         continue;
 
-      if (mode->set_callback && mode->set_callback(client, source) == false)
+      if (mode->set_callback && !mode->set_callback(client, source))
       {
         success = false;
         continue;
@@ -334,14 +317,14 @@ user_mode_unset_flag_exec(struct Client *client, uint64_t mode_flag, user_mode_s
   bool success = true;
   for (size_t i = 0; i < USER_MODE_CAPACITY; ++i)
   {
-    const uint64_t mode_bit = 1ULL << i;
+    const uint64_t mode_bit = UINT64_C(1) << i;
     if (mode_flag & mode_bit)
     {
       const struct UserMode *const mode = user_mode_table[i];
       if (mode == NULL)
         continue;
 
-      if (mode->unset_callback && mode->unset_callback(client, source) == false)
+      if (mode->unset_callback && !mode->unset_callback(client, source))
       {
         success = false;
         continue;
@@ -386,7 +369,7 @@ user_mode_set_mode_exec(struct Client *client, const struct UserMode *mode, user
   if (mode == NULL || mode->mode_bit == 0)
     return false;
 
-  if (mode->set_callback && mode->set_callback(client, source) == false)
+  if (mode->set_callback && !mode->set_callback(client, source))
     return false;
 
   client->user_mode_flags |= mode->mode_bit;
@@ -399,7 +382,7 @@ user_mode_unset_mode_exec(struct Client *client, const struct UserMode *mode, us
   if (mode == NULL || mode->mode_bit == 0)
     return false;
 
-  if (mode->unset_callback && mode->unset_callback(client, source) == false)
+  if (mode->unset_callback && !mode->unset_callback(client, source))
     return false;
 
   client->user_mode_flags &= ~mode->mode_bit;
@@ -419,12 +402,8 @@ static uint64_t
 _user_mode_purge_invalid(struct Client *client)
 {
   for (size_t i = 0; i < USER_MODE_CAPACITY; ++i)
-  {
-    const uint64_t mode_bit = 1ULL << i;
-    if (user_mode_has_flag(client, mode_bit))
-      if (user_mode_table[i] == NULL)
-        user_mode_unset_flag(client, mode_bit);
-  }
+    if (user_mode_table[i] == NULL)
+      user_mode_unset_flag(client, UINT64_C(1) << i);
 
   return client->user_mode_flags;
 }
@@ -446,10 +425,6 @@ user_mode_send_invalid(void)
 void
 user_mode_send(struct Client *client, uint64_t mode_flags_old, user_mode_send_t send)
 {
-  /*
-   * If the client's current user modes match the old modes, indicating no change,
-   * simply return without further processing.
-   */
   const uint64_t changed_modes = client->user_mode_flags ^ mode_flags_old;
   if (changed_modes == 0)
     return;
@@ -461,23 +436,23 @@ user_mode_send(struct Client *client, uint64_t mode_flags_old, user_mode_send_t 
 
   for (size_t i = 0; i < USER_MODE_CAPACITY; ++i)
   {
-    const uint64_t mode_bit = 1ULL << i;
-    if (changed_modes & mode_bit)
-    {
-      const char mode_char = _user_mode_index_to_char(i);
+    const uint64_t mode_bit = UINT64_C(1) << i;
+    if (!(changed_modes & mode_bit))
+      continue;
 
-      if (user_mode_has_flag(client, mode_bit))
-      {
-        if (bufptr_add == buf_add)
-          *bufptr_add++ = '+';
-        *bufptr_add++ = mode_char;
-      }
-      else if (mode_flags_old & mode_bit)
-      {
-        if (bufptr_del == buf_del)
-          *bufptr_del++ = '-';
-        *bufptr_del++ = mode_char;
-      }
+    const char mode_char = _user_mode_index_to_char(i);
+
+    if (user_mode_has_flag(client, mode_bit))
+    {
+      if (bufptr_add == buf_add)
+        *bufptr_add++ = '+';
+      *bufptr_add++ = mode_char;
+    }
+    else
+    {
+      if (bufptr_del == buf_del)
+        *bufptr_del++ = '-';
+      *bufptr_del++ = mode_char;
     }
   }
 
@@ -503,7 +478,7 @@ user_mode_to_str(uint64_t mode_flags)
 
   for (size_t i = 0; i < USER_MODE_CAPACITY; ++i)
   {
-    const uint64_t mode_bit = 1ULL << i;
+    const uint64_t mode_bit = UINT64_C(1) << i;
     if (mode_flags & mode_bit)
       *bufptr++ = _user_mode_index_to_char(i);
   }

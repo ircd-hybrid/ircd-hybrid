@@ -18,7 +18,6 @@
 
 #include "client.h"
 #include "client_format.h"
-#include "conf.h"
 #include "ircd.h"
 #include "ircd_module.h"
 #include "numeric.h"

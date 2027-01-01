@@ -23,7 +23,6 @@
 #include "channel_member.h"
 #include "channel_mode.h"
 #include "client.h"
-#include "conf.h"
 #include "ircd.h"
 #include "ircd_hook.h"
 #include "ircd_module.h"

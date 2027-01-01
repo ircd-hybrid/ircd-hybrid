@@ -8,6 +8,8 @@
  */
 
 #include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
 
 #include "io_string.h"
 #include "list.h"
@@ -15,7 +17,6 @@
 #include "patricia.h"
 
 #include "client.h"
-#include "conf.h"
 #include "conf_class.h"
 
 struct class_ip_limit_entry

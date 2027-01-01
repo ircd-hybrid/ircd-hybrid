@@ -18,7 +18,6 @@
 #include "aline.h"
 #include "client.h"
 #include "client_format.h"
-#include "conf.h"
 #include "conf_cluster.h"
 #include "conf_resv.h"
 #include "conf_shared.h"

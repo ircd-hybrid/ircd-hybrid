@@ -27,7 +27,6 @@
 #include "channel_mode_batch.h"
 #include "client.h"
 #include "client_find.h"
-#include "conf.h"
 #include "ircd.h"
 #include "ircd_hook.h"
 #include "ircd_module.h"

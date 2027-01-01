@@ -19,7 +19,6 @@
 #include "ircd_module.h"
 #include "channel.h"
 #include "client.h"
-#include "conf.h"
 #include "parse.h"
 #include "send.h"
 #include "server_capab.h"

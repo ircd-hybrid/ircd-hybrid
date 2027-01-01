@@ -9,6 +9,12 @@
 
 #include <assert.h>
 #include <errno.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "address.h"
 #include "dbuf.h"
@@ -23,7 +29,6 @@
 #include "channel_member.h"
 #include "client.h"
 #include "client_format.h"
-#include "conf.h"
 #include "conf_class.h"
 #include "send.h"
 #include "server_capab.h"

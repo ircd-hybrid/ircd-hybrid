@@ -13,17 +13,30 @@
 #include <stdint.h>
 #include <sys/socket.h>
 
+#include "address.h"
 #include "event.h"
 #include "io_time.h"
+#include "list.h"
 #include "memory.h"
+#include "patricia.h"
 
-#include "conf.h"
 #include "ipcache.h"
-#include "ircd.h"
 
 static list_t ipcache_list;
 static patricia_tree_t *ipcache_trie_v6;
 static patricia_tree_t *ipcache_trie_v4;
+
+static struct
+{
+  unsigned int max_count;
+  unsigned int interval_seconds;
+} ipcache_throttle_config;
+
+static bool
+_ipcache_throttle_window_active(const struct ip_entry *entry, uintmax_t now)
+{
+  return now - entry->throttle_last_allowed_at < ipcache_throttle_config.interval_seconds;
+}
 
 static patricia_tree_t *
 _ipcache_trie_for_addr(const struct io_addr *addr)
@@ -74,9 +87,9 @@ ipcache_throttle_allow(const struct io_addr *addr)
   assert(entry);
 
   const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
-  if (now - entry->throttle_last_allowed_at < ConfigGeneral.throttle_time)
+  if (_ipcache_throttle_window_active(entry, now))
   {
-    if (entry->throttle_allowed_count >= ConfigGeneral.throttle_count)
+    if (entry->throttle_allowed_count >= ipcache_throttle_config.max_count)
       return false;
 
     ++entry->throttle_allowed_count;
@@ -97,7 +110,7 @@ _ipcache_record_delete(patricia_node_t *node)
   assert(entry);
 
   if (entry->count_local || entry->count_remote ||
-      (io_time_get(IO_TIME_MONOTONIC_SEC) - entry->throttle_last_allowed_at) < ConfigGeneral.throttle_time)
+      _ipcache_throttle_window_active(entry, io_time_get(IO_TIME_MONOTONIC_SEC)))
     return;
 
   struct ip_entry *const removed_entry = patricia_remove(entry->trie_pointer, node);
@@ -150,12 +163,21 @@ ipcache_record_remove(const struct io_addr *addr, bool local)
 }
 
 void
-ipcache_init(void)
+ipcache_configure(unsigned int max_count, unsigned int interval_seconds)
 {
+  ipcache_throttle_config.max_count = max_count;
+  ipcache_throttle_config.interval_seconds = interval_seconds;
+}
+
+void
+ipcache_init(event_manager_t event_manager)
+{
+  assert(event_manager);
+
   ipcache_trie_v6 = patricia_create(AF_INET6);
   ipcache_trie_v4 = patricia_create(AF_INET);
 
   event_handle_t event_expire_ipcache =
-    event_create(ircd_event_manager, "_ipcache_remove_expired_records", _ipcache_remove_expired_records, 123000, false, NULL);
+    event_create(event_manager, "_ipcache_remove_expired_records", _ipcache_remove_expired_records, 123000, false, NULL);
   event_schedule(event_expire_ipcache);
 }

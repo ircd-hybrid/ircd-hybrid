@@ -13,6 +13,7 @@
 #include <stdint.h>
 
 #include "address.h"
+#include "event.h"
 #include "list.h"
 #include "patricia.h"
 
@@ -26,8 +27,9 @@ struct ip_entry
   uintmax_t throttle_last_allowed_at;  /**< Last admitted attempt, in monotonic seconds. */
 };
 
+extern void ipcache_configure(unsigned int, unsigned int);
+extern void ipcache_init(event_manager_t);
 extern void ipcache_record_remove(const struct io_addr *, bool);
-extern void ipcache_init(void);
 extern bool ipcache_throttle_allow(const struct io_addr *);
 extern struct ip_entry *ipcache_record_find_or_add(const struct io_addr *);
 #endif  /* INCLUDED_ipcache_h */

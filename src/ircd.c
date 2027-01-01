@@ -480,7 +480,7 @@ main(int argc, char *argv[])
   _initialize_global_set_options();  /* Has to be called after conf_read_files() */
   _ircd_init_me();
 
-  ipcache_init();
+  ipcache_init(ircd_event_manager);
   channel_mode_init();
   capab_init();
 

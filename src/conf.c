@@ -46,6 +46,7 @@
 #include "conf_service.h"
 #include "conf_shared.h"
 #include "defaults.h"
+#include "ipcache.h"
 #include "ircd.h"
 #include "ircd_hook.h"
 #include "ircd_module.h"
@@ -477,6 +478,7 @@ conf_read_files(bool cold)
   }
 
   _conf_validate();
+  ipcache_configure(ConfigGeneral.throttle_count, ConfigGeneral.throttle_time);
   whowas_set_capacity(ConfigGeneral.whowas_history_length);
   connect_sweep_inactive();
   class_sweep_inactive();

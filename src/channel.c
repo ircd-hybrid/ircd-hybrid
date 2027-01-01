@@ -685,47 +685,56 @@ channel_send_qualifies(struct Channel *channel, const struct Client *client, str
 }
 
 static void
-_channel_check_spambot_warning(struct Client *client, const char *name)
+_channel_check_spambot_warning(struct Client *client, const char *name, uintmax_t now)
 {
-  if (ConfigChannel.join_part_spam_count == 0 || ConfigChannel.join_part_spam_time == 0)
-  {
-    client->connection->join_part_count = 0;
-    client->connection->oper_warn_count_down = 0;
-    return;
-  }
+  assert(client_is_local_user(client));
 
-  if (client->connection->join_part_count >= ConfigChannel.join_part_spam_count)
-  {
-    if (client->connection->oper_warn_count_down)
-      --client->connection->oper_warn_count_down;
-
-    if (client->connection->oper_warn_count_down == 0 && name)
-    {
-      client->connection->oper_warn_count_down = OPER_SPAM_COUNTDOWN;
-
-      sendto_clients(USER_MODE_FLOOD, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
-                     "User %s (%s@%s) trying to join %s is a possible spambot",
-                     client->name, client->username, client->host, name);
-    }
-
-    return;
-  }
-
-  const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
-  const uintmax_t part_delta = now - client->connection->last_part_time;
-  if (part_delta > JOIN_LEAVE_COUNT_EXPIRE_TIME)
-  {
-    const uintmax_t decrement_count = part_delta / JOIN_LEAVE_COUNT_EXPIRE_TIME;
-    client->connection->join_part_count -=
-      io_min_uintmax(client->connection->join_part_count, decrement_count);
-  }
-  else if (now - client->connection->last_join_time < ConfigChannel.join_part_spam_time)
-    ++client->connection->join_part_count;
+  struct Connection *const connection = client->connection;
+  const uintmax_t join_elapsed = now - connection->last_join_time;
+  const uintmax_t part_elapsed = now - connection->last_part_time;
 
   if (name)
-    client->connection->last_join_time = now;
+    connection->last_join_time = now;
   else
-    client->connection->last_part_time = now;
+    connection->last_part_time = now;
+
+  if (ConfigChannel.join_part_spam_count == 0 || ConfigChannel.join_part_spam_time == 0)
+  {
+    connection->join_part_count = 0;
+    connection->oper_warn_count_down = 0;
+    return;
+  }
+
+  if (client_is_oper(client))
+    return;
+
+  /* Account for each period of JOIN/PART inactivity only once. */
+  const uintmax_t idle_time = io_min_uintmax(join_elapsed, part_elapsed);
+  const uintmax_t decrement_count = idle_time / JOIN_LEAVE_COUNT_EXPIRE_TIME;
+  connection->join_part_count -= io_min_uintmax(connection->join_part_count, decrement_count);
+
+  if (connection->join_part_count < ConfigChannel.join_part_spam_count)
+  {
+    connection->oper_warn_count_down = 0;
+
+    if (decrement_count == 0 && part_elapsed <= JOIN_LEAVE_COUNT_EXPIRE_TIME &&
+        join_elapsed < ConfigChannel.join_part_spam_time)
+      ++connection->join_part_count;
+
+    return;
+  }
+
+  if (connection->oper_warn_count_down)
+    --connection->oper_warn_count_down;
+
+  if (connection->oper_warn_count_down == 0 && name)
+  {
+    connection->oper_warn_count_down = OPER_SPAM_COUNTDOWN;
+
+    sendto_clients(USER_MODE_FLOOD, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
+                   "User %s (%s@%s) trying to join %s is a possible spambot",
+                   client->name, client->username, client->host, name);
+  }
 }
 
 void
@@ -834,14 +843,11 @@ channel_join(struct Client *client, const char *name, const char *key)
     }
   }
 
-  if (!client_is_oper(client))
-    _channel_check_spambot_warning(client, channel->name);
+  _channel_check_spambot_warning(client, channel->name, now);
 
   channel_member_add(channel, client, is_new_channel ? CHFL_CHANOP : 0);
   channel_flood_record_join(channel, client);
   channel_invite_consume(channel, client);
-
-  client->connection->last_join_time = now;
 
   if (is_new_channel)
   {
@@ -894,8 +900,8 @@ channel_part(struct Client *client, const char *name, const char *reason)
     return;
   }
 
-  if (client_is_local(client) && !client_is_oper(client))
-    _channel_check_spambot_warning(client, NULL);
+  if (client_is_local(client))
+    _channel_check_spambot_warning(client, NULL, io_time_get(IO_TIME_MONOTONIC_SEC));
 
   bool show_reason = !string_is_empty(reason);
   if (show_reason && client_is_local(client))

@@ -69,9 +69,20 @@ struct config_serverinfo_entry ConfigServerInfo;
 struct config_admin_entry ConfigAdminInfo;
 struct conf_parser_context conf_parser_ctx;
 
+static char *conf_file_path;
+
 extern unsigned int conf_line_number;
 extern char conf_line_text[];
 extern char conf_file_name[IRCD_BUFSIZE];
+
+void
+conf_init(const char *path)
+{
+  assert(conf_file_path == NULL);
+  assert(path);
+
+  conf_file_path = io_strdup(path);
+}
 
 void
 conf_report_file_error(const char *operation, const char *path, int error)
@@ -238,7 +249,7 @@ static enum conf_parse_result
 _conf_parse(FILE *file, unsigned int pass)
 {
   conf_parser_ctx.pass = pass;
-  conf_lexer_init(file, ConfigGeneral.configfile);
+  conf_lexer_init(file, conf_file_path);
 
   const int result = yyparse();
 
@@ -279,7 +290,7 @@ _conf_read(FILE *file)
     {
       const int error = errno;
       conf_parser_ctx.parse_valid = false;
-      conf_report_file_error("rewind", ConfigGeneral.configfile, error);
+      conf_report_file_error("rewind", conf_file_path, error);
     }
     else
       _conf_parse(file, 2);
@@ -443,12 +454,14 @@ _conf_update_isupport(void)
 bool
 conf_read_files(bool cold)
 {
-  FILE *const file = fopen(ConfigGeneral.configfile, "r");
+  assert(conf_file_path);
+
+  FILE *const file = fopen(conf_file_path, "r");
 
   if (file == NULL)
   {
     const int error = errno;
-    conf_report_file_error("open", ConfigGeneral.configfile, error);
+    conf_report_file_error("open", conf_file_path, error);
 
     if (cold)
       exit(EXIT_FAILURE);
@@ -466,7 +479,7 @@ conf_read_files(bool cold)
   if (fclose(file) == EOF)
   {
     const int error = errno;
-    conf_report_file_error("close", ConfigGeneral.configfile, error);
+    conf_report_file_error("close", conf_file_path, error);
   }
 
   if (!success)

@@ -37,8 +37,6 @@ struct conf_parser_context
 
 struct config_general_entry
 {
-  const char *dpath;
-  const char *configfile;
   char *oper_umodes;
   char *sasl_service;
 
@@ -172,6 +170,7 @@ extern struct config_admin_entry ConfigAdminInfo;
 
 extern void cleanup_tklines(void *);
 extern void conf_ban_check_clients(void);
+extern void conf_init(const char *);
 extern void conf_lexer_destroy(void);
 extern void conf_lexer_init(FILE *, const char *);
 extern void conf_rehash(void);

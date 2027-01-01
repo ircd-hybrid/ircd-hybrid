@@ -133,6 +133,8 @@ const char *pidFileName = PPATH;
  */
 static bool printVersion;
 
+static char *config_file_arg;
+
 static struct conf_db_paths database_paths =
 {
   .kline = KPATH,
@@ -147,7 +149,7 @@ static struct conf_db_paths database_paths =
  */
 static struct io_getopt myopts[] =
 {
-  { "configfile", 'c', &ConfigGeneral.configfile, STRING, "File to use for ircd.conf" },
+  { "configfile", 'c', &config_file_arg, STRING, "File to use for ircd.conf" },
   { "klinefile", 'k', &database_paths.kline, STRING, "File to use for kline database" },
   { "dlinefile", 'd', &database_paths.dline, STRING, "File to use for dline database" },
   { "xlinefile", 'x', &database_paths.xline, STRING, "File to use for xline database" },
@@ -262,7 +264,7 @@ _ircd_print_startup(pid_t pid)
   printf("ircd: version %s\n", IRCD_VERSION);
   printf("ircd: pid %d\n", pid);
   printf("ircd: running in %s mode from %s\n",
-         server_state.foreground ? "foreground" : "background", ConfigGeneral.dpath);
+         server_state.foreground ? "foreground" : "background", DPATH);
 }
 
 static void
@@ -379,9 +381,6 @@ main(int argc, char *argv[])
   /* Configure libjansson to use io_calloc and io_free. */
   json_set_alloc_funcs(io_calloc, io_free);
 
-  ConfigGeneral.dpath      = DPATH;
-  ConfigGeneral.configfile = CPATH;
-
   myargv = argv;
   umask(077);  /* umask 077: u=rwx,g=,o= */
 
@@ -393,7 +392,7 @@ main(int argc, char *argv[])
     exit(EXIT_SUCCESS);
   }
 
-  if (chdir(ConfigGeneral.dpath))
+  if (chdir(DPATH))
   {
     perror("chdir");
     exit(EXIT_FAILURE);
@@ -457,6 +456,10 @@ main(int argc, char *argv[])
   conf_deny_init();
   conf_exempt_init();
   conf_kill_init();
+
+  conf_init(config_file_arg ? config_file_arg : CPATH);
+  io_free(config_file_arg);
+  config_file_arg = NULL;
 
   conf_read_files(true);
 

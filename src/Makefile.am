@@ -1,9 +1,10 @@
 bin_PROGRAMS = ircd
 
-AM_YFLAGS = -d
 AM_CPPFLAGS = -I$(top_srcdir)/libio/src
 ircd_LDFLAGS = -export-dynamic
 ircd_LDADD = $(top_builddir)/libio/src/libio.la
+
+EXTRA_DIST = conf_parser.y conf_lexer.l
 
 ircd_SOURCES = accept.c          \
                accept.h          \
@@ -67,8 +68,9 @@ ircd_SOURCES = accept.c          \
                conf_service.h    \
                conf_shared.c     \
                conf_shared.h     \
-               conf_parser.y     \
-               conf_lexer.l      \
+               conf_parser.c     \
+               conf_parser.h     \
+               conf_lexer.c      \
                defaults.h        \
                extban.c          \
                extban.h          \

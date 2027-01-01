@@ -50,14 +50,18 @@ jobs:
           export CPPFLAGS="${CPPFLAGS:+$CPPFLAGS }-isystem $openssl_prefix/include -isystem $jansson_prefix/include"
           export LDFLAGS="${LDFLAGS:+$LDFLAGS }-L$openssl_prefix/lib -L$jansson_prefix/lib"
         fi
-        ./configure \
+        mkdir -p build
+        cd build
+        ../configure \
           --prefix="$RUNNER_TEMP/ircd-hybrid" \
           --with-tls=openssl \
           --enable-assert \
           --enable-warnings || (cat config.log; false)
     - name: make
+      working-directory: build
       run: make -j$( (nproc || sysctl -n hw.logicalcpu || echo 1) 2>/dev/null)
     - name: make install
+      working-directory: build
       run: make install
     - name: Smoke test
       run: |

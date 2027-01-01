@@ -18,9 +18,9 @@
 
 #include "client.h"
 #include "client_find.h"
-#include "conf.h"
 #include "conf_oper.h"
 #include "ircd.h"
+#include "ircd_defs.h"
 #include "ircd_module.h"
 #include "numeric.h"
 #include "parse.h"
@@ -93,7 +93,7 @@ mo_kill(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  const char *const reason = string_or_default(parv[2], CONF_NOREASON);
+  const char *const reason = string_or_default(parv[2], IRCD_DEFAULT_REASON);
   if (client_is_local(target))
     _kill_send_to_target(source, target, reason);
 
@@ -154,7 +154,7 @@ _kill_source_name_for_exit_reason(const struct Client *source)
 static void
 ms_kill(struct Client *source, size_t parc, char *parv[])
 {
-  char def_reason[] = CONF_NOREASON;
+  char def_reason[] = IRCD_DEFAULT_REASON;
 
   struct Client *const target = client_find_user(source, parv[1]);
   if (target == NULL)

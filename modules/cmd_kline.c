@@ -61,13 +61,14 @@ _kline_validate_masks(struct Client *source, const struct aline_ctx *aline)
   if (client_is_service(source))
     return true;
 
+  const unsigned int minimum = ConfigGeneral.min_nonwildcard;
   const char *const masks[] = { aline->user, aline->host };
-  if (aline_valid_mask(IO_ARRAY_LENGTH(masks), masks))
+  if (aline_valid_mask(IO_ARRAY_LENGTH(masks), masks, minimum))
     return true;
 
   if (client_is_user(source))
     sendto_one_notice(source, &me, ":Please include at least %u non-wildcard characters with the mask",
-                      ConfigGeneral.min_nonwildcard);
+                      minimum);
 
   return false;
 }

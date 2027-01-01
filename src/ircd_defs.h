@@ -37,5 +37,7 @@
 #define AWAYLEN         180  /**< Maximum size of an away message. */
 #define KEYLEN          23  /**< Maximum size of a channel key. */
 
+#define IRCD_DEFAULT_REASON "<No reason supplied>"
+
 /** @} */
 #endif /* INCLUDED_ircd_defs_h */

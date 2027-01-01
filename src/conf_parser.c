@@ -5102,7 +5102,7 @@ yyreduce:
     break;
 
   reset_block_state();
-  strlcpy(block_state.rpass.buf, CONF_NOREASON, sizeof(block_state.rpass.buf));
+  strlcpy(block_state.rpass.buf, IRCD_DEFAULT_REASON, sizeof(block_state.rpass.buf));
 }
 #line 5108 "conf_parser.c"
     break;
@@ -5740,7 +5740,7 @@ yyreduce:
   {
     .user = block_state.user.buf,
     .host = block_state.host.buf,
-    .reason = block_state.rpass.buf[0] ? block_state.rpass.buf : CONF_NOREASON,
+    .reason = block_state.rpass.buf[0] ? block_state.rpass.buf : IRCD_DEFAULT_REASON,
     .origin = CONF_KILL_ORIGIN_CONFIG
   };
 
@@ -5803,7 +5803,7 @@ yyreduce:
   const struct conf_deny_spec spec =
   {
     .prefix = block_state.addr.buf,
-    .reason = block_state.rpass.buf[0] ? block_state.rpass.buf : CONF_NOREASON,
+    .reason = block_state.rpass.buf[0] ? block_state.rpass.buf : IRCD_DEFAULT_REASON,
     .origin = CONF_DENY_ORIGIN_CONFIG
   };
 
@@ -5861,7 +5861,7 @@ yyreduce:
   const struct conf_gecos_spec spec =
   {
     .mask = block_state.name.buf,
-    .reason = block_state.rpass.buf[0] ? block_state.rpass.buf : CONF_NOREASON,
+    .reason = block_state.rpass.buf[0] ? block_state.rpass.buf : IRCD_DEFAULT_REASON,
     .origin = CONF_GECOS_ORIGIN_CONFIG
   };
   if (conf_gecos_add(&spec) == NULL)

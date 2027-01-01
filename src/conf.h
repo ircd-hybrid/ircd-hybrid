@@ -23,8 +23,6 @@ enum conf_ban_type
   CONF_BAN_TYPE_XLINE,
 };
 
-#define CONF_NOREASON "<No reason supplied>"
-
 struct conf_parser_context
 {
   FILE *conf_file;

@@ -69,12 +69,15 @@ _resv_report_added(struct Client *source, const struct conf_resv *resv, uintmax_
 static void
 resv_handle(struct Client *source, const struct aline_ctx *aline)
 {
-  if (!client_is_service(source) && !aline_valid_mask_simple(aline->mask + channel_is_valid_prefix_char(*aline->mask)))
+  const unsigned int minimum = ConfigGeneral.min_nonwildcard_simple;
+
+  if (!client_is_service(source) &&
+      !aline_valid_mask_simple(aline->mask + channel_is_valid_prefix_char(*aline->mask), minimum))
   {
     if (client_is_user(source))
       sendto_one_notice(source, &me,
                         ":Please include at least %u non-wildcard characters with the RESV",
-                        ConfigGeneral.min_nonwildcard_simple);
+                        minimum);
     return;
   }
 

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -11,7 +12,6 @@
 
 #include "aline.h"
 #include "client.h"
-#include "conf.h"
 #include "conf_oper.h"
 #include "ircd_defs.h"
 #include "nuh.h"
@@ -24,16 +24,15 @@ enum
 };
 
 bool
-aline_valid_mask_simple(const char *data)
+aline_valid_mask_simple(const char *mask, unsigned int minimum)
 {
-  const unsigned int minimum = ConfigGeneral.min_nonwildcard_simple;
   if (minimum == 0)
     return true;
 
   unsigned int nonwild = 0;
   bool has_wildcard = false;
 
-  for (const unsigned char *p = (const unsigned char *)data; *p; ++p)
+  for (const unsigned char *p = (const unsigned char *)mask; *p; ++p)
   {
     if (*p == '\\' && p[1] != '\0')
       ++p;
@@ -47,7 +46,7 @@ aline_valid_mask_simple(const char *data)
       return true;
   }
 
-  return has_wildcard == false;
+  return !has_wildcard;
 }
 
 static bool
@@ -60,9 +59,8 @@ _aline_mask_char_is_nonwild(unsigned char ch)
 }
 
 bool
-aline_valid_mask(size_t count, const char *const masks[])
+aline_valid_mask(size_t count, const char *const masks[], unsigned int minimum)
 {
-  const unsigned int minimum = ConfigGeneral.min_nonwildcard;
   if (minimum == 0)
     return true;
 
@@ -105,7 +103,7 @@ _aline_parse_duration(const char *text, uintmax_t *duration_out)
 bool
 aline_parse(const char *cmd, struct Client *client, size_t parc, char *parv[], struct aline_ctx *aline)
 {
-  static char default_reason[] = CONF_NOREASON;
+  static char default_reason[] = IRCD_DEFAULT_REASON;
   static char user[USERLEN * 2 + 1];
   static char host[HOSTLEN * 2 + 1];
 

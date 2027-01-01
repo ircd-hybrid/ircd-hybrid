@@ -29,13 +29,14 @@ static patricia_tree_t *ipcache_trie_v4;
 static struct
 {
   unsigned int max_count;
-  unsigned int interval_seconds;
+  uintmax_t interval_seconds;
 } ipcache_throttle_config;
 
 static bool
 _ipcache_throttle_window_active(const struct ip_entry *entry, uintmax_t now)
 {
-  return now - entry->throttle_last_allowed_at < ipcache_throttle_config.interval_seconds;
+  return entry->throttle_allowed_count != 0 &&
+         now - entry->throttle_last_allowed_at < ipcache_throttle_config.interval_seconds;
 }
 
 static patricia_tree_t *
@@ -163,7 +164,7 @@ ipcache_record_remove(const struct io_addr *addr, bool local)
 }
 
 void
-ipcache_configure(unsigned int max_count, unsigned int interval_seconds)
+ipcache_configure(unsigned int max_count, uintmax_t interval_seconds)
 {
   ipcache_throttle_config.max_count = max_count;
   ipcache_throttle_config.interval_seconds = interval_seconds;

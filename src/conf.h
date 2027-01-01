@@ -10,6 +10,8 @@
 #ifndef INCLUDED_conf_h
 #define INCLUDED_conf_h
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #include "module.h"
@@ -40,34 +42,38 @@ struct config_general_entry
   char *oper_umodes;
   char *sasl_service;
 
+  uintmax_t anti_spam_exit_message_time;
+  uintmax_t away_time;
+  uintmax_t max_nick_time;
+  uintmax_t ts_max_delta;
+  uintmax_t ts_warn_delta;
+  uintmax_t pace_wait;
+  uintmax_t pace_wait_simple;
+  uintmax_t caller_id_wait;
+  uintmax_t kill_chase_time_limit;
+  uintmax_t throttle_time;
+
+  size_t max_away_length;
+  size_t max_targets;
+
+  uint32_t default_floodcount;
+  uint32_t default_floodtime;
+  uint32_t registration_timeout;
+
   unsigned int dline_min_cidr;
   unsigned int dline_min_cidr6;
   unsigned int kline_min_cidr;
   unsigned int kline_min_cidr6;
   unsigned int specials_in_ident;
-  unsigned int anti_spam_exit_message_time;
   unsigned int max_accept;
   unsigned int max_monitor;
   unsigned int whowas_history_length;
-  unsigned int away_time;
   unsigned int away_count;
-  unsigned int max_nick_time;
   unsigned int max_nick_changes;
-  unsigned int ts_max_delta;
-  unsigned int ts_warn_delta;
-  unsigned int pace_wait;
-  unsigned int pace_wait_simple;
-  unsigned int max_away_length;
-  unsigned int max_targets;
-  unsigned int caller_id_wait;
   unsigned int min_nonwildcard;
   unsigned int min_nonwildcard_simple;
-  unsigned int kill_chase_time_limit;
-  unsigned int default_floodcount;
-  unsigned int default_floodtime;
   unsigned int throttle_count;
-  unsigned int throttle_time;
-  unsigned int registration_timeout;
+
   bool warn_no_connect_block;
   bool invisible_on_connect;
   bool stats_e_disabled;

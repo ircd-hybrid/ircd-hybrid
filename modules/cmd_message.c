@@ -82,12 +82,12 @@ struct Target
 };
 
 static struct Target target_list[IRCD_BUFSIZE / 2];
-static unsigned int target_count;
+static size_t target_count;
 
 static bool
 target_is_duplicate(const void *const ptr)
 {
-  for (unsigned int i = 0; i < target_count; ++i)
+  for (size_t i = 0; i < target_count; ++i)
     if (target_list[i].ptr == ptr)
       return true;
 
@@ -458,7 +458,7 @@ m_message(struct Client *source, size_t parc, char *parv[], bool notice)
 
   target_process_list(source, parv[1], parv[2], notice);
 
-  for (unsigned int i = 0; i < target_count; ++i)
+  for (size_t i = 0; i < target_count; ++i)
   {
     struct Target *const target = &target_list[i];
     switch (target->type)

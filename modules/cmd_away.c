@@ -36,7 +36,7 @@ _away_message_stored_length(const char *message)
   assert(ConfigGeneral.max_away_length > 0);
 
   size_t length = 0;
-  while (message[length] && length < ConfigGeneral.max_away_length)
+  while (length < ConfigGeneral.max_away_length && message[length])
     ++length;
 
   return length;
@@ -164,7 +164,7 @@ static struct Command command_table =
 static isupport_result_t
 _away_update_isupport(void)
 {
-  return isupport_add("AWAYLEN", "%u", ConfigGeneral.max_away_length);
+  return isupport_add("AWAYLEN", "%zu", ConfigGeneral.max_away_length);
 }
 
 static hook_flow_t

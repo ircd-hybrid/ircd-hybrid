@@ -10,6 +10,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -101,11 +102,11 @@ client_update_activity_timeout(struct Client *client)
 
   uintmax_t timeout_duration_ms;
   if (client_is_unknown(client) || client_is_connecting(client) || client_is_handshake(client))
-    timeout_duration_ms = ConfigGeneral.registration_timeout * 1000ULL;
+    timeout_duration_ms = ConfigGeneral.registration_timeout * UINTMAX_C(1000);
   else
   {
     assert(client_is_user(client) || client_is_server(client));
-    timeout_duration_ms = client_get_ping_freq(client) * 1000ULL;
+    timeout_duration_ms = client_get_ping_freq(client) * UINTMAX_C(1000);
   }
 
   if (timeout_duration_ms > 0)

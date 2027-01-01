@@ -1,5 +1,6 @@
+#line 1 "conf_lexer.c"
 
-#line 2 "conf_lexer.c"
+#line 3 "conf_lexer.c"
 
 #define  YY_INT_ALIGNED short int
 
@@ -1560,9 +1561,9 @@ char *yytext;
 #line 19 "conf_lexer.l"
 #include <assert.h>
 #include <errno.h>
-#include <limits.h>
-#include <stdbool.h>
 #include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1682,8 +1683,8 @@ _conf_lexer_read(char *buf, int size)
   }
 }
 
-#line 1685 "conf_lexer.c"
 #line 1686 "conf_lexer.c"
+#line 1687 "conf_lexer.c"
 
 #define INITIAL 0
 #define IN_COMMENT 1
@@ -1902,7 +1903,7 @@ YY_DECL
 #line 153 "conf_lexer.l"
 
 
-#line 1905 "conf_lexer.c"
+#line 1906 "conf_lexer.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -2013,14 +2014,14 @@ case 10:
 YY_RULE_SETUP
 #line 169 "conf_lexer.l"
 {
-                  unsigned int value;
-                  if (io_parse_uint_range(yytext, 0, UINT_MAX, &value) != IO_PARSE_OK)
+                  uintmax_t value;
+                  if (io_parse_uintmax(yytext, &value) != IO_PARSE_OK)
                   {
                     _conf_lexer_error("Integer literal out of range");
                     return YYerror;
                   }
 
-                  yylval.number = value;
+                  yylval.uintmax_number = value;
                   return NUMBER;
                 }
 	YY_BREAK
@@ -3199,7 +3200,7 @@ YY_RULE_SETUP
 #line 425 "conf_lexer.l"
 ECHO;
 	YY_BREAK
-#line 3202 "conf_lexer.c"
+#line 3203 "conf_lexer.c"
 
 	case YY_END_OF_BUFFER:
 		{

@@ -11,9 +11,12 @@
 
 %code requires {
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 }
 
 %{
+#include <assert.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -162,9 +165,11 @@ _conf_parser_add_listeners(uint16_t first_port, uint16_t last_port, const char *
 }
 
 static bool
-_conf_parser_quantity_add(unsigned int total, unsigned int amount, unsigned int unit, unsigned int *result)
+_conf_parser_quantity_add(uintmax_t total, uintmax_t amount, uintmax_t unit, uintmax_t *result)
 {
-  if (amount > (UINT_MAX - total) / unit)
+  assert(unit > 0);
+
+  if (amount > (UINTMAX_MAX - total) / unit)
     return false;
 
   *result = total + amount * unit;
@@ -179,15 +184,15 @@ enum conf_quantity_status
 };
 
 static enum conf_quantity_status
-_conf_parser_quantity_from_decimal(const char *text, unsigned int unit, unsigned int *result)
+_conf_parser_quantity_from_decimal(const char *text, uintmax_t unit, uintmax_t *result)
 {
-  unsigned int whole = 0;
+  uintmax_t whole = 0;
 
   const char *fraction = text;
   while (*fraction != '.')
   {
     const unsigned int digit = (unsigned int)(*fraction++ - '0');
-    if (whole > (UINT_MAX - digit) / 10U)
+    if (whole > (UINTMAX_MAX - digit) / 10U)
       return CONF_QUANTITY_OUT_OF_RANGE;
 
     whole = whole * 10U + digit;
@@ -195,12 +200,12 @@ _conf_parser_quantity_from_decimal(const char *text, unsigned int unit, unsigned
 
   ++fraction;
 
-  unsigned int scaled_fraction = 0;
+  uintmax_t scaled_fraction = 0;
 
   for (const char *cursor = fraction + strlen(fraction); cursor != fraction;)
   {
     const unsigned int digit = (unsigned int)(*--cursor - '0');
-    const unsigned int decimal_tail = digit * (unit % 10U) + scaled_fraction % 10U;
+    const uintmax_t decimal_tail = digit * (unit % 10U) + scaled_fraction % 10U;
     if (decimal_tail % 10U != 0)
       return CONF_QUANTITY_INEXACT;
 
@@ -217,7 +222,10 @@ _conf_parser_quantity_from_decimal(const char *text, unsigned int unit, unsigned
 
 %union {
   bool boolean;
-  unsigned int number;
+  uintmax_t uintmax_number;
+  unsigned int unsigned_number;
+  uint32_t uint32_number;
+  size_t size_number;
   char *string;
 }
 
@@ -416,11 +424,13 @@ _conf_parser_quantity_from_decimal(const char *text, unsigned int unit, unsigned
 
 %token  <string> QSTRING
 %token  <string> DECIMAL
-%token  <number> NUMBER
-%type  <number> timespec time_components time_component time_unit
-%type  <number> sizespec size_components size_component size_unit
-%type  <number> port_number
-%type  <number> module_attributes module_attributes_items module_attributes_item
+%token  <uintmax_number> NUMBER
+%type  <uintmax_number> uintmax_timespec time_components time_component time_unit
+%type  <uintmax_number> size_components size_component size_unit
+%type  <unsigned_number> unsigned_number unsigned_timespec unsigned_sizespec port_number
+%type  <unsigned_number> module_attributes module_attributes_items module_attributes_item
+%type  <uint32_number> uint32_number uint32_timespec
+%type  <size_number> size_number
 %type  <string> module_string
 %destructor { io_free($$); } DECIMAL module_string
 
@@ -458,7 +468,62 @@ conf_item:        module_base_path_entry
         ;
 
 
-timespec: NUMBER
+unsigned_number: NUMBER
+{
+  if ($1 > UINT_MAX)
+  {
+    yyerror("Integer literal out of range");
+    YYERROR;
+  }
+
+  $$ = (unsigned int)$1;
+};
+
+uint32_number: NUMBER
+{
+  if ($1 > UINT32_MAX)
+  {
+    yyerror("Integer literal out of range");
+    YYERROR;
+  }
+
+  $$ = (uint32_t)$1;
+};
+
+size_number: NUMBER
+{
+  if ($1 > SIZE_MAX)
+  {
+    yyerror("Integer literal out of range");
+    YYERROR;
+  }
+
+  $$ = (size_t)$1;
+};
+
+unsigned_timespec: uintmax_timespec
+{
+  if ($1 > UINT_MAX)
+  {
+    yyerror("Duration out of range");
+    YYERROR;
+  }
+
+  $$ = (unsigned int)$1;
+};
+
+uint32_timespec: uintmax_timespec
+{
+  if ($1 > UINT32_MAX)
+  {
+    yyerror("Duration out of range");
+    YYERROR;
+  }
+
+  $$ = (uint32_t)$1;
+};
+
+uintmax_timespec: NUMBER
 {
   if ($1 != 0)
   {
@@ -497,14 +562,14 @@ time_component: NUMBER time_unit
   }
 };
 
-time_unit: SECONDS { $$ = 1U; } |
-           MINUTES { $$ = 60U; } |
-           HOURS   { $$ = 60U * 60U; } |
-           DAYS    { $$ = 60U * 60U * 24U; } |
-           WEEKS   { $$ = 60U * 60U * 24U * 7U; }
+time_unit: SECONDS { $$ = UINTMAX_C(1); } |
+           MINUTES { $$ = UINTMAX_C(60); } |
+           HOURS   { $$ = UINTMAX_C(60) * 60U; } |
+           DAYS    { $$ = UINTMAX_C(60) * 60U * 24U; } |
+           WEEKS   { $$ = UINTMAX_C(60) * 60U * 24U * 7U; }
            ;
 
-sizespec: NUMBER
+unsigned_sizespec: NUMBER
 {
   if ($1 != 0)
   {
@@ -513,7 +578,16 @@ sizespec: NUMBER
   }
 
   $$ = 0;
-} | size_components;
+} | size_components
+{
+  if ($1 > UINT_MAX)
+  {
+    yyerror("Size out of range");
+    YYERROR;
+  }
+
+  $$ = (unsigned int)$1;
+};
 
 size_components: size_component | size_components size_component
 {
@@ -543,13 +617,13 @@ size_component: NUMBER size_unit
   }
 };
 
-size_unit: BYTES   { $$ = 1U; } |
-           KBYTES  { $$ = 1000U; } |
-           KIBYTES { $$ = 1024U; } |
-           MBYTES  { $$ = 1000U * 1000U; } |
-           MIBYTES { $$ = 1024U * 1024U; } |
-           GBYTES  { $$ = 1000U * 1000U * 1000U; } |
-           GIBYTES { $$ = 1024U * 1024U * 1024U; }
+size_unit: BYTES   { $$ = UINTMAX_C(1); } |
+           KBYTES  { $$ = UINTMAX_C(1000); } |
+           KIBYTES { $$ = UINTMAX_C(1024); } |
+           MBYTES  { $$ = UINTMAX_C(1000) * 1000U; } |
+           MIBYTES { $$ = UINTMAX_C(1024) * 1024U; } |
+           GBYTES  { $$ = UINTMAX_C(1000) * 1000U * 1000U; } |
+           GIBYTES { $$ = UINTMAX_C(1024) * 1024U * 1024U; }
            ;
 
 port_number: NUMBER
@@ -560,7 +634,7 @@ port_number: NUMBER
     YYERROR;
   }
 
-  $$ = $1;
+  $$ = (unsigned int)$1;
 };
 
 
@@ -723,7 +797,7 @@ serverinfo_network_description: NETWORK_DESCRIPTION '=' QSTRING ';'
   ConfigServerInfo.network_description = io_strdup(yylval.string);
 };
 
-serverinfo_default_max_clients: DEFAULT_MAX_CLIENTS '=' NUMBER ';'
+serverinfo_default_max_clients: DEFAULT_MAX_CLIENTS '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -746,7 +820,7 @@ serverinfo_default_max_clients: DEFAULT_MAX_CLIENTS '=' NUMBER ';'
     ConfigServerInfo.default_max_clients = $3;
 };
 
-serverinfo_max_nick_length: MAX_NICK_LENGTH '=' NUMBER ';'
+serverinfo_max_nick_length: MAX_NICK_LENGTH '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -986,7 +1060,7 @@ logging_file_name: NAME '=' QSTRING ';'
   strlcpy(block_state.file.buf, yylval.string, sizeof(block_state.file.buf));
 }
 
-logging_file_size: T_SIZE '=' sizespec ';'
+logging_file_size: T_SIZE '=' unsigned_sizespec ';'
 {
   block_state.size.value = $3;
 } | T_SIZE '=' T_UNLIMITED ';'
@@ -1369,62 +1443,62 @@ class_name: NAME '=' QSTRING ';'
     strlcpy(block_state.klass.buf, yylval.string, sizeof(block_state.klass.buf));
 };
 
-class_ping_time: PING_TIME '=' timespec ';'
+class_ping_time: PING_TIME '=' unsigned_timespec ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.ping_freq.value = $3;
 };
 
-class_number_per_ip_local: NUMBER_PER_IP_LOCAL '=' NUMBER ';'
+class_number_per_ip_local: NUMBER_PER_IP_LOCAL '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_perip_local.value = $3;
 };
 
-class_number_per_ip_global: NUMBER_PER_IP_GLOBAL '=' NUMBER ';'
+class_number_per_ip_global: NUMBER_PER_IP_GLOBAL '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_perip_global.value = $3;
 };
 
-class_max_channels: MAX_CHANNELS '=' NUMBER ';'
+class_max_channels: MAX_CHANNELS '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_channels.value = $3;
 };
 
-class_max_number: MAX_NUMBER '=' NUMBER ';'
+class_max_number: MAX_NUMBER '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_total.value = $3;
 };
 
-class_sendq: SENDQ '=' sizespec ';'
+class_sendq: SENDQ '=' unsigned_sizespec ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.max_sendq.value = $3;
 };
 
-class_recvq: T_RECVQ '=' sizespec ';'
+class_recvq: T_RECVQ '=' unsigned_sizespec ';'
 {
   if (conf_parser_ctx.pass == 1)
     if ($3 >= CLIENT_FLOOD_MIN)
       block_state.max_recvq.value = $3;
 };
 
-class_cidr_bitlen_ipv4: CIDR_BITLEN_IPV4 '=' NUMBER ';'
+class_cidr_bitlen_ipv4: CIDR_BITLEN_IPV4 '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.cidr_bitlen_ipv4.value = $3 > 32 ? 32 : $3;
 };
 
-class_cidr_bitlen_ipv6: CIDR_BITLEN_IPV6 '=' NUMBER ';'
+class_cidr_bitlen_ipv6: CIDR_BITLEN_IPV6 '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.cidr_bitlen_ipv6.value = $3 > 128 ? 128 : $3;
 };
 
-class_number_per_cidr: NUMBER_PER_CIDR '=' NUMBER ';'
+class_number_per_cidr: NUMBER_PER_CIDR '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
     block_state.number_per_cidr.value = $3;
@@ -1994,13 +2068,13 @@ connect_host: HOST '=' QSTRING ';'
     strlcpy(block_state.host.buf, yylval.string, sizeof(block_state.host.buf));
 };
 
-connect_timeout: TIMEOUT '=' timespec ';'
+connect_timeout: TIMEOUT '=' unsigned_timespec ';'
 {
   if (conf_parser_ctx.pass == 2)
     block_state.timeout.value = $3;
 };
 
-connect_retry_delay: RETRY_DELAY '=' timespec ';'
+connect_retry_delay: RETRY_DELAY '=' unsigned_timespec ';'
 {
   if (conf_parser_ctx.pass == 2)
     block_state.retry_delay_sec.value = $3;
@@ -2310,67 +2384,67 @@ general_item:       general_away_count |
                     error;
 
 
-general_away_count: AWAY_COUNT '=' NUMBER ';'
+general_away_count: AWAY_COUNT '=' unsigned_number ';'
 {
   ConfigGeneral.away_count = $3;
 };
 
-general_away_time: AWAY_TIME '=' timespec ';'
+general_away_time: AWAY_TIME '=' uintmax_timespec ';'
 {
   ConfigGeneral.away_time = $3;
 };
 
-general_max_monitor: MAX_MONITOR '=' NUMBER ';'
+general_max_monitor: MAX_MONITOR '=' unsigned_number ';'
 {
   ConfigGeneral.max_monitor = $3;
 };
 
-general_whowas_history_length: WHOWAS_HISTORY_LENGTH '=' NUMBER ';'
+general_whowas_history_length: WHOWAS_HISTORY_LENGTH '=' unsigned_number ';'
 {
   ConfigGeneral.whowas_history_length = $3;
 };
 
-general_dline_min_cidr: DLINE_MIN_CIDR '=' NUMBER ';'
+general_dline_min_cidr: DLINE_MIN_CIDR '=' unsigned_number ';'
 {
   ConfigGeneral.dline_min_cidr = $3;
 };
 
-general_dline_min_cidr6: DLINE_MIN_CIDR6 '=' NUMBER ';'
+general_dline_min_cidr6: DLINE_MIN_CIDR6 '=' unsigned_number ';'
 {
   ConfigGeneral.dline_min_cidr6 = $3;
 };
 
-general_kline_min_cidr: KLINE_MIN_CIDR '=' NUMBER ';'
+general_kline_min_cidr: KLINE_MIN_CIDR '=' unsigned_number ';'
 {
   ConfigGeneral.kline_min_cidr = $3;
 };
 
-general_kline_min_cidr6: KLINE_MIN_CIDR6 '=' NUMBER ';'
+general_kline_min_cidr6: KLINE_MIN_CIDR6 '=' unsigned_number ';'
 {
   ConfigGeneral.kline_min_cidr6 = $3;
 };
 
-general_kill_chase_time_limit: KILL_CHASE_TIME_LIMIT '=' timespec ';'
+general_kill_chase_time_limit: KILL_CHASE_TIME_LIMIT '=' uintmax_timespec ';'
 {
   ConfigGeneral.kill_chase_time_limit = $3;
 };
 
-general_max_nick_time: MAX_NICK_TIME '=' timespec ';'
+general_max_nick_time: MAX_NICK_TIME '=' uintmax_timespec ';'
 {
   ConfigGeneral.max_nick_time = $3;
 };
 
-general_max_nick_changes: MAX_NICK_CHANGES '=' NUMBER ';'
+general_max_nick_changes: MAX_NICK_CHANGES '=' unsigned_number ';'
 {
   ConfigGeneral.max_nick_changes = $3;
 };
 
-general_max_accept: MAX_ACCEPT '=' NUMBER ';'
+general_max_accept: MAX_ACCEPT '=' unsigned_number ';'
 {
   ConfigGeneral.max_accept = $3;
 };
 
-general_max_away_length: MAX_AWAY_LENGTH '=' NUMBER ';'
+general_max_away_length: MAX_AWAY_LENGTH '=' size_number ';'
 {
   if ($3 < 1 || $3 > AWAYLEN)
     ConfigGeneral.max_away_length = AWAYLEN;
@@ -2378,17 +2452,17 @@ general_max_away_length: MAX_AWAY_LENGTH '=' NUMBER ';'
     ConfigGeneral.max_away_length = $3;
 };
 
-general_anti_spam_exit_message_time: ANTI_SPAM_EXIT_MESSAGE_TIME '=' timespec ';'
+general_anti_spam_exit_message_time: ANTI_SPAM_EXIT_MESSAGE_TIME '=' uintmax_timespec ';'
 {
   ConfigGeneral.anti_spam_exit_message_time = $3;
 };
 
-general_ts_warn_delta: TS_WARN_DELTA '=' timespec ';'
+general_ts_warn_delta: TS_WARN_DELTA '=' uintmax_timespec ';'
 {
   ConfigGeneral.ts_warn_delta = $3;
 };
 
-general_ts_max_delta: TS_MAX_DELTA '=' timespec ';'
+general_ts_max_delta: TS_MAX_DELTA '=' uintmax_timespec ';'
 {
   ConfigGeneral.ts_max_delta = $3;
 };
@@ -2413,12 +2487,12 @@ general_stats_u_oper_only: STATS_U_OPER_ONLY '=' TBOOL ';'
   ConfigGeneral.stats_u_oper_only = $3;
 };
 
-general_pace_wait: PACE_WAIT '=' timespec ';'
+general_pace_wait: PACE_WAIT '=' uintmax_timespec ';'
 {
   ConfigGeneral.pace_wait = $3;
 };
 
-general_caller_id_wait: CALLER_ID_WAIT '=' timespec ';'
+general_caller_id_wait: CALLER_ID_WAIT '=' uintmax_timespec ';'
 {
   ConfigGeneral.caller_id_wait = $3;
 };
@@ -2428,7 +2502,7 @@ general_opers_bypass_callerid: OPERS_BYPASS_CALLERID '=' TBOOL ';'
   ConfigGeneral.opers_bypass_callerid = $3;
 };
 
-general_pace_wait_simple: PACE_WAIT_SIMPLE '=' timespec ';'
+general_pace_wait_simple: PACE_WAIT_SIMPLE '=' uintmax_timespec ';'
 {
   ConfigGeneral.pace_wait_simple = $3;
 };
@@ -2438,12 +2512,12 @@ general_short_motd: SHORT_MOTD '=' TBOOL ';'
   ConfigGeneral.short_motd = $3;
 };
 
-general_specials_in_ident: SPECIALS_IN_IDENT '=' NUMBER ';'
+general_specials_in_ident: SPECIALS_IN_IDENT '=' unsigned_number ';'
 {
   ConfigGeneral.specials_in_ident = $3;
 };
 
-general_max_targets: MAX_TARGETS '=' NUMBER ';'
+general_max_targets: MAX_TARGETS '=' size_number ';'
 {
   ConfigGeneral.max_targets = $3;
 };
@@ -2463,12 +2537,12 @@ general_disable_dns: DISABLE_DNS '=' TBOOL ';'
   ConfigGeneral.disable_dns = $3;
 };
 
-general_throttle_count: THROTTLE_COUNT '=' NUMBER ';'
+general_throttle_count: THROTTLE_COUNT '=' unsigned_number ';'
 {
   ConfigGeneral.throttle_count = $3;
 };
 
-general_throttle_time: THROTTLE_TIME '=' timespec ';'
+general_throttle_time: THROTTLE_TIME '=' uintmax_timespec ';'
 {
   ConfigGeneral.throttle_time = $3;
 };
@@ -2482,27 +2556,27 @@ general_oper_umodes: OPER_UMODES '=' QSTRING ';'
   ConfigGeneral.oper_umodes = io_strdup(yylval.string);
 };
 
-general_min_nonwildcard: MIN_NONWILDCARD '=' NUMBER ';'
+general_min_nonwildcard: MIN_NONWILDCARD '=' unsigned_number ';'
 {
   ConfigGeneral.min_nonwildcard = $3;
 };
 
-general_min_nonwildcard_simple: MIN_NONWILDCARD_SIMPLE '=' NUMBER ';'
+general_min_nonwildcard_simple: MIN_NONWILDCARD_SIMPLE '=' unsigned_number ';'
 {
   ConfigGeneral.min_nonwildcard_simple = $3;
 };
 
-general_default_floodcount: DEFAULT_FLOODCOUNT '=' NUMBER ';'
+general_default_floodcount: DEFAULT_FLOODCOUNT '=' uint32_number ';'
 {
   ConfigGeneral.default_floodcount = $3;
 };
 
-general_default_floodtime: DEFAULT_FLOODTIME '=' timespec ';'
+general_default_floodtime: DEFAULT_FLOODTIME '=' uint32_timespec ';'
 {
   ConfigGeneral.default_floodtime = $3;
 };
 
-general_registration_timeout: REGISTRATION_TIMEOUT '=' timespec ';'
+general_registration_timeout: REGISTRATION_TIMEOUT '=' uint32_timespec ';'
 {
   ConfigGeneral.registration_timeout = $3;
 };
@@ -2554,7 +2628,7 @@ cloak_enabled: ENABLED '=' TBOOL ';'
     cloak_set_disabled();
 };
 
-cloak_cidr_len_ipv4: CIDR_LEN_IPV4 '=' NUMBER ';'
+cloak_cidr_len_ipv4: CIDR_LEN_IPV4 '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -2563,7 +2637,7 @@ cloak_cidr_len_ipv4: CIDR_LEN_IPV4 '=' NUMBER ';'
   cloak_set_cidr_len_ipv4($3);
 };
 
-cloak_cidr_len_ipv6: CIDR_LEN_IPV6 '=' NUMBER ';'
+cloak_cidr_len_ipv6: CIDR_LEN_IPV6 '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -2572,7 +2646,7 @@ cloak_cidr_len_ipv6: CIDR_LEN_IPV6 '=' NUMBER ';'
   cloak_set_cidr_len_ipv6($3);
 };
 
-cloak_num_bits: NUM_BITS '=' NUMBER ';'
+cloak_num_bits: NUM_BITS '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -2631,62 +2705,62 @@ channel_disable_fake_channels: DISABLE_FAKE_CHANNELS '=' TBOOL ';'
   ConfigChannel.disable_fake_channels = $3;
 };
 
-channel_invite_client_count: INVITE_CLIENT_COUNT '=' NUMBER ';'
+channel_invite_client_count: INVITE_CLIENT_COUNT '=' unsigned_number ';'
 {
   ConfigChannel.invite_client_count = $3;
 };
 
-channel_invite_client_time: INVITE_CLIENT_TIME '=' timespec ';'
+channel_invite_client_time: INVITE_CLIENT_TIME '=' unsigned_timespec ';'
 {
   ConfigChannel.invite_client_time = $3;
 };
 
-channel_invite_delay_channel: INVITE_DELAY_CHANNEL '=' timespec ';'
+channel_invite_delay_channel: INVITE_DELAY_CHANNEL '=' unsigned_timespec ';'
 {
   ConfigChannel.invite_delay_channel = $3;
 };
 
-channel_invite_expire_time: INVITE_EXPIRE_TIME '=' timespec ';'
+channel_invite_expire_time: INVITE_EXPIRE_TIME '=' unsigned_timespec ';'
 {
   ConfigChannel.invite_expire_time = $3;
 };
 
-channel_knock_client_count: KNOCK_CLIENT_COUNT '=' NUMBER ';'
+channel_knock_client_count: KNOCK_CLIENT_COUNT '=' unsigned_number ';'
 {
   ConfigChannel.knock_client_count = $3;
 };
 
-channel_knock_client_time: KNOCK_CLIENT_TIME '=' timespec ';'
+channel_knock_client_time: KNOCK_CLIENT_TIME '=' unsigned_timespec ';'
 {
   ConfigChannel.knock_client_time = $3;
 };
 
-channel_knock_delay_channel: KNOCK_DELAY_CHANNEL '=' timespec ';'
+channel_knock_delay_channel: KNOCK_DELAY_CHANNEL '=' unsigned_timespec ';'
 {
   ConfigChannel.knock_delay_channel = $3;
 };
 
-channel_max_channels: MAX_CHANNELS '=' NUMBER ';'
+channel_max_channels: MAX_CHANNELS '=' unsigned_number ';'
 {
   ConfigChannel.max_channels = $3;
 };
 
-channel_max_invites: MAX_INVITES '=' NUMBER ';'
+channel_max_invites: MAX_INVITES '=' unsigned_number ';'
 {
   ConfigChannel.max_invites = $3;
 };
 
-channel_max_bans: MAX_BANS '=' NUMBER ';'
+channel_max_bans: MAX_BANS '=' unsigned_number ';'
 {
   ConfigChannel.max_bans = $3;
 };
 
-channel_max_bans_large: MAX_BANS_LARGE '=' NUMBER ';'
+channel_max_bans_large: MAX_BANS_LARGE '=' unsigned_number ';'
 {
   ConfigChannel.max_bans_large = $3;
 };
 
-channel_max_kick_length: MAX_KICK_LENGTH '=' NUMBER ';'
+channel_max_kick_length: MAX_KICK_LENGTH '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -2704,7 +2778,7 @@ channel_max_kick_length: MAX_KICK_LENGTH '=' NUMBER ';'
     ConfigChannel.max_kick_length = $3;
 };
 
-channel_max_topic_length: MAX_TOPIC_LENGTH '=' NUMBER ';'
+channel_max_topic_length: MAX_TOPIC_LENGTH '=' unsigned_number ';'
 {
   if ($3 < 1 || $3 > TOPICLEN)
     ConfigChannel.max_topic_length = TOPICLEN;
@@ -2712,12 +2786,12 @@ channel_max_topic_length: MAX_TOPIC_LENGTH '=' NUMBER ';'
     ConfigChannel.max_topic_length = $3;
 };
 
-channel_default_join_flood_count: DEFAULT_JOIN_FLOOD_COUNT '=' NUMBER ';'
+channel_default_join_flood_count: DEFAULT_JOIN_FLOOD_COUNT '=' unsigned_number ';'
 {
   ConfigChannel.default_join_flood_count = $3;
 };
 
-channel_default_join_flood_time: DEFAULT_JOIN_FLOOD_TIME '=' timespec ';'
+channel_default_join_flood_time: DEFAULT_JOIN_FLOOD_TIME '=' unsigned_timespec ';'
 {
   ConfigChannel.default_join_flood_time = $3;
 };
@@ -2745,7 +2819,7 @@ serverhide_flatten_links: FLATTEN_LINKS '=' TBOOL ';'
     ConfigServerHide.flatten_links = $3;
 };
 
-serverhide_flatten_links_delay: FLATTEN_LINKS_DELAY '=' timespec ';'
+serverhide_flatten_links_delay: FLATTEN_LINKS_DELAY '=' unsigned_timespec ';'
 {
   if (conf_parser_ctx.pass == 2)
     ConfigServerHide.flatten_links_delay = $3;

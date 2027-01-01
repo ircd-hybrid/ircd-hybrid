@@ -18,9 +18,9 @@
 %{
 #include <assert.h>
 #include <errno.h>
-#include <limits.h>
-#include <stdbool.h>
 #include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -167,14 +167,14 @@ include   \.include{WS}\"[^\"\n]*\"{WS}";"
                   return DECIMAL;
                 }
 {DIGIT}         {
-                  unsigned int value;
-                  if (io_parse_uint_range(yytext, 0, UINT_MAX, &value) != IO_PARSE_OK)
+                  uintmax_t value;
+                  if (io_parse_uintmax(yytext, &value) != IO_PARSE_OK)
                   {
                     _conf_lexer_error("Integer literal out of range");
                     return YYerror;
                   }
 
-                  yylval.number = value;
+                  yylval.uintmax_number = value;
                   return NUMBER;
                 }
 {qstring}       {

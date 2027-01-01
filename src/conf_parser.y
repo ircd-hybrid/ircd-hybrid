@@ -17,6 +17,7 @@
 
 %{
 #include <assert.h>
+#include <inttypes.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -797,30 +798,31 @@ serverinfo_network_description: NETWORK_DESCRIPTION '=' QSTRING ';'
   ConfigServerInfo.network_description = io_strdup(yylval.string);
 };
 
-serverinfo_default_max_clients: DEFAULT_MAX_CLIENTS '=' unsigned_number ';'
+serverinfo_default_max_clients: DEFAULT_MAX_CLIENTS '=' uint32_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
 
-  if ($3 < 1)
+  const uint32_t limit = ircd_get_max_clients_limit();
+  if ($3 == 0)
   {
     conf_report_warning("default_max_clients too low, setting to 1");
     ConfigServerInfo.default_max_clients = 1;
   }
-  else if ($3 > (unsigned int)MAXCLIENTS_MAX)
+  else if ($3 > limit)
   {
     char buf[IRCD_BUFSIZE];
 
-    snprintf(buf, sizeof(buf), "default_max_clients too high, setting to %d", MAXCLIENTS_MAX);
+    snprintf(buf, sizeof(buf), "default_max_clients too high, setting to %" PRIu32, limit);
     conf_report_warning(buf);
 
-    ConfigServerInfo.default_max_clients = (unsigned int)MAXCLIENTS_MAX;
+    ConfigServerInfo.default_max_clients = limit;
   }
   else
     ConfigServerInfo.default_max_clients = $3;
 };
 
-serverinfo_max_nick_length: MAX_NICK_LENGTH '=' unsigned_number ';'
+serverinfo_max_nick_length: MAX_NICK_LENGTH '=' size_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -2633,8 +2635,7 @@ cloak_cidr_len_ipv4: CIDR_LEN_IPV4 '=' unsigned_number ';'
   if (conf_parser_ctx.pass != 2)
     break;
 
-  ConfigCloak.cidr_len_ipv4 = $3;
-  cloak_set_cidr_len_ipv4($3);
+  ConfigCloak.cidr_len_ipv4 = cloak_set_cidr_len_ipv4($3);
 };
 
 cloak_cidr_len_ipv6: CIDR_LEN_IPV6 '=' unsigned_number ';'
@@ -2642,17 +2643,15 @@ cloak_cidr_len_ipv6: CIDR_LEN_IPV6 '=' unsigned_number ';'
   if (conf_parser_ctx.pass != 2)
     break;
 
-  ConfigCloak.cidr_len_ipv6 = $3;
-  cloak_set_cidr_len_ipv6($3);
+  ConfigCloak.cidr_len_ipv6 = cloak_set_cidr_len_ipv6($3);
 };
 
-cloak_num_bits: NUM_BITS '=' unsigned_number ';'
+cloak_num_bits: NUM_BITS '=' size_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
 
-  ConfigCloak.num_bits = $3;
-  cloak_set_num_bits($3);
+  ConfigCloak.num_bits = cloak_set_num_bits($3);
 };
 
 cloak_secret: SECRET '=' QSTRING ';'
@@ -2819,7 +2818,7 @@ serverhide_flatten_links: FLATTEN_LINKS '=' TBOOL ';'
     ConfigServerHide.flatten_links = $3;
 };
 
-serverhide_flatten_links_delay: FLATTEN_LINKS_DELAY '=' unsigned_timespec ';'
+serverhide_flatten_links_delay: FLATTEN_LINKS_DELAY '=' uint32_timespec ';'
 {
   if (conf_parser_ctx.pass == 2)
     ConfigServerHide.flatten_links_delay = $3;

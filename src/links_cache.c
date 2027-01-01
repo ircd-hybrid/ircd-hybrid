@@ -57,7 +57,7 @@ _links_cache_destroy_entry(links_cache_entry_t *entry)
 }
 
 void
-links_cache_configure(const char *file_path, unsigned int interval_seconds, bool hide_services)
+links_cache_configure(const char *file_path, uint32_t interval_seconds, bool hide_services)
 {
   char *const new_file_path = string_is_empty(file_path) ? NULL : io_strdup(file_path);
 
@@ -67,7 +67,7 @@ links_cache_configure(const char *file_path, unsigned int interval_seconds, bool
 
   if (interval_seconds > 0)
   {
-    const uintmax_t interval_ms = (uintmax_t)interval_seconds * 1000ULL;
+    const uintmax_t interval_ms = interval_seconds * UINTMAX_C(1000);
     if (update_timer == NULL)
       update_timer = event_create(ircd_event_manager, "links_cache_update", _links_cache_update, interval_ms, false, NULL);
     else
@@ -87,7 +87,7 @@ links_cache_configure(const char *file_path, unsigned int interval_seconds, bool
 }
 
 void
-links_cache_init(const char *file_path, unsigned int interval_seconds, bool hide_services)
+links_cache_init(const char *file_path, uint32_t interval_seconds, bool hide_services)
 {
   _links_cache_read_file(file_path);
   links_cache_configure(file_path, interval_seconds, hide_services);

@@ -25,8 +25,8 @@ typedef struct
   list_node_t node;
 } links_cache_entry_t;
 
-extern void links_cache_init(const char *, unsigned int, bool);
-extern void links_cache_configure(const char *, unsigned int, bool);
+extern void links_cache_init(const char *, uint32_t, bool);
+extern void links_cache_configure(const char *, uint32_t, bool);
 extern const list_t *links_cache_get(void);
 extern const links_cache_metadata_t *links_cache_get_metadata(void);
 #endif  /* INCLUDED_links_cache_h */

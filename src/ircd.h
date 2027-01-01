@@ -113,4 +113,6 @@ extern event_manager_t ircd_event_manager;
 extern int ircd_fd_limit;
 extern struct io_poll *ircd_poller;
 extern struct io_socket_context *ircd_socket_context;
+
+extern uint32_t ircd_get_max_clients_limit(void);
 #endif  /* INCLUDED_ircd_h */

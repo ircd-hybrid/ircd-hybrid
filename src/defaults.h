@@ -53,7 +53,6 @@
 /* how many (privileged) clients can exceed max_clients */
 #define MAX_BUFFER       60
 
-#define MAXCLIENTS_MAX   (ircd_fd_limit - IRCD_FD_RESERVE - MAX_BUFFER)
 #define MAXCLIENTS_MIN   32
 
 /* class {} default values */

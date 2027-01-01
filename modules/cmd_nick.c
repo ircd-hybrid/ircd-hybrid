@@ -413,7 +413,7 @@ mr_nick(struct Client *source, size_t parc, char *parv[])
   }
 
   char nick[NICKLEN + 1];
-  strlcpy(nick, new_nick, io_min_size(sizeof(nick), (size_t)ConfigServerInfo.max_nick_length + 1));
+  strlcpy(nick, new_nick, io_min_size(sizeof(nick) - 1, ConfigServerInfo.max_nick_length) + 1);
 
   if (!nickname_is_valid(nick, true))
   {
@@ -491,7 +491,7 @@ m_nick(struct Client *source, size_t parc, char *parv[])
   }
 
   char nick[NICKLEN + 1];
-  strlcpy(nick, new_nick, io_min_size(sizeof(nick), (size_t)ConfigServerInfo.max_nick_length + 1));
+  strlcpy(nick, new_nick, io_min_size(sizeof(nick) - 1, ConfigServerInfo.max_nick_length) + 1);
 
   if (!nickname_is_valid(nick, true))
   {
@@ -693,7 +693,7 @@ static struct Command command_table[] =
 static isupport_result_t
 _nick_update_isupport(void)
 {
-  return isupport_add("NICKLEN", "%u", ConfigServerInfo.max_nick_length);
+  return isupport_add("NICKLEN", "%zu", ConfigServerInfo.max_nick_length);
 }
 
 static hook_flow_t

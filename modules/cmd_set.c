@@ -8,10 +8,12 @@
  */
 
 #include <assert.h>
-#include <limits.h>
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
+#include "io.h"
 #include "io_parse.h"
 #include "io_string.h"
 #include "module.h"
@@ -35,9 +37,9 @@ struct SetOption
 {
   const char *const name;
   enum SetOptionType type;
-  unsigned int *const value;
-  unsigned int value_min;
-  unsigned int value_max;
+  uint32_t *const value;
+  uint32_t value_min;
+  uint32_t value_max;
 };
 
 static const struct SetOption set_options[] =
@@ -52,49 +54,49 @@ static const struct SetOption set_options[] =
     .type = SET_OPTION_UINT,
     .value = &GlobalSetOptions.floodcount,
     .value_min = 0,
-    .value_max = INT_MAX
+    .value_max = INT32_MAX
   },
   {
     .name = "FLOODTIME",
     .type = SET_OPTION_UINT,
     .value = &GlobalSetOptions.floodtime,
     .value_min = 0,
-    .value_max = INT_MAX
+    .value_max = INT32_MAX
   },
   {
     .name = "MAX",
     .type = SET_OPTION_UINT,
     .value = &GlobalSetOptions.maxclients,
     .value_min = 1,
-    .value_max = INT_MAX
+    .value_max = INT32_MAX
   },
   {
     .name = "SPAMNUM",
     .type = SET_OPTION_UINT,
     .value = &GlobalSetOptions.spam_num,
     .value_min = 0,
-    .value_max = INT_MAX
+    .value_max = INT32_MAX
   },
   {
     .name = "SPAMTIME",
     .type = SET_OPTION_UINT,
     .value = &GlobalSetOptions.spam_time,
     .value_min = 0,
-    .value_max = INT_MAX
+    .value_max = INT32_MAX
   },
   {
     .name = "JFLOODTIME",
     .type = SET_OPTION_UINT,
     .value = &GlobalSetOptions.joinfloodtime,
     .value_min = 0,
-    .value_max = INT_MAX
+    .value_max = INT32_MAX
   },
   {
     .name = "JFLOODCOUNT",
     .type = SET_OPTION_UINT,
     .value = &GlobalSetOptions.joinfloodcount,
     .value_min = 0,
-    .value_max = INT_MAX
+    .value_max = INT32_MAX
   }
 };
 
@@ -112,7 +114,7 @@ _set_option_find(const char *name)
 }
 
 static io_parse_status_t
-_set_option_parse_value(const struct SetOption *option, const char *text, unsigned int *value_out)
+_set_option_parse_value(const struct SetOption *option, const char *text, uint32_t *value_out)
 {
   switch (option->type)
   {
@@ -129,7 +131,7 @@ _set_option_parse_value(const struct SetOption *option, const char *text, unsign
 
     case SET_OPTION_UINT:
       assert(option->value_min <= option->value_max);
-      return io_parse_uint_range(text, option->value_min, option->value_max, value_out);
+      return io_parse_uint32_range(text, option->value_min, option->value_max, value_out);
   }
 
   assert(0);
@@ -151,7 +153,7 @@ _set_option_report(struct Client *source, const struct SetOption *option)
                         option->name, *option->value ? "true" : "false");
       return;
     case SET_OPTION_UINT:
-      sendto_one_notice(source, &me, ":%s is currently %u",
+      sendto_one_notice(source, &me, ":%s is currently %" PRIu32,
                         option->name, *option->value);
       return;
   }
@@ -179,7 +181,7 @@ _set_option_report_change(const struct Client *source, const struct SetOption *o
       return;
     case SET_OPTION_UINT:
       sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_OPER_ALL, SEND_TYPE_NOTICE,
-                     "%s has changed %s to %u",
+                     "%s has changed %s to %" PRIu32,
                      source_name, option->name, *option->value);
       return;
   }
@@ -211,7 +213,7 @@ mo_set(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  unsigned int value;
+  uint32_t value;
   const io_parse_status_t status = _set_option_parse_value(option, value_text, &value);
   if (status != IO_PARSE_OK)
   {
@@ -224,7 +226,7 @@ mo_set(struct Client *source, size_t parc, char *parv[])
 
     if (status == IO_PARSE_RANGE)
     {
-      sendto_one_notice(source, &me, ":Value for %s must be between %u and %u",
+      sendto_one_notice(source, &me, ":Value for %s must be between %" PRIu32 " and %" PRIu32,
                         option->name, option->value_min, option->value_max);
       return;
     }

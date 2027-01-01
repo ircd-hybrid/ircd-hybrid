@@ -358,14 +358,14 @@ user_register_local(struct Client *client)
     return;
   }
 
-  unsigned int max_clients = GlobalSetOptions.maxclients;
+  uintmax_t max_clients = GlobalSetOptions.maxclients;
   if (auth->flags & CONF_AUTH_FLAG_EXEMPT_LIMITS)
     max_clients += MAX_BUFFER;
 
   const unsigned int local_client_count = list_length(&local_client_list);
   if (local_client_count >= max_clients)
   {
-    _user_register_report_rejection(client, "server is full: %u/%u local clients",
+    _user_register_report_rejection(client, "server is full: %u/%ju local clients",
                                     local_client_count, max_clients);
 
     client_exit(client, "Server is full - try again later");

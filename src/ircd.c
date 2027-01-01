@@ -217,6 +217,15 @@ _ircd_run_event_loop(struct io_poll *poller)
   }
 }
 
+uint32_t
+ircd_get_max_clients_limit(void)
+{
+  assert(ircd_fd_limit >= IRCD_FD_RESERVE + MAX_BUFFER + MAXCLIENTS_MIN);
+
+  const int limit = ircd_fd_limit - IRCD_FD_RESERVE - MAX_BUFFER;
+  return (uint32_t)io_min_uintmax((uintmax_t)limit, UINT32_MAX);
+}
+
 /**
  * @brief Initializes global server configuration options.
  *

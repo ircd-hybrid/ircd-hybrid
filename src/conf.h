@@ -89,9 +89,9 @@ struct config_cloak_entry
 {
   char *secret;
   char *suffix;
+  size_t num_bits;
   unsigned int cidr_len_ipv4;
   unsigned int cidr_len_ipv6;
-  unsigned int num_bits;
   bool enabled;
 };
 
@@ -119,7 +119,7 @@ struct config_serverhide_entry
 {
   char *hidden_name;
   char *flatten_links_file;
-  unsigned int flatten_links_delay;
+  uint32_t flatten_links_delay;
   bool flatten_links;
   bool disable_remote_commands;
   bool hide_servers;
@@ -137,8 +137,8 @@ struct config_serverinfo_entry
   char *network_description;
   char *tls_private_key_file;
   char *tls_certificate_file;
-  unsigned int default_max_clients;
-  unsigned int max_nick_length;
+  size_t max_nick_length;
+  uint32_t default_max_clients;
   bool hub;
 };
 

@@ -130,7 +130,7 @@ _conf_set_defaults(void)
 {
   ConfigServerInfo.network_name = io_strdup(NETWORK_NAME_DEFAULT);
   ConfigServerInfo.network_description = io_strdup(NETWORK_DESCRIPTION_DEFAULT);
-  ConfigServerInfo.default_max_clients = MAXCLIENTS_MAX;
+  ConfigServerInfo.default_max_clients = ircd_get_max_clients_limit();
   ConfigServerInfo.max_nick_length = 9;
   ConfigServerInfo.hub = false;
 
@@ -203,22 +203,25 @@ _conf_set_defaults(void)
 
   ConfigCloak.enabled = false;
   cloak_set_disabled();
-  ConfigCloak.cidr_len_ipv4 = 32;
-  cloak_set_cidr_len_ipv4(ConfigCloak.cidr_len_ipv4);
-  ConfigCloak.cidr_len_ipv6 = 64;
-  cloak_set_cidr_len_ipv6(ConfigCloak.cidr_len_ipv6);
-  ConfigCloak.num_bits = 80;
-  cloak_set_num_bits(ConfigCloak.num_bits);
+  ConfigCloak.cidr_len_ipv4 = cloak_set_cidr_len_ipv4(32);
+  ConfigCloak.cidr_len_ipv6 = cloak_set_cidr_len_ipv6(64);
+  ConfigCloak.num_bits = cloak_set_num_bits(80);
 }
 
 static void
 _conf_validate(void)
 {
   if (string_is_empty(ConfigServerInfo.network_name))
+  {
+    io_free(ConfigServerInfo.network_name);
     ConfigServerInfo.network_name = io_strdup(NETWORK_NAME_DEFAULT);
+  }
 
   if (string_is_empty(ConfigServerInfo.network_description))
+  {
+    io_free(ConfigServerInfo.network_description);
     ConfigServerInfo.network_description = io_strdup(NETWORK_DESCRIPTION_DEFAULT);
+  }
 }
 
 enum conf_parse_result

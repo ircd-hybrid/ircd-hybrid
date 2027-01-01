@@ -14,6 +14,8 @@
  * followed by appending a configurable suffix to the cloaked hostname.
  */
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -36,8 +38,8 @@
 struct cloak_config
 {
   bool enabled;  /**< Flag indicating whether cloaking is enabled or not. */
-  size_t cidr_len_ipv4;  /**< CIDR length for IPv4 addresses. */
-  size_t cidr_len_ipv6;  /**< CIDR length for IPv6 addresses. */
+  unsigned int cidr_len_ipv4;  /**< CIDR length for IPv4 addresses. */
+  unsigned int cidr_len_ipv6;  /**< CIDR length for IPv6 addresses. */
   size_t num_bits;  /**< Number of bits for the MAC computation. */
   size_t num_bytes;  /**< Number of bytes derived from num_bits. */
   char *secret;  /**< Secret key used in the MAC computation. */
@@ -88,13 +90,15 @@ cloak_set_disabled(void)
  * specifying the range of IP addresses that are considered equivalent for cloaking purposes.
  *
  * @param value The CIDR length value.
+ * @return The effective CIDR length.
  */
-void
+unsigned int
 cloak_set_cidr_len_ipv4(unsigned int value)
 {
   if (value > 32)
     value = 32;
   config->cidr_len_ipv4 = value;
+  return value;
 }
 
 /**
@@ -106,13 +110,15 @@ cloak_set_cidr_len_ipv4(unsigned int value)
  * specifying the range of IP addresses that are considered equivalent for cloaking purposes.
  *
  * @param value The CIDR length value.
+ * @return The effective CIDR length.
  */
-void
+unsigned int
 cloak_set_cidr_len_ipv6(unsigned int value)
 {
   if (value > 128)
     value = 128;
   config->cidr_len_ipv6 = value;
+  return value;
 }
 
 /**
@@ -125,9 +131,10 @@ cloak_set_cidr_len_ipv6(unsigned int value)
  * influencing the strength of the cloaking mechanism.
  *
  * @param value The number of bits value.
+ * @return The effective number of bits.
  */
-void
-cloak_set_num_bits(unsigned int value)
+size_t
+cloak_set_num_bits(size_t value)
 {
   if (value == 0)
     value = 64;
@@ -139,6 +146,8 @@ cloak_set_num_bits(unsigned int value)
 
   if (config->num_bits % 8)
     config->num_bytes += 1;
+
+  return value;
 }
 
 /**

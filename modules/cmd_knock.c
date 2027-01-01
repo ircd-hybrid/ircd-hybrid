@@ -8,6 +8,7 @@
  */
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -42,7 +43,7 @@ _knock_commit(const struct Client *source, struct Channel *channel, uintmax_t no
 {
   assert(client_is_user(source));
 
-  channel->last_knock_time = now;
+  channel_cooldown_record(&channel->knock_cooldown, now);
 
   sendto_servers(source, CAPAB_KNOCK, 0, ":%s KNOCK %s",
                  source->id, channel->name);
@@ -108,7 +109,7 @@ m_knock(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  if (now - channel->last_knock_time < ConfigChannel.knock_delay_channel)
+  if (channel_cooldown_is_active(&channel->knock_cooldown, now, ConfigChannel.knock_delay_channel))
   {
     sendto_one_numeric(source, &me, ERR_TOOMANYKNOCK, channel->name, "channel");
     return;
@@ -117,7 +118,8 @@ m_knock(struct Client *source, size_t parc, char *parv[])
   sendto_one_numeric(source, &me, RPL_KNOCKDLVR, channel->name);
 
   source->connection->knock.last_attempt = now;
-  source->connection->knock.count++;
+  if (source->connection->knock.count < UINT_MAX)
+    ++source->connection->knock.count;
 
   _knock_commit(source, channel, now);
 }

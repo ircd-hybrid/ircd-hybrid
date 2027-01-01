@@ -97,21 +97,25 @@ struct config_cloak_entry
 
 struct config_channel_entry
 {
+  uintmax_t invite_client_time;
+  uintmax_t invite_delay_channel;
+  uintmax_t invite_expire_time;
+  uintmax_t knock_client_time;
+  uintmax_t knock_delay_channel;
+
+  size_t max_kick_length;
+  size_t max_topic_length;
+
+  uint32_t default_join_flood_count;
+  uint32_t default_join_flood_time;
+
   unsigned int invite_client_count;
-  unsigned int invite_client_time;
-  unsigned int invite_delay_channel;
-  unsigned int invite_expire_time;
   unsigned int knock_client_count;
-  unsigned int knock_client_time;
-  unsigned int knock_delay_channel;
   unsigned int max_invites;
   unsigned int max_bans;
   unsigned int max_bans_large;
   unsigned int max_channels;
-  unsigned int max_kick_length;
-  unsigned int max_topic_length;
-  unsigned int default_join_flood_count;
-  unsigned int default_join_flood_time;
+
   bool disable_fake_channels;
 };
 

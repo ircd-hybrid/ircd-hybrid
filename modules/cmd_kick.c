@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "io.h"
 #include "io_string.h"
 #include "module.h"
 
@@ -43,26 +44,27 @@ _kick_get_reason(const struct Client *source, const char *reason)
 
 static void
 _kick_notify_channel_members(struct Client *source, const struct Channel *channel,
-                             const struct Client *target, const char *reason)
+                             const struct Client *target, const char *reason, int reason_limit)
 {
   if (client_is_user(source))
     sendto_channel_local(NULL, channel, 0, 0, 0, ":%s!%s@%s KICK %s %s :%.*s",
                          source->name, source->username, source->host,
-                         channel->name, target->name, ConfigChannel.max_kick_length, reason);
+                         channel->name, target->name, reason_limit, reason);
   else
     sendto_channel_local(NULL, channel, 0, 0, 0, ":%s KICK %s %s :%.*s",
                          client_get_visible_server_name(source),
-                         channel->name, target->name, ConfigChannel.max_kick_length, reason);
+                         channel->name, target->name, reason_limit, reason);
 }
 
 static void
 _kick_commit(struct Client *source, struct Channel *channel,
              struct Client *target, struct ChannelMember *member_target, const char *reason)
 {
+  const int reason_limit = (int)io_min_size(ConfigChannel.max_kick_length, KICKLEN);
   sendto_servers(source, 0, 0, ":%s KICK %s %s :%.*s",
-                 source->id, channel->name, target->id, ConfigChannel.max_kick_length, reason);
+                 source->id, channel->name, target->id, reason_limit, reason);
 
-  _kick_notify_channel_members(source, channel, target, reason);
+  _kick_notify_channel_members(source, channel, target, reason, reason_limit);
 
   channel_member_remove(member_target);
 }
@@ -183,7 +185,7 @@ static struct Command command_table =
 static isupport_result_t
 _kick_update_isupport(void)
 {
-  return isupport_add("KICKLEN", "%u", ConfigChannel.max_kick_length);
+  return isupport_add("KICKLEN", "%zu", ConfigChannel.max_kick_length);
 }
 
 static hook_flow_t

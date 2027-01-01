@@ -70,18 +70,18 @@ channel_flood_record_join(struct Channel *channel, const struct Client *client)
 
   /* A full interval drains even a saturated bucket without a rounding residue. */
   if (elapsed >= GlobalSetOptions.joinfloodtime)
-    channel->number_joined = 0.0f;
+    channel->number_joined = 0.0;
   else
     channel->number_joined -=
-      (float)((double)elapsed * GlobalSetOptions.joinfloodcount / GlobalSetOptions.joinfloodtime);
+      (double)elapsed * GlobalSetOptions.joinfloodcount / GlobalSetOptions.joinfloodtime;
 
-  if (channel->number_joined <= 0.0f)
+  if (channel->number_joined <= 0.0)
   {
-    channel->number_joined = 0.0f;
+    channel->number_joined = 0.0;
     channel->sent_join_flood_notice = false;
   }
 
-  channel->number_joined += 1.0f;
+  channel->number_joined += 1.0;
 
   if (channel->number_joined >= GlobalSetOptions.joinfloodcount)
   {

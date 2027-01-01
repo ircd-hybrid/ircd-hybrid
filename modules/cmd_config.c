@@ -60,8 +60,6 @@ struct config_entry
 
 #define CONFIG_ENTRY_UNSIGNED(n, v) \
   { .name = n, .type = CONFIG_VALUE_UNSIGNED_INT, .value.unsigned_int = v }
-#define CONFIG_ENTRY_UNSIGNED_SECONDS(n, v) \
-  { .name = n, .type = CONFIG_VALUE_UNSIGNED_INT, .seconds = true, .value.unsigned_int = v }
 #define CONFIG_ENTRY_UINT32(n, v) \
   { .name = n, .type = CONFIG_VALUE_UINT32, .value.uint32 = v }
 #define CONFIG_ENTRY_UINT32_SECONDS(n, v) \
@@ -83,22 +81,22 @@ static const struct config_entry config_entries[] =
   CONFIG_ENTRY_STRING("admin::description", &ConfigAdminInfo.description),
   CONFIG_ENTRY_STRING("admin::email", &ConfigAdminInfo.email),
   CONFIG_ENTRY_STRING("admin::name", &ConfigAdminInfo.name),
-  CONFIG_ENTRY_UNSIGNED("channel::default_join_flood_count", &ConfigChannel.default_join_flood_count),
-  CONFIG_ENTRY_UNSIGNED_SECONDS("channel::default_join_flood_time", &ConfigChannel.default_join_flood_time),
+  CONFIG_ENTRY_UINT32("channel::default_join_flood_count", &ConfigChannel.default_join_flood_count),
+  CONFIG_ENTRY_UINT32_SECONDS("channel::default_join_flood_time", &ConfigChannel.default_join_flood_time),
   CONFIG_ENTRY_BOOLEAN("channel::disable_fake_channels", &ConfigChannel.disable_fake_channels),
   CONFIG_ENTRY_UNSIGNED("channel::invite_client_count", &ConfigChannel.invite_client_count),
-  CONFIG_ENTRY_UNSIGNED_SECONDS("channel::invite_client_time", &ConfigChannel.invite_client_time),
-  CONFIG_ENTRY_UNSIGNED_SECONDS("channel::invite_delay_channel", &ConfigChannel.invite_delay_channel),
-  CONFIG_ENTRY_UNSIGNED_SECONDS("channel::invite_expire_time", &ConfigChannel.invite_expire_time),
+  CONFIG_ENTRY_UINTMAX_SECONDS("channel::invite_client_time", &ConfigChannel.invite_client_time),
+  CONFIG_ENTRY_UINTMAX_SECONDS("channel::invite_delay_channel", &ConfigChannel.invite_delay_channel),
+  CONFIG_ENTRY_UINTMAX_SECONDS("channel::invite_expire_time", &ConfigChannel.invite_expire_time),
   CONFIG_ENTRY_UNSIGNED("channel::knock_client_count", &ConfigChannel.knock_client_count),
-  CONFIG_ENTRY_UNSIGNED_SECONDS("channel::knock_client_time", &ConfigChannel.knock_client_time),
-  CONFIG_ENTRY_UNSIGNED_SECONDS("channel::knock_delay_channel", &ConfigChannel.knock_delay_channel),
+  CONFIG_ENTRY_UINTMAX_SECONDS("channel::knock_client_time", &ConfigChannel.knock_client_time),
+  CONFIG_ENTRY_UINTMAX_SECONDS("channel::knock_delay_channel", &ConfigChannel.knock_delay_channel),
   CONFIG_ENTRY_UNSIGNED("channel::max_bans", &ConfigChannel.max_bans),
   CONFIG_ENTRY_UNSIGNED("channel::max_bans_large", &ConfigChannel.max_bans_large),
   CONFIG_ENTRY_UNSIGNED("channel::max_channels", &ConfigChannel.max_channels),
   CONFIG_ENTRY_UNSIGNED("channel::max_invites", &ConfigChannel.max_invites),
-  CONFIG_ENTRY_UNSIGNED("channel::max_kick_length", &ConfigChannel.max_kick_length),
-  CONFIG_ENTRY_UNSIGNED("channel::max_topic_length", &ConfigChannel.max_topic_length),
+  CONFIG_ENTRY_SIZE("channel::max_kick_length", &ConfigChannel.max_kick_length),
+  CONFIG_ENTRY_SIZE("channel::max_topic_length", &ConfigChannel.max_topic_length),
   CONFIG_ENTRY_UNSIGNED("cloak::cidr_len_ipv4", &ConfigCloak.cidr_len_ipv4),
   CONFIG_ENTRY_UNSIGNED("cloak::cidr_len_ipv6", &ConfigCloak.cidr_len_ipv6),
   CONFIG_ENTRY_BOOLEAN("cloak::enabled", &ConfigCloak.enabled),

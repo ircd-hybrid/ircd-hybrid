@@ -9,6 +9,7 @@
 
 #include <assert.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -65,7 +66,7 @@ _invite_commit(const struct Client *source, struct Client *target, struct Channe
   assert(client_is_user(source));
   assert(client_is_user(target));
 
-  channel->last_invite_time = now;
+  channel_cooldown_record(&channel->invite_cooldown, now);
 
   const bool invite_only = channel_has_mode(channel, CHANNEL_MODE_INVITEONLY);
   if (invite_only && client_is_local(target))
@@ -167,14 +168,15 @@ m_invite(struct Client *source, size_t parc, char *parv[])
     return;
   }
 
-  if (now - channel->last_invite_time < ConfigChannel.invite_delay_channel)
+  if (channel_cooldown_is_active(&channel->invite_cooldown, now, ConfigChannel.invite_delay_channel))
   {
     sendto_one_numeric(source, &me, ERR_TOOMANYINVITE, channel->name, "channel");
     return;
   }
 
   source->connection->invite.last_attempt = now;
-  source->connection->invite.count++;
+  if (source->connection->invite.count < UINT_MAX)
+    ++source->connection->invite.count;
 
   sendto_one_numeric(source, &me, RPL_INVITING, target->name, channel->name);
 

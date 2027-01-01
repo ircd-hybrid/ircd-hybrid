@@ -2709,17 +2709,17 @@ channel_invite_client_count: INVITE_CLIENT_COUNT '=' unsigned_number ';'
   ConfigChannel.invite_client_count = $3;
 };
 
-channel_invite_client_time: INVITE_CLIENT_TIME '=' unsigned_timespec ';'
+channel_invite_client_time: INVITE_CLIENT_TIME '=' uintmax_timespec ';'
 {
   ConfigChannel.invite_client_time = $3;
 };
 
-channel_invite_delay_channel: INVITE_DELAY_CHANNEL '=' unsigned_timespec ';'
+channel_invite_delay_channel: INVITE_DELAY_CHANNEL '=' uintmax_timespec ';'
 {
   ConfigChannel.invite_delay_channel = $3;
 };
 
-channel_invite_expire_time: INVITE_EXPIRE_TIME '=' unsigned_timespec ';'
+channel_invite_expire_time: INVITE_EXPIRE_TIME '=' uintmax_timespec ';'
 {
   ConfigChannel.invite_expire_time = $3;
 };
@@ -2729,12 +2729,12 @@ channel_knock_client_count: KNOCK_CLIENT_COUNT '=' unsigned_number ';'
   ConfigChannel.knock_client_count = $3;
 };
 
-channel_knock_client_time: KNOCK_CLIENT_TIME '=' unsigned_timespec ';'
+channel_knock_client_time: KNOCK_CLIENT_TIME '=' uintmax_timespec ';'
 {
   ConfigChannel.knock_client_time = $3;
 };
 
-channel_knock_delay_channel: KNOCK_DELAY_CHANNEL '=' unsigned_timespec ';'
+channel_knock_delay_channel: KNOCK_DELAY_CHANNEL '=' uintmax_timespec ';'
 {
   ConfigChannel.knock_delay_channel = $3;
 };
@@ -2759,7 +2759,7 @@ channel_max_bans_large: MAX_BANS_LARGE '=' unsigned_number ';'
   ConfigChannel.max_bans_large = $3;
 };
 
-channel_max_kick_length: MAX_KICK_LENGTH '=' unsigned_number ';'
+channel_max_kick_length: MAX_KICK_LENGTH '=' size_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -2777,7 +2777,7 @@ channel_max_kick_length: MAX_KICK_LENGTH '=' unsigned_number ';'
     ConfigChannel.max_kick_length = $3;
 };
 
-channel_max_topic_length: MAX_TOPIC_LENGTH '=' unsigned_number ';'
+channel_max_topic_length: MAX_TOPIC_LENGTH '=' size_number ';'
 {
   if ($3 < 1 || $3 > TOPICLEN)
     ConfigChannel.max_topic_length = TOPICLEN;
@@ -2785,12 +2785,12 @@ channel_max_topic_length: MAX_TOPIC_LENGTH '=' unsigned_number ';'
     ConfigChannel.max_topic_length = $3;
 };
 
-channel_default_join_flood_count: DEFAULT_JOIN_FLOOD_COUNT '=' unsigned_number ';'
+channel_default_join_flood_count: DEFAULT_JOIN_FLOOD_COUNT '=' uint32_number ';'
 {
   ConfigChannel.default_join_flood_count = $3;
 };
 
-channel_default_join_flood_time: DEFAULT_JOIN_FLOOD_TIME '=' unsigned_timespec ';'
+channel_default_join_flood_time: DEFAULT_JOIN_FLOOD_TIME '=' uint32_timespec ';'
 {
   ConfigChannel.default_join_flood_time = $3;
 };

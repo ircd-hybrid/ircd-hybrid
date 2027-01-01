@@ -36,6 +36,12 @@ typedef enum
 struct ChannelMember;
 struct Client;
 
+struct ChannelCooldown
+{
+  uintmax_t last_event_at;  /**< Monotonic time in seconds. */
+  bool has_event;
+};
+
 /** Channel structure */
 struct Channel
 {
@@ -49,12 +55,12 @@ struct Channel
   uintmax_t creation_time;  /**< Time the channel has been created; real time */
   uintmax_t topic_time;  /**< Modification time of the topic; real time */
   uintmax_t mode_lock_time;  /**< Real time; this gets set by services only */
-  uintmax_t last_knock_time;  /**< Don't allow knock to flood; monotonic time */
-  uintmax_t last_invite_time;  /**< Last time an INVITE to this channel has been issued; monotonic time */
+  struct ChannelCooldown knock_cooldown;
+  struct ChannelCooldown invite_cooldown;
   uintmax_t last_join_time;  /**< Last time a user has joined the channel; monotonic time */
   uintmax_t first_received_message_time;  /**< Channel flood control; monotonic time */
   uint32_t received_privmsg_count;
-  float number_joined;
+  double number_joined;  /**< Join flood bucket with fractional decay. */
   bool sent_join_flood_notice;  /**< Indicates whether a server notice about a join flood event has been sent to IRC operators. */
   bool sent_message_flood_notice;  /**< Indicates whether a server notice about a message flood event has been sent to IRC operators. */
   list_t local_member_list;  /**< List of local members on this channel */
@@ -109,6 +115,19 @@ extern channel_send_perm_t channel_send_qualifies(struct Channel *, const struct
 extern struct Channel *channel_create(const char *);
 extern struct Channel *channel_find(const char *);
 extern const list_t *channel_get_list(void);
+
+static inline bool
+channel_cooldown_is_active(const struct ChannelCooldown *cooldown, uintmax_t now, uintmax_t interval)
+{
+  return cooldown->has_event && now - cooldown->last_event_at < interval;
+}
+
+static inline void
+channel_cooldown_record(struct ChannelCooldown *cooldown, uintmax_t now)
+{
+  cooldown->last_event_at = now;
+  cooldown->has_event = true;
+}
 
 static inline bool
 channel_is_valid_prefix_char(unsigned char ch)

@@ -171,7 +171,7 @@ static struct Command command_table =
 static isupport_result_t
 _topic_update_isupport(void)
 {
-  return isupport_add("TOPICLEN", "%u", ConfigChannel.max_topic_length);
+  return isupport_add("TOPICLEN", "%zu", ConfigChannel.max_topic_length);
 }
 
 static hook_flow_t

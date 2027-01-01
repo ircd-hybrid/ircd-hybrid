@@ -214,6 +214,30 @@ _ban_mask_equals(const struct Ban *ban, const char *mask)
   return io_strcasecmp(ban->banstr, mask) == 0;
 }
 
+static bool
+_channel_mode_mask_limit_reached(const struct Channel *channel)
+{
+  const list_t *const lists[] =
+  {
+    &channel->ban_list,
+    &channel->exception_list,
+    &channel->invite_exception_list
+  };
+  unsigned int remaining = channel_has_mode(channel, CHANNEL_MODE_EXTLIMIT) ?
+    ConfigChannel.max_bans_large : ConfigChannel.max_bans;
+
+  for (size_t i = 0; i < IO_ARRAY_LENGTH(lists); ++i)
+  {
+    const unsigned int count = list_length(lists[i]);
+    if (count >= remaining)
+      return true;
+
+    remaining -= count;
+  }
+
+  return false;
+}
+
 const char *
 add_id(struct Client *client, struct Channel *channel, const char *banid, list_t *list, uint32_t list_type)
 {
@@ -296,20 +320,11 @@ add_id(struct Client *client, struct Channel *channel, const char *banid, list_t
     return NULL;
   }
 
-  if (local && replaced == NULL)
+  if (local && replaced == NULL && _channel_mode_mask_limit_reached(channel))
   {
-    const size_t mask_count =
-      (size_t)list_length(&channel->ban_list) + list_length(&channel->exception_list) +
-      list_length(&channel->invite_exception_list);
-    const unsigned int limit = channel_has_mode(channel, CHANNEL_MODE_EXTLIMIT) ?
-      ConfigChannel.max_bans_large : ConfigChannel.max_bans;
-
-    if (mask_count >= limit)
-    {
-      io_free(ban);
-      sendto_one_numeric(client, &me, ERR_BANLISTFULL, channel->name, banid);
-      return NULL;
-    }
+    io_free(ban);
+    sendto_one_numeric(client, &me, ERR_BANLISTFULL, channel->name, banid);
+    return NULL;
   }
 
   clear_ban_cache_list(&channel->local_member_list);

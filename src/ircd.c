@@ -72,16 +72,6 @@ struct io_poll *ircd_poller;
 struct io_socket_context *ircd_socket_context;
 
 /**
- * @struct SetOptions
- * @brief Structure for server configuration options.
- *
- * The `SetOptions` structure holds various options related to server configuration,
- * allowing modification through the SET irc command. It includes flags and settings
- * for features such as auto connection, maximum clients, and flood control.
- */
-struct SetOptions GlobalSetOptions;
-
-/**
  * @struct Counter
  * @brief Structure holding various server activity counters.
  *
@@ -224,26 +214,6 @@ ircd_get_max_clients_limit(void)
 
   const int limit = ircd_fd_limit - IRCD_FD_RESERVE - MAX_BUFFER;
   return (uint32_t)io_min_uintmax((uintmax_t)limit, UINT32_MAX);
-}
-
-/**
- * @brief Initializes global server configuration options.
- *
- * This function sets default values for various global server configuration options
- * needed during runtime. It is responsible for initializing the `GlobalSetOptions`
- * structure, which holds key settings that can be modified using the SET irc command.
- */
-static void
-_initialize_global_set_options(void)
-{
-  GlobalSetOptions.maxclients = ConfigServerInfo.default_max_clients;
-  GlobalSetOptions.autoconnect = true;
-  GlobalSetOptions.spam_time = 60;
-  GlobalSetOptions.spam_num = 25;
-  GlobalSetOptions.floodcount = ConfigGeneral.default_floodcount;
-  GlobalSetOptions.floodtime = ConfigGeneral.default_floodtime;
-  GlobalSetOptions.joinfloodcount = ConfigChannel.default_join_flood_count;
-  GlobalSetOptions.joinfloodtime = ConfigChannel.default_join_flood_time;
 }
 
 /**
@@ -490,7 +460,6 @@ main(int argc, char *argv[])
 
   conf_read_files(true);
 
-  _initialize_global_set_options();  /* Has to be called after conf_read_files() */
   _ircd_init_me();
 
   ipcache_init(ircd_event_manager);

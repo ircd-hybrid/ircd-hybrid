@@ -32,25 +32,6 @@
 #define IRCD_VERSION PACKAGE_NAME "-" PACKAGE_VERSION
 
 /**
- * @struct SetOptions
- * @brief Structure for server configuration options.
- *
- * This structure holds various options related to server configuration,
- * which can be modified using the SET IRC command.
- */
-struct SetOptions
-{
-  uint32_t autoconnect;  /**< Flag indicating if autoconnect is enabled for all servers. */ /* XXX bool -> m_set.c */
-  uint32_t maxclients;  /**< Maximum allowed client connections. */
-  uint32_t floodcount;  /**< Number of messages allowed in 'floodtime' seconds. */
-  uint32_t floodtime;  /**< Time threshold for flood control. */
-  uint32_t joinfloodtime;  /**< Time threshold for join flood control. */
-  uint32_t joinfloodcount;  /**< Number of join messages allowed in 'joinfloodtime' seconds. */
-  uint32_t spam_num;  /**< Number of spam messages allowed. */
-  uint32_t spam_time;  /**< Time threshold for spam control. */
-};
-
-/**
  * @struct Counter
  * @brief Structure holding various server activity counters.
  *
@@ -104,7 +85,6 @@ extern const char *logFileName;
 extern const char *pidFileName;
 
 extern struct Counter Count;
-extern struct SetOptions GlobalSetOptions;
 extern struct ServerState_t server_state;
 struct io_poll;
 struct io_socket_context;

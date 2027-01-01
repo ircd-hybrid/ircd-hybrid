@@ -42,7 +42,6 @@ dist_helpf_DATA = accept    \
                   rehash    \
                   restart   \
                   resv      \
-                  set       \
                   squit     \
                   stats     \
                   time      \

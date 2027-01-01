@@ -10,8 +10,8 @@ MODULE          MONITOR         MOTD            NAMES
 NICK            NOTICE          OPER            PART
 PASS            PING            PONG            POST
 PRIVMSG         QUIT            REHASH          RESTART
-RESV            SET             SQUIT           STATS
-TIME            TOPIC           TRACE           UMODE
-UNDLINE         UNKLINE         UNRESV          UNXLINE
-USER            USERHOST        VERSION         WHO
-WHOIS           WHOWAS          XLINE
+RESV            SQUIT           STATS           TIME
+TOPIC           TRACE           UMODE           UNDLINE
+UNKLINE         UNRESV          UNXLINE         USER
+USERHOST        VERSION         WHO             WHOIS
+WHOWAS          XLINE

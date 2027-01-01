@@ -194,6 +194,7 @@ all                         { return T_ALL; }
 anti_spam_exit_message_time { return ANTI_SPAM_EXIT_MESSAGE_TIME; }
 auth                        { return IRCD_AUTH; }
 autoconn                    { return AUTOCONN; }
+autoconnect                 { return AUTOCONNECT; }
 away_count                  { return AWAY_COUNT; }
 away_time                   { return AWAY_TIME; }
 bind                        { return T_BIND; }
@@ -213,11 +214,6 @@ cluster                     { return T_CLUSTER; }
 command                     { return T_COMMAND; }
 connect                     { return CONNECT; }
 debug                       { return T_DEBUG; }
-default_floodcount          { return DEFAULT_FLOODCOUNT; }
-default_floodtime           { return DEFAULT_FLOODTIME; }
-default_join_flood_count    { return DEFAULT_JOIN_FLOOD_COUNT; }
-default_join_flood_time     { return DEFAULT_JOIN_FLOOD_TIME; }
-default_max_clients         { return DEFAULT_MAX_CLIENTS; }
 defer                       { return DEFER; }
 deny                        { return DENY; }
 description                 { return DESCRIPTION; }
@@ -261,6 +257,10 @@ ip                          { return IP; }
 ipv4                        { return T_IPV4; }
 ipv6                        { return T_IPV6; }
 join                        { return JOIN; }
+join_flood_count            { return JOIN_FLOOD_COUNT; }
+join_flood_time             { return JOIN_FLOOD_TIME; }
+join_part_spam_count        { return JOIN_PART_SPAM_COUNT; }
+join_part_spam_time         { return JOIN_PART_SPAM_TIME; }
 kill                        { return KILL; }
 kill_chase_time_limit       { return KILL_CHASE_TIME_LIMIT; }
 kline                       { return KLINE; }
@@ -280,6 +280,7 @@ max_away_length             { return MAX_AWAY_LENGTH; }
 max_bans                    { return MAX_BANS; }
 max_bans_large              { return MAX_BANS_LARGE; }
 max_channels                { return MAX_CHANNELS; }
+max_clients                 { return MAX_CLIENTS; }
 max_invites                 { return MAX_INVITES; }
 max_kick_length             { return MAX_KICK_LENGTH; }
 max_monitor                 { return MAX_MONITOR; }
@@ -290,6 +291,8 @@ max_number                  { return MAX_NUMBER; }
 max_targets                 { return MAX_TARGETS; }
 max_topic_length            { return MAX_TOPIC_LENGTH; }
 message                     { return MESSAGE; }
+message_flood_count         { return MESSAGE_FLOOD_COUNT; }
+message_flood_time          { return MESSAGE_FLOOD_TIME; }
 min_nonwildcard             { return MIN_NONWILDCARD; }
 min_nonwildcard_simple      { return MIN_NONWILDCARD_SIMPLE; }
 module                      { return MODULE; }
@@ -339,7 +342,6 @@ server                      { return T_SERVER; }
 serverhide                  { return SERVERHIDE; }
 serverinfo                  { return SERVERINFO; }
 service                     { return T_SERVICE; }
-set                         { return T_SET; }
 shared                      { return T_SHARED; }
 short_motd                  { return SHORT_MOTD; }
 sid                         { return IRCD_SID; }

@@ -341,9 +341,6 @@ cmd_sasl_la_OBJECTS = cmd_sasl.lo
 cmd_server_la_LIBADD =
 cmd_server_la_SOURCES = cmd_server.c
 cmd_server_la_OBJECTS = cmd_server.lo
-cmd_set_la_LIBADD =
-cmd_set_la_SOURCES = cmd_set.c
-cmd_set_la_OBJECTS = cmd_set.lo
 cmd_sjoin_la_LIBADD =
 cmd_sjoin_la_SOURCES = cmd_sjoin.c
 cmd_sjoin_la_OBJECTS = cmd_sjoin.lo
@@ -596,23 +593,22 @@ am__depfiles_remade = ./$(DEPDIR)/cap_account_notify.Plo \
 	./$(DEPDIR)/cmd_quit.Plo ./$(DEPDIR)/cmd_rehash.Plo \
 	./$(DEPDIR)/cmd_restart.Plo ./$(DEPDIR)/cmd_resv.Plo \
 	./$(DEPDIR)/cmd_resync.Plo ./$(DEPDIR)/cmd_sasl.Plo \
-	./$(DEPDIR)/cmd_server.Plo ./$(DEPDIR)/cmd_set.Plo \
-	./$(DEPDIR)/cmd_sjoin.Plo ./$(DEPDIR)/cmd_squit.Plo \
-	./$(DEPDIR)/cmd_stats.Plo ./$(DEPDIR)/cmd_svinfo.Plo \
-	./$(DEPDIR)/cmd_svsaccount.Plo ./$(DEPDIR)/cmd_svshost.Plo \
-	./$(DEPDIR)/cmd_svsjoin.Plo ./$(DEPDIR)/cmd_svskill.Plo \
-	./$(DEPDIR)/cmd_svsmode.Plo ./$(DEPDIR)/cmd_svsnick.Plo \
-	./$(DEPDIR)/cmd_svspart.Plo ./$(DEPDIR)/cmd_svstag.Plo \
-	./$(DEPDIR)/cmd_tburst.Plo ./$(DEPDIR)/cmd_time.Plo \
-	./$(DEPDIR)/cmd_tmode.Plo ./$(DEPDIR)/cmd_topic.Plo \
-	./$(DEPDIR)/cmd_trace.Plo ./$(DEPDIR)/cmd_undline.Plo \
-	./$(DEPDIR)/cmd_unkline.Plo ./$(DEPDIR)/cmd_unresv.Plo \
-	./$(DEPDIR)/cmd_unxline.Plo ./$(DEPDIR)/cmd_user.Plo \
-	./$(DEPDIR)/cmd_userhost.Plo ./$(DEPDIR)/cmd_version.Plo \
-	./$(DEPDIR)/cmd_webirc.Plo ./$(DEPDIR)/cmd_who.Plo \
-	./$(DEPDIR)/cmd_whois.Plo ./$(DEPDIR)/cmd_whowas.Plo \
-	./$(DEPDIR)/cmd_xline.Plo ./$(DEPDIR)/extban_account.Plo \
-	./$(DEPDIR)/extban_channel.Plo \
+	./$(DEPDIR)/cmd_server.Plo ./$(DEPDIR)/cmd_sjoin.Plo \
+	./$(DEPDIR)/cmd_squit.Plo ./$(DEPDIR)/cmd_stats.Plo \
+	./$(DEPDIR)/cmd_svinfo.Plo ./$(DEPDIR)/cmd_svsaccount.Plo \
+	./$(DEPDIR)/cmd_svshost.Plo ./$(DEPDIR)/cmd_svsjoin.Plo \
+	./$(DEPDIR)/cmd_svskill.Plo ./$(DEPDIR)/cmd_svsmode.Plo \
+	./$(DEPDIR)/cmd_svsnick.Plo ./$(DEPDIR)/cmd_svspart.Plo \
+	./$(DEPDIR)/cmd_svstag.Plo ./$(DEPDIR)/cmd_tburst.Plo \
+	./$(DEPDIR)/cmd_time.Plo ./$(DEPDIR)/cmd_tmode.Plo \
+	./$(DEPDIR)/cmd_topic.Plo ./$(DEPDIR)/cmd_trace.Plo \
+	./$(DEPDIR)/cmd_undline.Plo ./$(DEPDIR)/cmd_unkline.Plo \
+	./$(DEPDIR)/cmd_unresv.Plo ./$(DEPDIR)/cmd_unxline.Plo \
+	./$(DEPDIR)/cmd_user.Plo ./$(DEPDIR)/cmd_userhost.Plo \
+	./$(DEPDIR)/cmd_version.Plo ./$(DEPDIR)/cmd_webirc.Plo \
+	./$(DEPDIR)/cmd_who.Plo ./$(DEPDIR)/cmd_whois.Plo \
+	./$(DEPDIR)/cmd_whowas.Plo ./$(DEPDIR)/cmd_xline.Plo \
+	./$(DEPDIR)/extban_account.Plo ./$(DEPDIR)/extban_channel.Plo \
 	./$(DEPDIR)/extban_fingerprint.Plo \
 	./$(DEPDIR)/extban_gecos.Plo ./$(DEPDIR)/extban_join.Plo \
 	./$(DEPDIR)/extban_knock.Plo ./$(DEPDIR)/extban_mute.Plo \
@@ -666,25 +662,25 @@ SOURCES = cap_account_notify.c cap_away_notify.c cap_chghost.c \
 	cmd_module.c cmd_monitor.c cmd_motd.c cmd_names.c cmd_nick.c \
 	cmd_oper.c cmd_part.c cmd_pass.c cmd_ping.c cmd_pong.c \
 	cmd_post.c cmd_quit.c cmd_rehash.c cmd_restart.c cmd_resv.c \
-	cmd_resync.c cmd_sasl.c cmd_server.c cmd_set.c cmd_sjoin.c \
-	cmd_squit.c cmd_stats.c cmd_svinfo.c cmd_svsaccount.c \
-	cmd_svshost.c cmd_svsjoin.c cmd_svskill.c cmd_svsmode.c \
-	cmd_svsnick.c cmd_svspart.c cmd_svstag.c cmd_tburst.c \
-	cmd_time.c cmd_tmode.c cmd_topic.c cmd_trace.c cmd_undline.c \
-	cmd_unkline.c cmd_unresv.c cmd_unxline.c cmd_user.c \
-	cmd_userhost.c cmd_version.c cmd_webirc.c cmd_who.c \
-	cmd_whois.c cmd_whowas.c cmd_xline.c extban_account.c \
-	extban_channel.c extban_fingerprint.c extban_gecos.c \
-	extban_join.c extban_knock.c extban_mute.c extban_nick.c \
-	extban_operclass.c extban_server.c extban_usermode.c \
-	umode_admin.c umode_bot.c umode_callerid.c umode_cloak.c \
-	umode_connect.c umode_deaf.c umode_expiration.c \
-	umode_external.c umode_farconnect.c umode_flood.c \
-	umode_hidden.c umode_hidechans.c umode_hideidle.c \
-	umode_invisible.c umode_locops.c umode_nickchange.c \
-	umode_oper.c umode_registered.c umode_regonly.c umode_reject.c \
-	umode_secure.c umode_secureonly.c umode_servnotice.c \
-	umode_skill.c umode_softcallerid.c umode_spy.c umode_webirc.c
+	cmd_resync.c cmd_sasl.c cmd_server.c cmd_sjoin.c cmd_squit.c \
+	cmd_stats.c cmd_svinfo.c cmd_svsaccount.c cmd_svshost.c \
+	cmd_svsjoin.c cmd_svskill.c cmd_svsmode.c cmd_svsnick.c \
+	cmd_svspart.c cmd_svstag.c cmd_tburst.c cmd_time.c cmd_tmode.c \
+	cmd_topic.c cmd_trace.c cmd_undline.c cmd_unkline.c \
+	cmd_unresv.c cmd_unxline.c cmd_user.c cmd_userhost.c \
+	cmd_version.c cmd_webirc.c cmd_who.c cmd_whois.c cmd_whowas.c \
+	cmd_xline.c extban_account.c extban_channel.c \
+	extban_fingerprint.c extban_gecos.c extban_join.c \
+	extban_knock.c extban_mute.c extban_nick.c extban_operclass.c \
+	extban_server.c extban_usermode.c umode_admin.c umode_bot.c \
+	umode_callerid.c umode_cloak.c umode_connect.c umode_deaf.c \
+	umode_expiration.c umode_external.c umode_farconnect.c \
+	umode_flood.c umode_hidden.c umode_hidechans.c \
+	umode_hideidle.c umode_invisible.c umode_locops.c \
+	umode_nickchange.c umode_oper.c umode_registered.c \
+	umode_regonly.c umode_reject.c umode_secure.c \
+	umode_secureonly.c umode_servnotice.c umode_skill.c \
+	umode_softcallerid.c umode_spy.c umode_webirc.c
 DIST_SOURCES = cap_account_notify.c cap_away_notify.c cap_chghost.c \
 	cap_echo_message.c cap_extended_join.c cap_extended_monitor.c \
 	cap_invite_notify.c cap_multi_prefix.c cap_no_implicit_names.c \
@@ -699,25 +695,25 @@ DIST_SOURCES = cap_account_notify.c cap_away_notify.c cap_chghost.c \
 	cmd_module.c cmd_monitor.c cmd_motd.c cmd_names.c cmd_nick.c \
 	cmd_oper.c cmd_part.c cmd_pass.c cmd_ping.c cmd_pong.c \
 	cmd_post.c cmd_quit.c cmd_rehash.c cmd_restart.c cmd_resv.c \
-	cmd_resync.c cmd_sasl.c cmd_server.c cmd_set.c cmd_sjoin.c \
-	cmd_squit.c cmd_stats.c cmd_svinfo.c cmd_svsaccount.c \
-	cmd_svshost.c cmd_svsjoin.c cmd_svskill.c cmd_svsmode.c \
-	cmd_svsnick.c cmd_svspart.c cmd_svstag.c cmd_tburst.c \
-	cmd_time.c cmd_tmode.c cmd_topic.c cmd_trace.c cmd_undline.c \
-	cmd_unkline.c cmd_unresv.c cmd_unxline.c cmd_user.c \
-	cmd_userhost.c cmd_version.c cmd_webirc.c cmd_who.c \
-	cmd_whois.c cmd_whowas.c cmd_xline.c extban_account.c \
-	extban_channel.c extban_fingerprint.c extban_gecos.c \
-	extban_join.c extban_knock.c extban_mute.c extban_nick.c \
-	extban_operclass.c extban_server.c extban_usermode.c \
-	umode_admin.c umode_bot.c umode_callerid.c umode_cloak.c \
-	umode_connect.c umode_deaf.c umode_expiration.c \
-	umode_external.c umode_farconnect.c umode_flood.c \
-	umode_hidden.c umode_hidechans.c umode_hideidle.c \
-	umode_invisible.c umode_locops.c umode_nickchange.c \
-	umode_oper.c umode_registered.c umode_regonly.c umode_reject.c \
-	umode_secure.c umode_secureonly.c umode_servnotice.c \
-	umode_skill.c umode_softcallerid.c umode_spy.c umode_webirc.c
+	cmd_resync.c cmd_sasl.c cmd_server.c cmd_sjoin.c cmd_squit.c \
+	cmd_stats.c cmd_svinfo.c cmd_svsaccount.c cmd_svshost.c \
+	cmd_svsjoin.c cmd_svskill.c cmd_svsmode.c cmd_svsnick.c \
+	cmd_svspart.c cmd_svstag.c cmd_tburst.c cmd_time.c cmd_tmode.c \
+	cmd_topic.c cmd_trace.c cmd_undline.c cmd_unkline.c \
+	cmd_unresv.c cmd_unxline.c cmd_user.c cmd_userhost.c \
+	cmd_version.c cmd_webirc.c cmd_who.c cmd_whois.c cmd_whowas.c \
+	cmd_xline.c extban_account.c extban_channel.c \
+	extban_fingerprint.c extban_gecos.c extban_join.c \
+	extban_knock.c extban_mute.c extban_nick.c extban_operclass.c \
+	extban_server.c extban_usermode.c umode_admin.c umode_bot.c \
+	umode_callerid.c umode_cloak.c umode_connect.c umode_deaf.c \
+	umode_expiration.c umode_external.c umode_farconnect.c \
+	umode_flood.c umode_hidden.c umode_hidechans.c \
+	umode_hideidle.c umode_invisible.c umode_locops.c \
+	umode_nickchange.c umode_oper.c umode_registered.c \
+	umode_regonly.c umode_reject.c umode_secure.c \
+	umode_secureonly.c umode_servnotice.c umode_skill.c \
+	umode_softcallerid.c umode_spy.c umode_webirc.c
 am__can_run_installinfo = \
   case $$AM_UPDATE_INFO_DIR in \
     n|no|NO) false;; \
@@ -937,7 +933,6 @@ modules_LTLIBRARIES = cap_account_notify.la    \
                       cmd_resync.la            \
                       cmd_sasl.la              \
                       cmd_server.la            \
-                      cmd_set.la               \
                       cmd_sjoin.la             \
                       cmd_squit.la             \
                       cmd_stats.la             \
@@ -1265,9 +1260,6 @@ cmd_sasl.la: $(cmd_sasl_la_OBJECTS) $(cmd_sasl_la_DEPENDENCIES) $(EXTRA_cmd_sasl
 cmd_server.la: $(cmd_server_la_OBJECTS) $(cmd_server_la_DEPENDENCIES) $(EXTRA_cmd_server_la_DEPENDENCIES) 
 	$(AM_V_CCLD)$(LINK) -rpath $(modulesdir) $(cmd_server_la_OBJECTS) $(cmd_server_la_LIBADD) $(LIBS)
 
-cmd_set.la: $(cmd_set_la_OBJECTS) $(cmd_set_la_DEPENDENCIES) $(EXTRA_cmd_set_la_DEPENDENCIES) 
-	$(AM_V_CCLD)$(LINK) -rpath $(modulesdir) $(cmd_set_la_OBJECTS) $(cmd_set_la_LIBADD) $(LIBS)
-
 cmd_sjoin.la: $(cmd_sjoin_la_OBJECTS) $(cmd_sjoin_la_DEPENDENCIES) $(EXTRA_cmd_sjoin_la_DEPENDENCIES) 
 	$(AM_V_CCLD)$(LINK) -rpath $(modulesdir) $(cmd_sjoin_la_OBJECTS) $(cmd_sjoin_la_LIBADD) $(LIBS)
 
@@ -1539,7 +1531,6 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmd_resync.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmd_sasl.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmd_server.Plo@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmd_set.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmd_sjoin.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmd_squit.Plo@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmd_stats.Plo@am__quote@ # am--include-marker
@@ -1834,7 +1825,6 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/cmd_resync.Plo
 	-rm -f ./$(DEPDIR)/cmd_sasl.Plo
 	-rm -f ./$(DEPDIR)/cmd_server.Plo
-	-rm -f ./$(DEPDIR)/cmd_set.Plo
 	-rm -f ./$(DEPDIR)/cmd_sjoin.Plo
 	-rm -f ./$(DEPDIR)/cmd_squit.Plo
 	-rm -f ./$(DEPDIR)/cmd_stats.Plo
@@ -2011,7 +2001,6 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/cmd_resync.Plo
 	-rm -f ./$(DEPDIR)/cmd_sasl.Plo
 	-rm -f ./$(DEPDIR)/cmd_server.Plo
-	-rm -f ./$(DEPDIR)/cmd_set.Plo
 	-rm -f ./$(DEPDIR)/cmd_sjoin.Plo
 	-rm -f ./$(DEPDIR)/cmd_squit.Plo
 	-rm -f ./$(DEPDIR)/cmd_stats.Plo

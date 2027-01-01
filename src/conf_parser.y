@@ -235,6 +235,7 @@ _conf_parser_quantity_from_decimal(const char *text, uintmax_t unit, uintmax_t *
 %token  AFTYPE
 %token  ANTI_SPAM_EXIT_MESSAGE_TIME
 %token  AUTOCONN
+%token  AUTOCONNECT
 %token  AWAY_COUNT
 %token  AWAY_TIME
 %token  BYPASS
@@ -251,11 +252,6 @@ _conf_parser_quantity_from_decimal(const char *text, uintmax_t unit, uintmax_t *
 %token  CLOAK
 %token  CLOSE
 %token  CONNECT
-%token  DEFAULT_FLOODCOUNT
-%token  DEFAULT_FLOODTIME
-%token  DEFAULT_JOIN_FLOOD_COUNT
-%token  DEFAULT_JOIN_FLOOD_TIME
-%token  DEFAULT_MAX_CLIENTS
 %token  DEFER
 %token  DENY
 %token  DESCRIPTION
@@ -294,6 +290,10 @@ _conf_parser_quantity_from_decimal(const char *text, uintmax_t unit, uintmax_t *
 %token  IRCD_FLAGS
 %token  IRCD_SID
 %token  JOIN
+%token  JOIN_FLOOD_COUNT
+%token  JOIN_FLOOD_TIME
+%token  JOIN_PART_SPAM_COUNT
+%token  JOIN_PART_SPAM_TIME
 %token  KILL
 %token  KILL_CHASE_TIME_LIMIT
 %token  KLINE
@@ -313,6 +313,7 @@ _conf_parser_quantity_from_decimal(const char *text, uintmax_t unit, uintmax_t *
 %token  MAX_BANS
 %token  MAX_BANS_LARGE
 %token  MAX_CHANNELS
+%token  MAX_CLIENTS
 %token  MAX_INVITES
 %token  MAX_KICK_LENGTH
 %token  MAX_MONITOR
@@ -323,6 +324,8 @@ _conf_parser_quantity_from_decimal(const char *text, uintmax_t unit, uintmax_t *
 %token  MAX_TARGETS
 %token  MAX_TOPIC_LENGTH
 %token  MESSAGE
+%token  MESSAGE_FLOOD_COUNT
+%token  MESSAGE_FLOOD_TIME
 %token  MIN_NONWILDCARD
 %token  MIN_NONWILDCARD_SIMPLE
 %token  MODULE
@@ -391,7 +394,6 @@ _conf_parser_quantity_from_decimal(const char *text, uintmax_t unit, uintmax_t *
 %token  T_RESTART
 %token  T_SERVER
 %token  T_SERVICE
-%token  T_SET
 %token  T_SHARED
 %token  T_SIZE
 %token  T_TARGET
@@ -707,10 +709,11 @@ serverinfo_entry: SERVERINFO '{' serverinfo_items '}' ';';
 serverinfo_items:       serverinfo_items serverinfo_item | serverinfo_item ;
 serverinfo_item:        serverinfo_name |
                         serverinfo_hub |
+                        serverinfo_autoconnect |
                         serverinfo_description |
                         serverinfo_network_name |
                         serverinfo_network_description |
-                        serverinfo_default_max_clients |
+                        serverinfo_max_clients |
                         serverinfo_max_nick_length |
                         serverinfo_motd_file |
                         serverinfo_tls_private_key_file |
@@ -798,7 +801,13 @@ serverinfo_network_description: NETWORK_DESCRIPTION '=' QSTRING ';'
   ConfigServerInfo.network_description = io_strdup(yylval.string);
 };
 
-serverinfo_default_max_clients: DEFAULT_MAX_CLIENTS '=' uint32_number ';'
+serverinfo_autoconnect: AUTOCONNECT '=' TBOOL ';'
+{
+  if (conf_parser_ctx.pass == 2)
+    ConfigServerInfo.autoconnect = $3;
+};
+
+serverinfo_max_clients: MAX_CLIENTS '=' uint32_number ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
@@ -806,20 +815,20 @@ serverinfo_default_max_clients: DEFAULT_MAX_CLIENTS '=' uint32_number ';'
   const uint32_t limit = ircd_get_max_clients_limit();
   if ($3 == 0)
   {
-    conf_report_warning("default_max_clients too low, setting to 1");
-    ConfigServerInfo.default_max_clients = 1;
+    conf_report_warning("max_clients too low, setting to 1");
+    ConfigServerInfo.max_clients = 1;
   }
   else if ($3 > limit)
   {
     char buf[IRCD_BUFSIZE];
 
-    snprintf(buf, sizeof(buf), "default_max_clients too high, setting to %" PRIu32, limit);
+    snprintf(buf, sizeof(buf), "max_clients too high, setting to %" PRIu32, limit);
     conf_report_warning(buf);
 
-    ConfigServerInfo.default_max_clients = limit;
+    ConfigServerInfo.max_clients = limit;
   }
   else
-    ConfigServerInfo.default_max_clients = $3;
+    ConfigServerInfo.max_clients = $3;
 };
 
 serverinfo_max_nick_length: MAX_NICK_LENGTH '=' size_number ';'
@@ -1340,10 +1349,6 @@ oper_flags_item: KILL ':' REMOTE
 {
   if (conf_parser_ctx.pass == 2)
     block_state.port.value |= OPER_FLAG_REMOTEBAN;
-} | T_SET
-{
-  if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_SET;
 } | MODULE
 {
   if (conf_parser_ctx.pass == 2)
@@ -2366,8 +2371,8 @@ general_item:       general_away_count |
                     general_oper_umodes |
                     general_caller_id_wait |
                     general_opers_bypass_callerid |
-                    general_default_floodcount |
-                    general_default_floodtime |
+                    general_message_flood_count |
+                    general_message_flood_time |
                     general_min_nonwildcard |
                     general_min_nonwildcard_simple |
                     general_throttle_count |
@@ -2568,14 +2573,14 @@ general_min_nonwildcard_simple: MIN_NONWILDCARD_SIMPLE '=' unsigned_number ';'
   ConfigGeneral.min_nonwildcard_simple = $3;
 };
 
-general_default_floodcount: DEFAULT_FLOODCOUNT '=' uint32_number ';'
+general_message_flood_count: MESSAGE_FLOOD_COUNT '=' uint32_number ';'
 {
-  ConfigGeneral.default_floodcount = $3;
+  ConfigGeneral.message_flood_count = $3;
 };
 
-general_default_floodtime: DEFAULT_FLOODTIME '=' uint32_timespec ';'
+general_message_flood_time: MESSAGE_FLOOD_TIME '=' uint32_timespec ';'
 {
-  ConfigGeneral.default_floodtime = $3;
+  ConfigGeneral.message_flood_time = $3;
 };
 
 general_registration_timeout: REGISTRATION_TIMEOUT '=' uint32_timespec ';'
@@ -2694,8 +2699,10 @@ channel_item:       channel_max_bans |
                     channel_max_invites |
                     channel_max_kick_length |
                     channel_max_topic_length |
-                    channel_default_join_flood_count |
-                    channel_default_join_flood_time |
+                    channel_join_flood_count |
+                    channel_join_flood_time |
+                    channel_join_part_spam_count |
+                    channel_join_part_spam_time |
                     channel_disable_fake_channels |
                     error;
 
@@ -2785,16 +2792,25 @@ channel_max_topic_length: MAX_TOPIC_LENGTH '=' size_number ';'
     ConfigChannel.max_topic_length = $3;
 };
 
-channel_default_join_flood_count: DEFAULT_JOIN_FLOOD_COUNT '=' uint32_number ';'
+channel_join_flood_count: JOIN_FLOOD_COUNT '=' uint32_number ';'
 {
-  ConfigChannel.default_join_flood_count = $3;
+  ConfigChannel.join_flood_count = $3;
 };
 
-channel_default_join_flood_time: DEFAULT_JOIN_FLOOD_TIME '=' uint32_timespec ';'
+channel_join_flood_time: JOIN_FLOOD_TIME '=' uint32_timespec ';'
 {
-  ConfigChannel.default_join_flood_time = $3;
+  ConfigChannel.join_flood_time = $3;
 };
 
+channel_join_part_spam_count: JOIN_PART_SPAM_COUNT '=' uint32_number ';'
+{
+  ConfigChannel.join_part_spam_count = $3;
+};
+
+channel_join_part_spam_time: JOIN_PART_SPAM_TIME '=' uint32_timespec ';'
+{
+  ConfigChannel.join_part_spam_time = $3;
+};
 
 /***************************************************************************
  * serverhide {} section

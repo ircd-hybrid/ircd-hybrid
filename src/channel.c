@@ -34,7 +34,6 @@
 #include "defaults.h"
 #include "extban.h"
 #include "hash.h"
-#include "ircd.h"
 #include "ircd_hook.h"
 #include "numeric.h"
 #include "send.h"
@@ -62,18 +61,18 @@ channel_find(const char *name)
 void
 channel_flood_record_join(struct Channel *channel, const struct Client *client)
 {
-  if (GlobalSetOptions.joinfloodtime == 0 || GlobalSetOptions.joinfloodcount == 0)
+  if (ConfigChannel.join_flood_time == 0 || ConfigChannel.join_flood_count == 0)
     return;
 
   const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
   const uintmax_t elapsed = now - channel->last_join_time;
 
   /* A full interval drains even a saturated bucket without a rounding residue. */
-  if (elapsed >= GlobalSetOptions.joinfloodtime)
+  if (elapsed >= ConfigChannel.join_flood_time)
     channel->number_joined = 0.0;
   else
     channel->number_joined -=
-      (double)elapsed * GlobalSetOptions.joinfloodcount / GlobalSetOptions.joinfloodtime;
+      (double)elapsed * ConfigChannel.join_flood_count / ConfigChannel.join_flood_time;
 
   if (channel->number_joined <= 0.0)
   {
@@ -83,9 +82,9 @@ channel_flood_record_join(struct Channel *channel, const struct Client *client)
 
   channel->number_joined += 1.0;
 
-  if (channel->number_joined >= GlobalSetOptions.joinfloodcount)
+  if (channel->number_joined >= ConfigChannel.join_flood_count)
   {
-    channel->number_joined = GlobalSetOptions.joinfloodcount;
+    channel->number_joined = ConfigChannel.join_flood_count;
 
     if (!channel->sent_join_flood_notice)
     {
@@ -688,14 +687,14 @@ channel_send_qualifies(struct Channel *channel, const struct Client *client, str
 static void
 _channel_check_spambot_warning(struct Client *client, const char *name)
 {
-  if (GlobalSetOptions.spam_num == 0 || GlobalSetOptions.spam_time == 0)
+  if (ConfigChannel.join_part_spam_count == 0 || ConfigChannel.join_part_spam_time == 0)
   {
     client->connection->join_part_count = 0;
     client->connection->oper_warn_count_down = 0;
     return;
   }
 
-  if (client->connection->join_part_count >= GlobalSetOptions.spam_num)
+  if (client->connection->join_part_count >= ConfigChannel.join_part_spam_count)
   {
     if (client->connection->oper_warn_count_down)
       --client->connection->oper_warn_count_down;
@@ -720,7 +719,7 @@ _channel_check_spambot_warning(struct Client *client, const char *name)
     client->connection->join_part_count -=
       io_min_uintmax(client->connection->join_part_count, decrement_count);
   }
-  else if (now - client->connection->last_join_time < GlobalSetOptions.spam_time)
+  else if (now - client->connection->last_join_time < ConfigChannel.join_part_spam_time)
     ++client->connection->join_part_count;
 
   if (name)

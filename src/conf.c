@@ -130,9 +130,10 @@ _conf_set_defaults(void)
 {
   ConfigServerInfo.network_name = io_strdup(NETWORK_NAME_DEFAULT);
   ConfigServerInfo.network_description = io_strdup(NETWORK_DESCRIPTION_DEFAULT);
-  ConfigServerInfo.default_max_clients = ircd_get_max_clients_limit();
+  ConfigServerInfo.max_clients = ircd_get_max_clients_limit();
   ConfigServerInfo.max_nick_length = 9;
   ConfigServerInfo.hub = false;
+  ConfigServerInfo.autoconnect = true;
 
   ConfigLog.use_logging = true;
   log_set_enabled(ConfigLog.use_logging);
@@ -151,8 +152,10 @@ _conf_set_defaults(void)
   ConfigChannel.max_bans_large = 500;
   ConfigChannel.max_kick_length = KICKLEN;
   ConfigChannel.max_topic_length = TOPICLEN;
-  ConfigChannel.default_join_flood_count = 18;
-  ConfigChannel.default_join_flood_time = 6;
+  ConfigChannel.join_flood_count = 30;
+  ConfigChannel.join_flood_time = 10;
+  ConfigChannel.join_part_spam_count = 25;
+  ConfigChannel.join_part_spam_time = 15;
 
   ConfigServerHide.flatten_links = false;
   ConfigServerHide.flatten_links_delay = 300;
@@ -174,8 +177,8 @@ _conf_set_defaults(void)
   ConfigGeneral.disable_ident = false;
   ConfigGeneral.disable_dns = false;
   ConfigGeneral.kill_chase_time_limit = 90;
-  ConfigGeneral.default_floodcount = 8;
-  ConfigGeneral.default_floodtime = 1;
+  ConfigGeneral.message_flood_count = 16;
+  ConfigGeneral.message_flood_time = 1;
   ConfigGeneral.specials_in_ident = 0;
   ConfigGeneral.min_nonwildcard = 4;
   ConfigGeneral.min_nonwildcard_simple = 3;

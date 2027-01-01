@@ -67,7 +67,6 @@ modules_LTLIBRARIES = cap_account_notify.la    \
                       cmd_resync.la            \
                       cmd_sasl.la              \
                       cmd_server.la            \
-                      cmd_set.la               \
                       cmd_sjoin.la             \
                       cmd_squit.la             \
                       cmd_stats.la             \

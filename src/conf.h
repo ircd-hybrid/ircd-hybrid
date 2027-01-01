@@ -56,8 +56,8 @@ struct config_general_entry
   size_t max_away_length;
   size_t max_targets;
 
-  uint32_t default_floodcount;
-  uint32_t default_floodtime;
+  uint32_t message_flood_count;
+  uint32_t message_flood_time;
   uint32_t registration_timeout;
 
   unsigned int dline_min_cidr;
@@ -106,8 +106,10 @@ struct config_channel_entry
   size_t max_kick_length;
   size_t max_topic_length;
 
-  uint32_t default_join_flood_count;
-  uint32_t default_join_flood_time;
+  uint32_t join_flood_count;
+  uint32_t join_flood_time;
+  uint32_t join_part_spam_count;
+  uint32_t join_part_spam_time;
 
   unsigned int invite_client_count;
   unsigned int knock_client_count;
@@ -142,8 +144,9 @@ struct config_serverinfo_entry
   char *tls_private_key_file;
   char *tls_certificate_file;
   size_t max_nick_length;
-  uint32_t default_max_clients;
+  uint32_t max_clients;
   bool hub;
+  bool autoconnect;
 };
 
 struct config_admin_entry

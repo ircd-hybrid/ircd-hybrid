@@ -402,7 +402,7 @@ server_connect_result_to_string(server_connect_result_t result)
 void
 server_connect_auto(void *unused)
 {
-  if (GlobalSetOptions.autoconnect == false)
+  if (!ConfigServerInfo.autoconnect)
     return;
 
   const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);

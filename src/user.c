@@ -358,7 +358,7 @@ user_register_local(struct Client *client)
     return;
   }
 
-  uintmax_t max_clients = GlobalSetOptions.maxclients;
+  uintmax_t max_clients = ConfigServerInfo.max_clients;
   if (auth->flags & CONF_AUTH_FLAG_EXEMPT_LIMITS)
     max_clients += MAX_BUFFER;
 

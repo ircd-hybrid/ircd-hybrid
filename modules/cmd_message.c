@@ -26,7 +26,6 @@
 #include "client_format.h"
 #include "conf.h"
 #include "conf_oper.h"
-#include "ircd.h"
 #include "ircd_module.h"
 #include "ircd_hook.h"
 #include "numeric.h"
@@ -126,7 +125,7 @@ flood_attack_client(bool notice, struct Client *source, struct Client *target)
   assert(client_is_local_user(target));
   assert(client_is_user(source));
 
-  if (!(GlobalSetOptions.floodcount && GlobalSetOptions.floodtime))
+  if (!(ConfigGeneral.message_flood_count && ConfigGeneral.message_flood_time))
     return false;
 
   if (client_is_oper(source))
@@ -136,7 +135,7 @@ flood_attack_client(bool notice, struct Client *source, struct Client *target)
     return false;
 
   const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
-  if (now - target->connection->first_received_message_time > GlobalSetOptions.floodtime)
+  if (now - target->connection->first_received_message_time > ConfigGeneral.message_flood_time)
   {
     if (target->connection->received_privmsg_count)
       target->connection->received_privmsg_count = 0;
@@ -146,7 +145,7 @@ flood_attack_client(bool notice, struct Client *source, struct Client *target)
     target->connection->first_received_message_time = now;
   }
 
-  if (target->connection->received_privmsg_count >= GlobalSetOptions.floodcount)
+  if (target->connection->received_privmsg_count >= ConfigGeneral.message_flood_count)
   {
     if (!client_has_flag(target, FLAGS_FLOOD_NOTICED))
     {
@@ -169,7 +168,7 @@ flood_attack_client(bool notice, struct Client *source, struct Client *target)
 static bool
 flood_attack_channel(bool notice, struct Client *source, struct Channel *channel)
 {
-  if (!(GlobalSetOptions.floodcount && GlobalSetOptions.floodtime))
+  if (!(ConfigGeneral.message_flood_count && ConfigGeneral.message_flood_time))
     return false;
 
   if (client_is_oper(source))
@@ -179,7 +178,7 @@ flood_attack_channel(bool notice, struct Client *source, struct Channel *channel
     return false;
 
   const uintmax_t now = io_time_get(IO_TIME_MONOTONIC_SEC);
-  if (now - channel->first_received_message_time > GlobalSetOptions.floodtime)
+  if (now - channel->first_received_message_time > ConfigGeneral.message_flood_time)
   {
     if (channel->received_privmsg_count)
       channel->received_privmsg_count = 0;
@@ -189,7 +188,7 @@ flood_attack_channel(bool notice, struct Client *source, struct Channel *channel
     channel->first_received_message_time = now;
   }
 
-  if (channel->received_privmsg_count >= GlobalSetOptions.floodcount)
+  if (channel->received_privmsg_count >= ConfigGeneral.message_flood_count)
   {
     if (channel->sent_message_flood_notice == false)
     {

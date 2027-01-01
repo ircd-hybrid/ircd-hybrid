@@ -270,7 +270,7 @@ user_welcome(struct Client *client)
 
   isupport_show(client);
   show_lusers(client);
-  motd_signon(client);
+  motd_signon(client, ConfigGeneral.short_motd);
 }
 
 static void

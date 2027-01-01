@@ -11,6 +11,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,9 +27,7 @@
 #include "misc.h"
 
 #include "client.h"
-#include "conf.h"
-#include "defaults.h"
-#include "ircd.h"
+#include "conf_class.h"
 #include "motd.h"
 #include "numeric.h"
 #include "send.h"
@@ -74,14 +73,13 @@ struct MotdCache
   char motd[][MOTD_LINESIZE];  /**< Message body. */
 };
 
-/** Global list of messages of the day. */
+/** MOTD state. */
 static struct
 {
-  struct Motd *local;    /**< Local MOTD. */
-  struct Motd *remote;   /**< Remote MOTD. */
-  list_t other;      /**< MOTDs specified in configuration file. */
-  list_t cachelist;  /**< List of MotdCache entries. */
-} MotdList;
+  struct Motd *default_motd;  /**< Default MOTD. */
+  list_t overrides;  /**< MOTDs selected by a matching rule. */
+  list_t cache_list;  /**< Shared MOTD file contents. */
+} motd_state;
 
 
 /*! \brief Create a struct Motd and initialize it.
@@ -126,7 +124,7 @@ _motd_cache(struct Motd *motd)
 
   /* Try to find it in the list of cached files */
   list_node_t *node;
-  LIST_FOREACH(node, MotdList.cachelist.head)
+  LIST_FOREACH(node, motd_state.cache_list.head)
   {
     struct MotdCache *const cache = node->data;
     if (strcmp(cache->path, motd->path) == 0 && cache->maxcount == motd->maxcount)
@@ -192,7 +190,7 @@ _motd_cache(struct Motd *motd)
   memcpy(motd->cache, cache, sizeof(*motd->cache) + (MOTD_LINESIZE * cache->count));
   io_free(cache);
 
-  list_add(motd->cache, &motd->cache->node, &MotdList.cachelist);
+  list_add(motd->cache, &motd->cache->node, &motd_state.cache_list);
   return motd->cache;
 }
 
@@ -214,7 +212,7 @@ _motd_decache(struct Motd *motd)
 
   if (--cache->ref_count == 0)
   {
-    list_remove(&cache->node, &MotdList.cachelist);
+    list_remove(&cache->node, &motd_state.cache_list);
     io_free(cache->path);
     io_free(cache);
   }
@@ -238,24 +236,16 @@ _motd_destroy(struct Motd *motd)
   io_free(motd);
 }
 
-/*! \brief Find the first matching MOTD block for a user.
- * If the user is remote, always use remote MOTD.
- * Otherwise, if there is a hostmask- or class-based MOTD that matches
- * the user, use it.
- * Otherwise, use the local MOTD.
- * \param client Client to find MOTD for.
- * \return Pointer to first matching MOTD for the client.
- */
 static struct Motd *
 _motd_lookup(const struct Client *client)
 {
   assert(client);
 
   if (!client_is_local(client))
-    return MotdList.remote;
+    return motd_state.default_motd;
 
   list_node_t *node;
-  LIST_FOREACH(node, MotdList.other.head)
+  LIST_FOREACH(node, motd_state.overrides.head)
   {
     struct Motd *const motd = node->data;
     switch (motd->type)
@@ -282,7 +272,7 @@ _motd_lookup(const struct Client *client)
     }
   }
 
-  return MotdList.local;
+  return motd_state.default_motd;
 }
 
 /*! \brief Send the content of a MotdCache to a user.
@@ -317,76 +307,50 @@ motd_send(struct Client *client)
   _motd_send_cache(client, _motd_cache(_motd_lookup(client)));
 }
 
-/*! \brief Send the signon MOTD to a user.
- * If general::short_motd is true and a matching MOTD exists for the
- * user, direct the client to type /MOTD to read it. Otherwise, call
- * motd_forward() for the user.
- * \param client Client that has just connected.
- */
 void
-motd_signon(struct Client *client)
+motd_signon(struct Client *client, bool short_motd)
 {
   const struct MotdCache *const cache = _motd_cache(_motd_lookup(client));
 
-  if (ConfigGeneral.short_motd == 0 || cache == NULL)
-    _motd_send_cache(client, cache);
-  else
+  if (!short_motd || cache == NULL)
   {
-    sendto_one_notice(client, &me, ":*** Notice -- motd was last changed at %s",
-                      date_iso8601(cache->modtime));
-    sendto_one_notice(client, &me, ":*** Notice -- Please read the motd if you haven't read it");
-    sendto_one_numeric(client, &me, RPL_MOTDSTART, me.name);
-    sendto_one_numeric(client, &me, RPL_MOTD, "*** This is the short motd ***");
-    sendto_one_numeric(client, &me, RPL_ENDOFMOTD);
+    _motd_send_cache(client, cache);
+    return;
   }
+
+  sendto_one_notice(client, &me, ":*** Notice -- motd was last changed at %s",
+                    date_iso8601(cache->modtime));
+  sendto_one_notice(client, &me, ":*** Notice -- Please read the motd if you haven't read it");
+  sendto_one_numeric(client, &me, RPL_MOTDSTART, me.name);
+  sendto_one_numeric(client, &me, RPL_MOTD, "*** This is the short motd ***");
+  sendto_one_numeric(client, &me, RPL_ENDOFMOTD);
 }
 
-/*! \brief Clear all cached MOTD bodies.
- * The local and remote MOTDs are re-cached immediately.
- */
 void
 motd_recache(void)
 {
-  if (MotdList.local)
-    _motd_decache(MotdList.local);
-  if (MotdList.remote)
-    _motd_decache(MotdList.remote);
+  _motd_decache(motd_state.default_motd);
 
   list_node_t *node;
-  LIST_FOREACH(node, MotdList.other.head)
+  LIST_FOREACH(node, motd_state.overrides.head)
     _motd_decache(node->data);
 
-  _motd_cache(MotdList.local);
-  _motd_cache(MotdList.remote);
+  assert(list_is_empty(&motd_state.cache_list));
+
+  _motd_cache(motd_state.default_motd);
 }
 
-/*! \brief Re-cache the local and remote MOTDs.
- * If they already exist, they are deallocated first.
- */
 void
-motd_init(void)
+motd_set_default_path(const char *path)
 {
-  if (MotdList.local)
-  {
-    _motd_destroy(MotdList.local);
-    MotdList.local = NULL;
-  }
+  _motd_destroy(motd_state.default_motd);
+  motd_state.default_motd = NULL;
 
-  if (MotdList.remote)
-  {
-    _motd_destroy(MotdList.remote);
-    MotdList.remote = NULL;
-  }
-
-  const char *const path = ConfigServerInfo.motd_file;
   if (string_is_empty(path))
     return;
 
-  MotdList.local = _motd_create(NULL, path);
-  _motd_cache(MotdList.local);
-
-  MotdList.remote = _motd_create(NULL, path);
-  _motd_cache(MotdList.remote);
+  motd_state.default_motd = _motd_create(NULL, path);
+  _motd_cache(motd_state.default_motd);
 }
 
 /* \brief Add a new MOTD.
@@ -397,31 +361,19 @@ void
 motd_add(const char *mask, const char *path)
 {
   struct Motd *const motd = _motd_create(mask, path);
-  list_add(motd, &motd->node, &MotdList.other);
+  list_add(motd, &motd->node, &motd_state.overrides);
 }
 
-/*! \brief Clear out all MOTDs.
- * Compared to motd_recache(), this destroys all hostmask- or
- * class-based MOTDs rather than simply uncaching them.
- * Re-cache the local and remote MOTDs.
- */
 void
 motd_clear(void)
 {
-  _motd_decache(MotdList.local);
-  _motd_decache(MotdList.remote);
+  motd_set_default_path(NULL);
 
   list_node_t *node;
-  while ((node = list_pop_head(&MotdList.other)))
-  {
-    struct Motd *const motd = node->data;
-    assert(motd);
+  while ((node = list_pop_head(&motd_state.overrides)))
+    _motd_destroy(node->data);
 
-    _motd_destroy(motd);
-  }
-
-  _motd_cache(MotdList.local);
-  _motd_cache(MotdList.remote);
+  assert(list_is_empty(&motd_state.cache_list));
 }
 
 /*! \brief Report list of non-default MOTDs.
@@ -432,7 +384,7 @@ motd_report(struct Client *client, size_t parc, char *parv[])
 {
   list_node_t *node;
 
-  LIST_FOREACH(node, MotdList.other.head)
+  LIST_FOREACH(node, motd_state.overrides.head)
   {
     const struct Motd *const motd = node->data;
     sendto_one_numeric(client, &me, RPL_STATSTLINE, motd->mask, motd->path);

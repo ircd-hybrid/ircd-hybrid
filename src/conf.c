@@ -497,7 +497,7 @@ conf_read_files(bool cold)
     links_cache_configure(ConfigServerHide.flatten_links_file, ConfigServerHide.flatten_links_delay,
                           ConfigServerHide.hide_services);
 
-  motd_init();
+  motd_set_default_path(ConfigServerInfo.motd_file);
   _conf_update_isupport();
   hook_dispatch(ircd_hook_conf_read, NULL);
   isupport_notify_batch_end();

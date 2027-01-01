@@ -10,15 +10,16 @@
 
 #ifndef INCLUDED_motd_h
 #define INCLUDED_motd_h
+#include <stdbool.h>
 #include <stddef.h>
 
 struct Client;
 
 extern void motd_add(const char *, const char *);
 extern void motd_clear(void);
-extern void motd_init(void);
 extern void motd_recache(void);
 extern void motd_report(struct Client *, size_t, char *[]);
 extern void motd_send(struct Client *);
-extern void motd_signon(struct Client *);
+extern void motd_set_default_path(const char *);
+extern void motd_signon(struct Client *, bool);
 #endif  /* INCLUDED_motd_h */

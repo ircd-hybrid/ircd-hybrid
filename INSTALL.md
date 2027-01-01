@@ -6,8 +6,6 @@ The following tools and libraries are required to build ircd-hybrid:
 
 - A C compiler, such as GCC or Clang
 - GNU make or a compatible make utility
-- Yacc
-- Lex with `noyywrap` support
 - Jansson
 
 The following tools are required when regenerating the build system:
@@ -133,11 +131,14 @@ The `configure` script accepts several optional parameters for further customiza
   - `-Wshadow`
   - `-Wshift-negative-value`
   - `-Wsign-compare`
+  - `-Wswitch-enum`
   - `-Wtype-limits`
   - `-Wundef`
   - `-Wuninitialized`
   - `-Wunreachable-code-break`
   - `-Wwrite-strings`
+
+  Use `--enable-warnings=extra` to additionally enable `-Wextra` when supported by the compiler.
 
   Note that the availability and behavior of these warnings may vary depending on the compiler and its version.
 

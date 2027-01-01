@@ -477,7 +477,7 @@ conf_read_files(bool cold)
   }
 
   _conf_validate();
-  whowas_trim();
+  whowas_set_capacity(ConfigGeneral.whowas_history_length);
   connect_sweep_inactive();
   class_sweep_inactive();
 

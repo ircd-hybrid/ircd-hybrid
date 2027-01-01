@@ -12,21 +12,21 @@
  */
 
 #include <assert.h>
-#include <string.h>
 #include <stddef.h>
 
 #include "io.h"
 #include "io_string.h"
 #include "io_time.h"
+#include "list.h"
 #include "memory.h"
 
 #include "client.h"
-#include "conf.h"
 #include "hash.h"
 #include "whowas.h"
 
 static list_t whowas_list;  /*!< Linked list of struct Whowas pointers. */
 static list_t whowas_hash[HASHSIZE];  /*!< Array of linked lists for Whowas entry retrieval based on hash values. */
+static unsigned int whowas_capacity;  /*!< Maximum number of history records. */
 
 /**
  * @brief Finds a WhowasGroup entry for the given nickname.
@@ -108,38 +108,25 @@ _whowas_destroy(struct Whowas *whowas)
 }
 
 /**
- * @brief Retrieves a Whowas struct for further use.
- *
- * Allocates a new Whowas struct and frees the oldest entry from whowas_list
- * if it exceeds the configured history length.
- *
- * @return A pointer to the allocated Whowas struct.
+ * @brief Removes the oldest WHOWAS records until the history fits the given limit.
+ * @param max_records Maximum number of records to retain.
  */
-static struct Whowas *
-_whowas_create(void)
+static void
+_whowas_trim(unsigned int max_records)
 {
-  assert(ConfigGeneral.whowas_history_length > 0);
-
-  while (list_length(&whowas_list) >= ConfigGeneral.whowas_history_length)
-    _whowas_destroy(list_peek_tail(&whowas_list));  /* Free oldest item. */
-
-  struct Whowas *const whowas = io_calloc(sizeof(*whowas));
-  return whowas;
+  while (list_length(&whowas_list) > max_records)
+    _whowas_destroy(list_peek_tail(&whowas_list));
 }
 
 /**
- * @brief Trims the Whowas history to the configured maximum length.
- *
- * Removes Whowas entries from the end of the Whowas history list until
- * the total number of entries is within the specified maximum limit
- * (ConfigGeneral.whowas_history_length). This function is called to
- * maintain the size of the Whowas history within acceptable bounds.
+ * @brief Sets the history capacity and immediately enforces the new limit.
+ * @param capacity Maximum number of records, or zero to disable history.
  */
 void
-whowas_trim(void)
+whowas_set_capacity(unsigned int capacity)
 {
-  while (list_length(&whowas_list) > ConfigGeneral.whowas_history_length)
-    _whowas_destroy(list_peek_tail(&whowas_list));
+  whowas_capacity = capacity;
+  _whowas_trim(whowas_capacity);
 }
 
 /**
@@ -182,10 +169,12 @@ whowas_add_history(struct Client *client, bool online)
 {
   assert(client_is_user(client));
 
-  if (ConfigGeneral.whowas_history_length == 0)
+  if (whowas_capacity == 0)
     return;
 
-  struct Whowas *const whowas = _whowas_create();
+  _whowas_trim(whowas_capacity - 1);
+
+  struct Whowas *const whowas = io_calloc(sizeof(*whowas));
   whowas->recorded_at = io_time_get(IO_TIME_REALTIME_SEC);
   whowas->server_hidden = client_is_hidden(client->uplink);
   whowas->name = io_strdup(client->name);

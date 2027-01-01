@@ -61,9 +61,9 @@ struct Whowas
 
 typedef void (*whowas_query_callback_fn)(const struct Whowas *, void *);
 
-extern void whowas_trim(void);
 extern void whowas_add_history(struct Client *, bool);
 extern void whowas_off_history(struct Client *);
+extern void whowas_set_capacity(unsigned int);
 extern unsigned int whowas_query(const char *, unsigned int, whowas_query_callback_fn, void *);
 extern struct Client *whowas_find_recent_client(const char *, uintmax_t);
 #endif  /* INCLUDED_whowas_h */

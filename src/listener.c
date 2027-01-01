@@ -14,20 +14,19 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "address.h"
 #include "event.h"
 #include "io_socket.h"
 #include "io_string.h"
-#include "io_time.h"
+#include "list.h"
 #include "log.h"
 #include "memory.h"
 #include "tls.h"
 
 #include "client.h"
-#include "conf.h"
 #include "ircd.h"
 #include "ircd_defs.h"
 #include "listener.h"
-#include "send.h"
 
 static list_t listener_list;
 

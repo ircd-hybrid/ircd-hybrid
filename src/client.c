@@ -26,6 +26,7 @@
 #include "client.h"
 #include "client_format.h"
 #include "client_svstag.h"
+#include "conf.h"
 #include "conf_connect.h"
 #include "conf_deny.h"
 #include "conf_exempt.h"
@@ -196,6 +197,14 @@ client_set_class(struct Client *client, struct ClassItem *new_class, enum client
   class_decref(old_class);
 
   *class_slot = new_class;
+}
+
+unsigned int
+client_get_max_channels(const struct Client *client)
+{
+  assert(client_is_local(client));
+  const unsigned int class_limit = class_get_max_channels(client_get_active_class(client));
+  return (class_limit > 0) ? class_limit : ConfigChannel.max_channels;
 }
 
 void

@@ -24,7 +24,6 @@
 #include "list.h"
 
 #include "command.h"
-#include "conf.h"
 #include "conf_class.h"
 #include "conf_connect.h"
 #include "conf_oper.h"
@@ -240,6 +239,7 @@ extern bool client_has_tls(const struct Client *);
 extern bool client_schedule_exit(struct Client *, const char *);
 extern bool client_schedule_exit_fmt(struct Client *, const char *, ...) IO_AFP(2,3);
 extern bool client_shares_channel(const struct Client *, const struct Client *);
+extern unsigned int client_get_max_channels(const struct Client *);
 extern struct Client *client_create_local(void);
 extern struct Client *client_create_remote(struct Client *);
 extern const char *client_get_visible_server_name(const struct Client *);
@@ -442,14 +442,6 @@ client_get_ping_freq(const struct Client *client)
 {
   assert(client_is_local(client));
   return class_get_ping_freq(client_get_active_class(client));
-}
-
-static inline unsigned int
-client_get_max_channels(const struct Client *client)
-{
-  assert(client_is_local(client));
-  const unsigned int class_limit = class_get_max_channels(client_get_active_class(client));
-  return (class_limit > 0) ? class_limit : ConfigChannel.max_channels;
 }
 
 static inline uintmax_t

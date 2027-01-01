@@ -14,10 +14,9 @@
 
 #include <jansson.h>  /**< Jansson JSON library. */
 
+#include "list.h"
 #include "log.h"
-#include "memory.h"
 
-#include "conf.h"
 #include "conf_db.h"
 #include "conf_deny.h"
 #include "conf_gecos.h"
@@ -25,8 +24,16 @@
 #include "conf_resv.h"
 #include "ircd_defs.h"
 
-void
-save_kline_database(const char *filename)
+static struct conf_db_paths conf_db_paths;
+static enum
+{
+  CONF_DB_UNINITIALIZED,
+  CONF_DB_INITIALIZED,
+  CONF_DB_READY,
+} conf_db_state = CONF_DB_UNINITIALIZED;
+
+static void
+_conf_db_save_kline(const char *filename)
 {
   json_t *root = json_object();
   json_t *kline_array = json_array();
@@ -73,8 +80,8 @@ save_kline_database(const char *filename)
   json_decref(root);
 }
 
-void
-load_kline_database(const char *filename)
+static void
+_conf_db_load_kline(const char *filename)
 {
   json_error_t error;
 
@@ -131,8 +138,8 @@ load_kline_database(const char *filename)
   json_decref(root);
 }
 
-void
-save_dline_database(const char *filename)
+static void
+_conf_db_save_dline(const char *filename)
 {
   json_t *root = json_object();
   json_t *dline_array = json_array();
@@ -180,8 +187,8 @@ save_dline_database(const char *filename)
   json_decref(root);
 }
 
-void
-load_dline_database(const char *filename)
+static void
+_conf_db_load_dline(const char *filename)
 {
   json_error_t error;
 
@@ -240,8 +247,8 @@ load_dline_database(const char *filename)
   json_decref(root);
 }
 
-void
-save_resv_database(const char *filename)
+static void
+_conf_db_save_resv(const char *filename)
 {
   json_t *root = json_object();
   json_t *resv_array = json_array();
@@ -298,8 +305,8 @@ save_resv_database(const char *filename)
   json_decref(root);
 }
 
-void
-load_resv_database(const char *filename)
+static void
+_conf_db_load_resv(const char *filename)
 {
   json_error_t error;
 
@@ -353,8 +360,8 @@ load_resv_database(const char *filename)
   json_decref(root);
 }
 
-void
-save_xline_database(const char *filename)
+static void
+_conf_db_save_xline(const char *filename)
 {
   json_t *root = json_object();
   json_t *xline_array = json_array();
@@ -389,8 +396,8 @@ save_xline_database(const char *filename)
   json_decref(root);
 }
 
-void
-load_xline_database(const char *filename)
+static void
+_conf_db_load_xline(const char *filename)
 {
   json_error_t error;
 
@@ -445,20 +452,36 @@ load_xline_database(const char *filename)
 }
 
 void
-conf_db_save_all(void *unused)
+conf_db_init(const struct conf_db_paths *paths)
 {
-  save_kline_database(ConfigGeneral.klinefile);
-  save_dline_database(ConfigGeneral.dlinefile);
-  save_xline_database(ConfigGeneral.xlinefile);
-  save_resv_database(ConfigGeneral.resvfile);
+  assert(conf_db_state == CONF_DB_UNINITIALIZED);
+  assert(paths && paths->kline && paths->dline && paths->xline && paths->resv);
+
+  conf_db_paths = *paths;
+  conf_db_state = CONF_DB_INITIALIZED;
 }
 
 void
 conf_db_load_all(void)
 {
+  assert(conf_db_state == CONF_DB_INITIALIZED);
 
-  load_kline_database(ConfigGeneral.klinefile);
-  load_dline_database(ConfigGeneral.dlinefile);
-  load_xline_database(ConfigGeneral.xlinefile);
-  load_resv_database(ConfigGeneral.resvfile);
+  _conf_db_load_kline(conf_db_paths.kline);
+  _conf_db_load_dline(conf_db_paths.dline);
+  _conf_db_load_xline(conf_db_paths.xline);
+  _conf_db_load_resv(conf_db_paths.resv);
+
+  conf_db_state = CONF_DB_READY;
+}
+
+void
+conf_db_save_all(void *unused)
+{
+  if (conf_db_state != CONF_DB_READY)
+    return;
+
+  _conf_db_save_kline(conf_db_paths.kline);
+  _conf_db_save_dline(conf_db_paths.dline);
+  _conf_db_save_xline(conf_db_paths.xline);
+  _conf_db_save_resv(conf_db_paths.resv);
 }

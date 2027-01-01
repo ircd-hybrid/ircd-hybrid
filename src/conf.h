@@ -37,10 +37,6 @@ struct config_general_entry
 {
   const char *dpath;
   const char *configfile;
-  const char *klinefile;
-  const char *xlinefile;
-  const char *dlinefile;
-  const char *resvfile;
   char *oper_umodes;
   char *sasl_service;
 

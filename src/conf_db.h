@@ -10,14 +10,15 @@
 #ifndef INCLUDED_conf_db_h
 #define INCLUDED_conf_db_h
 
-extern void load_kline_database(const char *);
-extern void save_kline_database(const char *);
-extern void load_dline_database(const char *);
-extern void save_dline_database(const char *);
-extern void load_xline_database(const char *);
-extern void save_xline_database(const char *);
-extern void load_resv_database(const char *);
-extern void save_resv_database(const char *);
+struct conf_db_paths
+{
+  const char *kline;
+  const char *dline;
+  const char *xline;
+  const char *resv;
+};
+
+extern void conf_db_init(const struct conf_db_paths *);
 extern void conf_db_load_all(void);
 extern void conf_db_save_all(void *);
 #endif  /* INCLUDED_conf_db_h */

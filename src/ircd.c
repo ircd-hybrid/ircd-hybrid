@@ -143,6 +143,14 @@ const char *pidFileName = PPATH;
  */
 static bool printVersion;
 
+static struct conf_db_paths database_paths =
+{
+  .kline = KPATH,
+  .dline = DLPATH,
+  .xline = XPATH,
+  .resv = RESVPATH,
+};
+
 /**
  * @var struct io_getopt myopts[]
  * @brief Array of command-line options and their descriptions.
@@ -150,10 +158,10 @@ static bool printVersion;
 static struct io_getopt myopts[] =
 {
   { "configfile", 'c', &ConfigGeneral.configfile, STRING, "File to use for ircd.conf" },
-  { "klinefile", 'k', &ConfigGeneral.klinefile, STRING, "File to use for kline database" },
-  { "dlinefile", 'd', &ConfigGeneral.dlinefile, STRING, "File to use for dline database" },
-  { "xlinefile", 'x', &ConfigGeneral.xlinefile, STRING, "File to use for xline database" },
-  { "resvfile", 'r', &ConfigGeneral.resvfile, STRING, "File to use for resv database" },
+  { "klinefile", 'k', &database_paths.kline, STRING, "File to use for kline database" },
+  { "dlinefile", 'd', &database_paths.dline, STRING, "File to use for dline database" },
+  { "xlinefile", 'x', &database_paths.xline, STRING, "File to use for xline database" },
+  { "resvfile", 'r', &database_paths.resv, STRING, "File to use for resv database" },
   { "logfile", 'l', &logFileName, STRING, "File to use for ircd.log" },
   { "pidfile", 'p', &pidFileName, STRING, "File to use for process ID" },
   { "foreground", 'f', &server_state.foreground, BOOLEAN, "Run in foreground (don't detach)" },
@@ -394,10 +402,6 @@ main(int argc, char *argv[])
 
   ConfigGeneral.dpath      = DPATH;
   ConfigGeneral.configfile = CPATH;
-  ConfigGeneral.klinefile  = KPATH;
-  ConfigGeneral.xlinefile  = XPATH;
-  ConfigGeneral.dlinefile  = DLPATH;
-  ConfigGeneral.resvfile   = RESVPATH;
 
   myargv = argv;
   umask(077);  /* umask 077: u=rwx,g=,o= */
@@ -486,6 +490,7 @@ main(int argc, char *argv[])
 
   links_cache_init(ConfigServerHide.flatten_links_file, ConfigServerHide.flatten_links_delay,
                    ConfigServerHide.hide_services);
+  conf_db_init(&database_paths);
   conf_db_load_all();
 
   ircd_module_apply_config();

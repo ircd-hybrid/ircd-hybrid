@@ -14,6 +14,7 @@
 #include <assert.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "io_string.h"
 #include "memory.h"
@@ -25,6 +26,8 @@
 #include "numeric.h"
 #include "parse.h"
 #include "send.h"
+#include "server.h"
+#include "user.h"
 
 static list_t pseudo_list;  /**< List to manage pseudo items. */
 
@@ -127,30 +130,48 @@ _pseudo_free(struct PseudoItem *pseudo)
   io_free(pseudo);
 }
 
-/**
- * @brief Registers a new pseudo command or service alias.
- *
- * This function registers a new pseudo command or service alias with the IRC daemon.
- *
- * @param name Service name used for error messages.
- * @param nick Nickname associated with the pseudo command.
- * @param server Target server for the pseudo command.
- * @param prepend Optional text to be prepended to the user's message.
- * @param command Actual command or alias being registered.
- * @return COMMAND_SUCCESS on registration, or the command registration error.
- */
-command_result_t
-pseudo_register(const char *name, const char *nick, const char *server, const char *prepend, const char *command)
+pseudo_config_result_t
+pseudo_prepare(const struct pseudo_spec *spec, struct PseudoItem **pseudo_out)
 {
-  if (string_is_empty(command))
-    return COMMAND_INVALID_NAME;
+  assert(pseudo_out);
+  *pseudo_out = NULL;
+
+  if (spec == NULL || string_is_empty(spec->name) || string_is_empty(spec->target) ||
+      string_is_empty(spec->command))
+    return PSEUDO_CONFIG_INCOMPLETE;
+
+  if (!command_name_is_valid(spec->command))
+    return PSEUDO_CONFIG_INVALID_COMMAND;
+
+  if (strpbrk(spec->name, "\r\n") ||
+      (spec->prepend && strpbrk(spec->prepend, "\r\n")))
+    return PSEUDO_CONFIG_INVALID_TEXT;
+
+  const char *const separator = strchr(spec->target, '@');
+  if (separator == NULL || separator == spec->target)
+    return PSEUDO_CONFIG_INVALID_TARGET;
+
+  const size_t nick_length = (size_t)(separator - spec->target);
+  if (nick_length > NICKLEN)
+    return PSEUDO_CONFIG_INVALID_TARGET;
+
+  char nick[NICKLEN + 1];
+  memcpy(nick, spec->target, nick_length);
+  nick[nick_length] = '\0';
+
+  const char *const server = separator + 1;
+  if (!nickname_is_valid(nick, false) ||
+      (!server_is_valid_name(server) && !client_id_is_valid_sid(server)))
+    return PSEUDO_CONFIG_INVALID_TARGET;
 
   struct PseudoItem *const pseudo = io_calloc(sizeof(*pseudo));
-  pseudo->name = io_strdup(name);
+  pseudo->name = io_strdup(spec->name);
   pseudo->nick = io_strdup(nick);
   pseudo->server = io_strdup(server);
-  pseudo->command = io_strdup(command);
-  pseudo->prepend = !string_is_empty(prepend) ? io_strdup(prepend) : NULL;
+  pseudo->command = io_strdup(spec->command);
+  if (!string_is_empty(spec->prepend))
+    pseudo->prepend = io_strdup(spec->prepend);
+
   pseudo->command_struct = (struct Command) {
     .name = pseudo->command,
     .extra = pseudo,
@@ -161,15 +182,51 @@ pseudo_register(const char *name, const char *nick, const char *server, const ch
     .handlers[COMMAND_HANDLER_OPER] = { .handler = _pseudo_message_handler, .args_max = 2 }
   };
 
-  const command_result_t result = command_add(&pseudo->command_struct);
-  if (result != COMMAND_SUCCESS)
+  *pseudo_out = pseudo;
+  return PSEUDO_CONFIG_SUCCESS;
+}
+
+void
+pseudo_discard(struct PseudoItem *pseudo)
+{
+  assert(pseudo && pseudo->node.data == NULL);
+
+  _pseudo_free(pseudo);
+}
+
+pseudo_config_result_t
+pseudo_activate(struct PseudoItem *pseudo)
+{
+  assert(pseudo && pseudo->node.data == NULL);
+
+  switch (command_add(&pseudo->command_struct))
   {
-    _pseudo_free(pseudo);
-    return result;
+    case COMMAND_SUCCESS:
+      list_add_tail(pseudo, &pseudo->node, &pseudo_list);
+      return PSEUDO_CONFIG_SUCCESS;
+    case COMMAND_INVALID_NAME:
+      return PSEUDO_CONFIG_INVALID_COMMAND;
+    case COMMAND_ALREADY_REGISTERED:
+      return PSEUDO_CONFIG_ALREADY_REGISTERED;
   }
 
-  list_add_tail(pseudo, &pseudo->node, &pseudo_list);
-  return COMMAND_SUCCESS;
+  assert(false);
+  return PSEUDO_CONFIG_INVALID_COMMAND;
+}
+
+pseudo_config_result_t
+pseudo_register(const struct pseudo_spec *spec)
+{
+  struct PseudoItem *pseudo;
+  pseudo_config_result_t result = pseudo_prepare(spec, &pseudo);
+  if (result != PSEUDO_CONFIG_SUCCESS)
+    return result;
+
+  result = pseudo_activate(pseudo);
+  if (result != PSEUDO_CONFIG_SUCCESS)
+    pseudo_discard(pseudo);
+
+  return result;
 }
 
 /**

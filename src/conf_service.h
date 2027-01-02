@@ -14,6 +14,9 @@
 
 #ifndef INCLUDED_conf_service_h
 #define INCLUDED_conf_service_h
+#include <stdbool.h>
+
+#include "list.h"
 
 /**
  * @struct ServiceItem
@@ -27,8 +30,11 @@ struct ServiceItem
   char *name;  /**< Name of the service. */
 };
 
+extern void service_activate(struct ServiceItem *);
 extern void service_clear(void);
-extern struct ServiceItem *service_make(void);
-extern const list_t *service_get_list(void);
+extern void service_discard(struct ServiceItem *);
+extern bool service_add(const char *);
+extern struct ServiceItem *service_prepare(const char *);
 extern const struct ServiceItem *service_find(const char *);
+extern const list_t *service_get_list(void);
 #endif  /* INCLUDED_conf_service_h */

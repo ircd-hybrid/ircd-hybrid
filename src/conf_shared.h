@@ -9,7 +9,10 @@
 
 #ifndef INCLUDED_conf_shared_h
 #define INCLUDED_conf_shared_h
+#include <stdbool.h>
 #include <stdint.h>
+
+#include "list.h"
 
 enum
 {
@@ -26,6 +29,14 @@ enum
   SHARED_ALL     = UINT32_MAX
 };
 
+struct shared_spec
+{
+  const char *server;
+  const char *user;
+  const char *host;
+  uint32_t type;
+};
+
 struct SharedItem
 {
   list_node_t node;
@@ -35,8 +46,12 @@ struct SharedItem
   uint32_t type;
 };
 
+extern void shared_activate(struct SharedItem *);
 extern void shared_clear(void);
-extern struct SharedItem *shared_make(void);
-extern const list_t *shared_get_list(void);
+extern void shared_discard(struct SharedItem *);
+extern bool shared_add(const struct shared_spec *);
+extern struct SharedItem *shared_prepare(const struct shared_spec *);
+extern struct shared_spec shared_spec_defaults(void);
 extern const struct SharedItem *shared_find(uint32_t, const char *, const char *, const char *);
+extern const list_t *shared_get_list(void);
 #endif  /* INCLUDED_conf_shared_h */

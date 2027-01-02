@@ -166,8 +166,8 @@ _command_name_is_valid_char(unsigned char ch)
          (ch >= 'a' && ch <= 'z');
 }
 
-static bool
-_command_name_is_valid(const char *name)
+bool
+command_name_is_valid(const char *name)
 {
   if (string_is_empty(name))
     return false;
@@ -210,7 +210,7 @@ command_add(struct Command *command)
 {
   assert(command);
 
-  if (!_command_name_is_valid(command->name))
+  if (!command_name_is_valid(command->name))
     return COMMAND_INVALID_NAME;
 
   return _command_trie_add_element(&command_trie_root, command, command->name);
@@ -222,7 +222,7 @@ command_del(struct Command *command)
   assert(command);
   assert(command->name);
 
-  if (!_command_name_is_valid(command->name))
+  if (!command_name_is_valid(command->name))
     return;
 
   _command_trie_del_element(&command_trie_root, command, command->name);

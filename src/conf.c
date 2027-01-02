@@ -253,6 +253,7 @@ _conf_parse(FILE *file, unsigned int pass)
 
   const int result = yyparse();
 
+  conf_parser_reset();
   conf_lexer_destroy();
 
   if (result != 0)
@@ -283,8 +284,11 @@ _conf_read(FILE *file)
   conf_parser_ctx.parse_valid = true;
   conf_parser_ctx.module_config_valid = true;
 
+  const enum conf_parse_result first_pass = _conf_parse(file, 1);
+  class_ensure_default();
+
   /* Acceptance permits pass 2 even if recovered errors invalidated the configuration. */
-  if (_conf_parse(file, 1) == CONF_PARSE_ACCEPTED)
+  if (first_pass == CONF_PARSE_ACCEPTED)
   {
     if (fseek(file, 0, SEEK_SET))
     {

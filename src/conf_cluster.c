@@ -8,10 +8,12 @@
  * @brief Implements cluster block configuration management.
  */
 
+#include <assert.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 
+#include "io_string.h"
 #include "list.h"
 #include "memory.h"
 
@@ -35,6 +37,13 @@ cluster_get_list(void)
   return &cluster_list;
 }
 
+static void
+_cluster_free(struct ClusterItem *cluster)
+{
+  io_free(cluster->server);
+  io_free(cluster);
+}
+
 /**
  * @brief Clears the list of cluster items.
  *
@@ -50,26 +59,58 @@ cluster_clear(void)
     struct ClusterItem *const cluster = node->data;
     assert(cluster);
 
-    io_free(cluster->server);
-    io_free(cluster);
+    _cluster_free(cluster);
   }
 }
 
-/**
- * @brief Creates a new cluster item and adds it to the list.
- *
- * This function allocates memory for a new cluster item, adds it to the cluster list,
- * and returns a pointer to the created cluster item.
- *
- * @return Pointer to the newly created cluster item.
- */
-struct ClusterItem *
-cluster_make(void)
+struct cluster_spec
+cluster_spec_defaults(void)
 {
+  return (struct cluster_spec)
+  {
+    .server = "*",
+    .type = CLUSTER_ALL,
+  };
+}
+
+struct ClusterItem *
+cluster_prepare(const struct cluster_spec *spec)
+{
+  if (spec == NULL || string_is_empty(spec->server))
+    return NULL;
+
   struct ClusterItem *const cluster = io_calloc(sizeof(*cluster));
-  list_add_tail(cluster, &cluster->node, &cluster_list);
+  cluster->server = io_strdup(spec->server);
+  cluster->type = spec->type;
 
   return cluster;
+}
+
+void
+cluster_activate(struct ClusterItem *cluster)
+{
+  assert(cluster && cluster->node.data == NULL);
+
+  list_add_tail(cluster, &cluster->node, &cluster_list);
+}
+
+void
+cluster_discard(struct ClusterItem *cluster)
+{
+  assert(cluster && cluster->node.data == NULL);
+
+  _cluster_free(cluster);
+}
+
+bool
+cluster_add(const struct cluster_spec *spec)
+{
+  struct ClusterItem *const cluster = cluster_prepare(spec);
+  if (cluster == NULL)
+    return false;
+
+  cluster_activate(cluster);
+  return true;
 }
 
 /**

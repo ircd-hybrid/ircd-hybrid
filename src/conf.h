@@ -173,6 +173,7 @@ extern void conf_ban_check_clients(void);
 extern void conf_init(const char *);
 extern void conf_lexer_destroy(void);
 extern void conf_lexer_init(FILE *, const char *);
+extern void conf_parser_reset(void);
 extern void conf_rehash(void);
 extern void conf_report_error(const char *);
 extern void conf_report_file_error(const char *, const char *, int);

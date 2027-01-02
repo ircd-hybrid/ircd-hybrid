@@ -264,9 +264,7 @@ _conf_auth_password_free(char **password_ptr)
   if (password == NULL)
     return;
 
-  volatile unsigned char *cursor = (volatile unsigned char *)password;
-  for (size_t length = strlen(password); length; --length)
-    *cursor++ = 0;
+  io_memzero(password, strlen(password));
 
   io_free(password);
   *password_ptr = NULL;
@@ -291,7 +289,7 @@ _conf_auth_destroy(struct conf_auth *auth)
 
   list_remove(&auth->node, &conf_auth_registry.items);
 
-  auth->klass = NULL;
+  class_config_decref(auth->klass);
   _conf_auth_password_free(&auth->password);
   io_free(auth->spoof);
   io_free(auth);
@@ -365,6 +363,7 @@ conf_auth_add(const struct conf_auth_spec *spec)
 
   auth->flags = spec->flags;
   _conf_auth_assign_class(auth, spec->class_name, spec->user, spec->host);
+  class_config_incref(auth->klass);
 
   list_add_tail(rule, &rule->node, &auth->rules);
   list_add_tail(auth, &auth->node, &conf_auth_registry.items);

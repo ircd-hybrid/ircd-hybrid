@@ -13,6 +13,7 @@
 
 struct ClassItem;
 struct Client;
+struct oper_config;
 
 typedef enum
 {
@@ -64,6 +65,20 @@ typedef enum
   OPER_FLAG_BYPASS_INPUT_FLOOD = 1 << 27,  /**< Oper can bypass local input throttling */
 } oper_priv_flags_t;
 
+struct oper_spec
+{
+  const char *name;
+  const char *user;
+  const char *host;
+  const char *password;
+  const char *tls_cert_fingerprint;
+  const char *whois_text;
+  const char *modes;
+  const char *class_name;
+  oper_conf_flags_t flags;
+  oper_priv_flags_t oper_privs;
+};
+
 struct OperItem
 {
   char *name;
@@ -81,11 +96,13 @@ struct OperItem
   list_node_t node;
 };
 
-extern void oper_assign_class(struct OperItem *, const char *);
-extern void oper_destroy(struct OperItem *);
+extern void oper_activate(struct oper_config *);
+extern void oper_discard(struct oper_config *);
 extern void oper_free_all(void);
+extern bool oper_add(const struct oper_spec *);
 extern oper_auth_result_t oper_authenticate(const struct Client *, const char *, const char *, const struct OperItem **);
-extern const list_t *oper_get_list(void);
-extern struct OperItem *oper_create(void);
+extern struct oper_spec oper_spec_defaults(void);
+extern struct oper_config *oper_prepare(const struct oper_spec *);
 extern const char *oper_auth_result_to_string(oper_auth_result_t);
+extern const list_t *oper_get_list(void);
 #endif  /* INCLUDED_conf_oper_h */

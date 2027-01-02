@@ -18,13 +18,21 @@
 
 #include "client.h"
 #include "conf_class.h"
+#include "defaults.h"
 
 struct class_ip_limit_entry
 {
   unsigned int count;
 };
 
+struct class_config
+{
+  struct class_spec spec;
+  char *name;
+};
+
 static list_t class_list;
+static bool default_configured;
 
 struct ClassItem *class_default;
 
@@ -42,28 +50,55 @@ class_get_list(void)
   return &class_list;
 }
 
-struct ClassItem *
-class_create(void)
+struct class_spec
+class_spec_defaults(void)
 {
-  struct ClassItem *const klass = io_calloc(sizeof(*klass));
-  klass->active = true;
-  klass->ping_freq = CLASS_DEFAULT_PING_FREQ;
-  klass->max_sendq = CLASS_DEFAULT_MAX_SENDQ;
-  klass->max_recvq = CLASS_DEFAULT_MAX_RECVQ;
-  klass->ip_tree_v6 = patricia_create(AF_INET6);
-  klass->ip_tree_v4 = patricia_create(AF_INET);
-  list_add_tail(klass, &klass->node, &class_list);
+  return (struct class_spec)
+  {
+    .ping_freq = CLASS_DEFAULT_PING_FREQ,
+    .max_sendq = CLASS_DEFAULT_MAX_SENDQ,
+    .max_recvq = CLASS_DEFAULT_MAX_RECVQ,
+  };
+}
 
-  return klass;
+struct class_config *
+class_prepare(const struct class_spec *spec)
+{
+  if (spec == NULL || string_is_empty(spec->name))
+    return NULL;
+
+  struct class_config *const config = io_calloc(sizeof(*config));
+  config->name = io_strdup(spec->name);
+  config->spec = *spec;
+  config->spec.name = config->name;
+
+  if (config->spec.max_recvq < CLIENT_FLOOD_MIN)
+    config->spec.max_recvq = CLASS_DEFAULT_MAX_RECVQ;
+  if (config->spec.cidr_bitlen_ipv4 > 32)
+    config->spec.cidr_bitlen_ipv4 = 32;
+  if (config->spec.cidr_bitlen_ipv6 > 128)
+    config->spec.cidr_bitlen_ipv6 = 128;
+
+  return config;
 }
 
 void
-class_destroy(struct ClassItem *klass)
+class_discard(struct class_config *config)
+{
+  assert(config);
+
+  io_free(config->name);
+  io_free(config);
+}
+
+static void
+_class_destroy(struct ClassItem *klass)
 {
   assert(klass);
   assert(klass != class_default);
   assert(klass->active == false);
   assert(klass->ref_count == 0);
+  assert(klass->config_ref_count == 0);
 
   patricia_destroy(klass->ip_tree_v6, _class_ip_limit_entry_free);
   patricia_destroy(klass->ip_tree_v4, _class_ip_limit_entry_free);
@@ -73,14 +108,23 @@ class_destroy(struct ClassItem *klass)
   io_free(klass);
 }
 
+static void
+_class_maybe_destroy(struct ClassItem *klass)
+{
+  if (klass->active == false && klass->ref_count == 0 && klass->config_ref_count == 0)
+    _class_destroy(klass);
+}
+
 void
 class_init(void)
 {
   assert(class_default == NULL);
   assert(list_is_empty(&class_list));
 
-  class_default = class_create();
-  class_default->name = io_strdup(CLASS_DEFAULT_NAME);
+  struct class_spec spec = class_spec_defaults();
+  spec.name = CLASS_DEFAULT_NAME;
+  class_default = class_activate(class_prepare(&spec));
+  default_configured = true;
 }
 
 struct ClassItem *
@@ -106,6 +150,8 @@ class_find(const char *name, bool active)
 void
 class_mark_all_inactive(void)
 {
+  default_configured = false;
+
   list_node_t *node;
 
   LIST_FOREACH(node, class_list.head)
@@ -119,6 +165,18 @@ class_mark_all_inactive(void)
 }
 
 void
+class_ensure_default(void)
+{
+  assert(class_default);
+  if (default_configured)
+    return;
+
+  struct class_spec spec = class_spec_defaults();
+  spec.name = CLASS_DEFAULT_NAME;
+  class_configure(&spec);
+}
+
+void
 class_sweep_inactive(void)
 {
   list_node_t *node, *node_next;
@@ -126,8 +184,7 @@ class_sweep_inactive(void)
   LIST_FOREACH_SAFE(node, node_next, class_list.head)
   {
     struct ClassItem *const klass = node->data;
-    if (klass->active == false && klass->ref_count == 0)
-      class_destroy(klass);
+    _class_maybe_destroy(klass);
   }
 }
 
@@ -220,8 +277,8 @@ class_ip_limit_release(struct Client *client)
   io_free(removed_entry);
 }
 
-void
-class_ip_limit_rebuild(struct ClassItem *klass)
+static void
+_class_ip_limit_rebuild(struct ClassItem *klass)
 {
   patricia_clear(klass->ip_tree_v6, _class_ip_limit_entry_free);
   patricia_clear(klass->ip_tree_v4, _class_ip_limit_entry_free);
@@ -236,6 +293,86 @@ class_ip_limit_rebuild(struct ClassItem *klass)
       class_ip_limit_acquire(klass, client, CLASS_IP_LIMIT_ACCOUNT_ONLY);
     }
   }
+}
+
+struct ClassItem *
+class_activate(struct class_config *config)
+{
+  assert(config);
+
+  const struct class_spec *const spec = &config->spec;
+  struct ClassItem *klass = class_find(spec->name, false);
+  const bool is_new = klass == NULL;
+  bool rebuild = false;
+
+  if (is_new)
+  {
+    klass = io_calloc(sizeof(*klass));
+    klass->ip_tree_v6 = patricia_create(AF_INET6);
+    klass->ip_tree_v4 = patricia_create(AF_INET);
+  }
+  else
+  {
+    const bool old_enabled = klass->number_per_cidr != 0;
+    const bool new_enabled = spec->number_per_cidr != 0;
+    rebuild = old_enabled != new_enabled ||
+              (new_enabled && (klass->cidr_bitlen_ipv4 != spec->cidr_bitlen_ipv4 ||
+                               klass->cidr_bitlen_ipv6 != spec->cidr_bitlen_ipv6));
+    io_free(klass->name);
+  }
+
+  klass->name = config->name;
+  config->name = NULL;
+  klass->ping_freq = spec->ping_freq;
+  klass->max_perip_local = spec->max_perip_local;
+  klass->max_perip_global = spec->max_perip_global;
+  klass->max_total = spec->max_total;
+  klass->max_sendq = spec->max_sendq;
+  klass->max_recvq = spec->max_recvq;
+  klass->max_channels = spec->max_channels;
+  klass->cidr_bitlen_ipv4 = spec->cidr_bitlen_ipv4;
+  klass->cidr_bitlen_ipv6 = spec->cidr_bitlen_ipv6;
+  klass->number_per_cidr = spec->number_per_cidr;
+
+  if (rebuild)
+    _class_ip_limit_rebuild(klass);
+
+  klass->active = true;
+  if (is_new)
+    list_add_tail(klass, &klass->node, &class_list);
+  if (klass == class_default)
+    default_configured = true;
+
+  class_discard(config);
+  return klass;
+}
+
+bool
+class_configure(const struct class_spec *spec)
+{
+  struct class_config *const config = class_prepare(spec);
+  if (config == NULL)
+    return false;
+
+  class_activate(config);
+  return true;
+}
+
+void
+class_config_incref(struct ClassItem *klass)
+{
+  assert(klass);
+  ++klass->config_ref_count;
+}
+
+void
+class_config_decref(struct ClassItem *klass)
+{
+  assert(klass);
+  assert(klass->config_ref_count > 0);
+  --klass->config_ref_count;
+
+  _class_maybe_destroy(klass);
 }
 
 void
@@ -256,6 +393,5 @@ class_decref(struct ClassItem *klass)
   assert(klass->ref_count > 0);
   klass->ref_count--;
 
-  if (klass->ref_count == 0 && klass->active == false)
-    class_destroy(klass);
+  _class_maybe_destroy(klass);
 }

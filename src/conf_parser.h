@@ -277,7 +277,7 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 224 "conf_parser.y"
+#line 242 "conf_parser.y"
 
   bool boolean;
   uintmax_t uintmax_number;

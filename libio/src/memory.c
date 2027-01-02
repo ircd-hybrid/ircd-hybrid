@@ -119,6 +119,14 @@ io_free(void *x)
   free(x);
 }
 
+void
+io_memzero(void *ptr, size_t length)
+{
+  volatile unsigned char *cursor = ptr;
+  while (length--)
+    *cursor++ = 0;
+}
+
 /**
  * @brief Duplicates a string and handles out-of-memory conditions.
  *

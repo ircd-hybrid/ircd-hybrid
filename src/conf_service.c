@@ -15,6 +15,7 @@
 #include "memory.h"
 
 #include "conf_service.h"
+#include "server.h"
 
 /**
  * @brief List to hold configurations for service {} blocks.
@@ -40,6 +41,13 @@ service_get_list(void)
   return &service_list;
 }
 
+static void
+_service_free(struct ServiceItem *service)
+{
+  io_free(service->name);
+  io_free(service);
+}
+
 /**
  * @brief Clear all service configurations.
  *
@@ -57,26 +65,47 @@ service_clear(void)
     struct ServiceItem *const service = node->data;
     assert(service);
 
-    io_free(service->name);
-    io_free(service);
+    _service_free(service);
   }
 }
 
-/**
- * @brief Create a new service configuration item.
- *
- * This function allocates memory for a new ServiceItem structure, adds it to
- * the service_list, and returns a pointer to the newly created ServiceItem.
- *
- * @return A pointer to the newly created ServiceItem.
- */
 struct ServiceItem *
-service_make(void)
+service_prepare(const char *name)
 {
+  if (!server_is_valid_name(name))
+    return NULL;
+
   struct ServiceItem *const service = io_calloc(sizeof(*service));
-  list_add_tail(service, &service->node, &service_list);
+  service->name = io_strdup(name);
 
   return service;
+}
+
+void
+service_activate(struct ServiceItem *service)
+{
+  assert(service && service->node.data == NULL);
+
+  list_add_tail(service, &service->node, &service_list);
+}
+
+void
+service_discard(struct ServiceItem *service)
+{
+  assert(service && service->node.data == NULL);
+
+  _service_free(service);
+}
+
+bool
+service_add(const char *name)
+{
+  struct ServiceItem *const service = service_prepare(name);
+  if (service == NULL)
+    return false;
+
+  service_activate(service);
+  return true;
 }
 
 /**

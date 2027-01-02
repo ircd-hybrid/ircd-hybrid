@@ -18,6 +18,24 @@
 
 #include "command.h"
 
+typedef enum
+{
+  PSEUDO_CONFIG_SUCCESS,
+  PSEUDO_CONFIG_INCOMPLETE,
+  PSEUDO_CONFIG_INVALID_COMMAND,
+  PSEUDO_CONFIG_INVALID_TARGET,
+  PSEUDO_CONFIG_INVALID_TEXT,
+  PSEUDO_CONFIG_ALREADY_REGISTERED,
+} pseudo_config_result_t;
+
+struct pseudo_spec
+{
+  const char *name;
+  const char *target;  /**< Exact nick@server or nick@SID target. */
+  const char *prepend;
+  const char *command;
+};
+
 /**
  * @struct PseudoItem
  * @brief Structure representing a pseudo command item.
@@ -36,7 +54,10 @@ struct PseudoItem
   char *command;  /**< Actual command/alias to be executed. */
 };
 
-extern command_result_t pseudo_register(const char *, const char *, const char *, const char *, const char *);
 extern void pseudo_clear(void);
+extern void pseudo_discard(struct PseudoItem *);
+extern pseudo_config_result_t pseudo_activate(struct PseudoItem *);
+extern pseudo_config_result_t pseudo_prepare(const struct pseudo_spec *, struct PseudoItem **);
+extern pseudo_config_result_t pseudo_register(const struct pseudo_spec *);
 extern const list_t *pseudo_get_list(void);
 #endif  /* INCLUDED_conf_pseudo_h */

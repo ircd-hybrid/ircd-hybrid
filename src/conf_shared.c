@@ -23,6 +23,15 @@ shared_get_list(void)
   return &shared_list;
 }
 
+static void
+_shared_free(struct SharedItem *shared)
+{
+  io_free(shared->server);
+  io_free(shared->user);
+  io_free(shared->host);
+  io_free(shared);
+}
+
 void
 shared_clear(void)
 {
@@ -33,20 +42,63 @@ shared_clear(void)
     struct SharedItem *const shared = node->data;
     assert(shared);
 
-    io_free(shared->server);
-    io_free(shared->user);
-    io_free(shared->host);
-    io_free(shared);
+    _shared_free(shared);
   }
 }
 
-struct SharedItem *
-shared_make(void)
+struct shared_spec
+shared_spec_defaults(void)
 {
+  return (struct shared_spec)
+  {
+    .server = "*",
+    .user = "*",
+    .host = "*",
+    .type = SHARED_ALL,
+  };
+}
+
+struct SharedItem *
+shared_prepare(const struct shared_spec *spec)
+{
+  if (spec == NULL || string_is_empty(spec->server) ||
+      string_is_empty(spec->user) || string_is_empty(spec->host))
+    return NULL;
+
   struct SharedItem *const shared = io_calloc(sizeof(*shared));
-  list_add_tail(shared, &shared->node, &shared_list);
+  shared->server = io_strdup(spec->server);
+  shared->user = io_strdup(spec->user);
+  shared->host = io_strdup(spec->host);
+  shared->type = spec->type;
 
   return shared;
+}
+
+void
+shared_activate(struct SharedItem *shared)
+{
+  assert(shared && shared->node.data == NULL);
+
+  list_add_tail(shared, &shared->node, &shared_list);
+}
+
+void
+shared_discard(struct SharedItem *shared)
+{
+  assert(shared && shared->node.data == NULL);
+
+  _shared_free(shared);
+}
+
+bool
+shared_add(const struct shared_spec *spec)
+{
+  struct SharedItem *const shared = shared_prepare(spec);
+  if (shared == NULL)
+    return false;
+
+  shared_activate(shared);
+  return true;
 }
 
 const struct SharedItem *

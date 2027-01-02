@@ -91,6 +91,7 @@ extern void command_handler_ignore(struct Client *, size_t, char *[]);
 extern void command_handler_reject_already_registered(struct Client *, size_t, char *[]);
 extern void command_handler_reject_not_oper(struct Client *, size_t, char *[]);
 extern void command_handler_reject_not_registered(struct Client *, size_t, char *[]);
+extern bool command_name_is_valid(const char *);
 extern command_result_t command_add(struct Command *);
 extern command_result_t command_add_array(struct Command *, size_t, size_t *);
 extern struct Command *command_find(const char *);

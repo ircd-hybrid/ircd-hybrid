@@ -9,6 +9,7 @@
 
 #include <assert.h>
 #include <errno.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/socket.h>
 
@@ -399,6 +400,13 @@ server_connect_result_to_string(server_connect_result_t result)
   return "Unknown server connect result";
 }
 
+static void
+_server_connect_set_hold(struct ConnectItem *connect, uintmax_t now)
+{
+  const uintmax_t delay = connect->retry_delay_sec;
+  connect->autoconnect_hold_until = delay > UINTMAX_MAX - now ? UINTMAX_MAX : now + delay;
+}
+
 void
 server_connect_auto(void *unused)
 {
@@ -426,14 +434,14 @@ server_connect_auto(void *unused)
     if (existing)
     {
       if (client_is_server(existing))
-        connect->autoconnect_hold_until = now + connect->retry_delay_sec;
+        _server_connect_set_hold(connect, now);
       continue;
     }
 
     if (connect->klass->ref_count >= connect->klass->max_total)
       continue;
 
-    connect->autoconnect_hold_until = now + connect->retry_delay_sec;
+    _server_connect_set_hold(connect, now);
 
     sendto_clients(USER_MODE_SERVNOTICE, SEND_RECIPIENT_ADMIN, SEND_TYPE_NOTICE, "Connection to %s[%s] activated.",
                    connect->name, connect->host);
@@ -454,8 +462,7 @@ server_schedule_reconnect(struct Client *client)
   if (connect == NULL)
     return;
 
-  connect->autoconnect_hold_until =
-    io_time_get(IO_TIME_MONOTONIC_SEC) + connect->retry_delay_sec;
+  _server_connect_set_hold(connect, io_time_get(IO_TIME_MONOTONIC_SEC));
 }
 
 const struct ConnectItem *

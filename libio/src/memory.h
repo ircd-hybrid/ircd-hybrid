@@ -18,6 +18,7 @@
 #include <stddef.h>
 
 extern void io_free(void *);
+extern void io_memzero(void *, size_t);
 extern void io_set_oom_handler(void (*)(void));
 extern void *io_calloc(size_t);
 extern void *io_malloc(size_t);

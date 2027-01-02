@@ -75,7 +75,7 @@ static struct
   {
     char buf[IRCD_BUFSIZE];
   } name,
-    nick,
+    target,
     user,
     host,
     addr,
@@ -83,7 +83,6 @@ static struct
     file,
     cert,
     rpass,
-    spass,
     whois,
     modes,
     klass,
@@ -95,29 +94,45 @@ static struct
     unsigned int value;
   } flags,
     size,
-    type,
-    port,
-    timeout,
-    aftype,
-    ping_freq,
-    max_perip_local,
-    max_perip_global,
-    max_total,
-    max_sendq,
-    max_recvq,
-    max_channels,
-    cidr_bitlen_ipv4,
-    cidr_bitlen_ipv6,
-    number_per_cidr;
+    type;
 
-  struct
-  {
-    uintmax_t value;
-  } retry_delay_sec;
+  char *connect_accept_password;
+  char *connect_send_password;
+
+  struct class_spec class_spec;
+  struct connect_spec connect_spec;
+  struct oper_spec oper_spec;
+  struct shared_spec shared_spec;
+  struct cluster_spec cluster_spec;
 } block_state;
 
 static void
-reset_block_state(void)
+_conf_parser_clear_password(char **password)
+{
+  if (*password)
+  {
+    io_memzero(*password, strlen(*password));
+    io_free(*password);
+    *password = NULL;
+  }
+}
+
+static void
+_conf_parser_set_connect_password(char **password, const char *value)
+{
+  const connect_config_result_t result = connect_password_validate(value);
+  if (result != CONNECT_CONFIG_SUCCESS && result != CONNECT_CONFIG_INCOMPLETE)
+  {
+    conf_report_error(connect_config_result_to_string(result));
+    return;
+  }
+
+  _conf_parser_clear_password(password);
+  *password = io_strdup(value);
+}
+
+void
+conf_parser_reset(void)
 {
   list_t *const lists[] = { &block_state.mask.list, &block_state.leaf.list,
                            &block_state.hub.list, NULL };
@@ -133,6 +148,9 @@ reset_block_state(void)
     }
   }
 
+  _conf_parser_clear_password(&block_state.connect_accept_password);
+  _conf_parser_clear_password(&block_state.connect_send_password);
+  io_memzero(block_state.rpass.buf, sizeof(block_state.rpass.buf));
   memset(&block_state, 0, sizeof(block_state));
 }
 
@@ -915,7 +933,7 @@ admin_description: DESCRIPTION '=' QSTRING ';'
 motd_entry: MOTD
 {
   if (conf_parser_ctx.pass == 2)
-    reset_block_state();
+    conf_parser_reset();
 } '{' motd_items '}' ';'
 {
   list_node_t *node;
@@ -952,33 +970,38 @@ motd_file: T_FILE '=' QSTRING ';'
 pseudo_entry: T_PSEUDO
 {
   if (conf_parser_ctx.pass == 2)
-    reset_block_state();
+    conf_parser_reset();
 } '{' pseudo_items '}' ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
 
-  if (!block_state.command.buf[0] ||
-      !block_state.name.buf[0] ||
-      !block_state.nick.buf[0] ||
-      !block_state.host.buf[0])
-    break;
-
-  const command_result_t result =
-    pseudo_register(block_state.name.buf, block_state.nick.buf, block_state.host.buf,
-                    block_state.prepend.buf, block_state.command.buf);
+  const struct pseudo_spec spec =
+  {
+    .name = block_state.name.buf,
+    .target = block_state.target.buf,
+    .prepend = block_state.prepend.buf,
+    .command = block_state.command.buf,
+  };
 
   char message[IRCD_BUFSIZE];
-  switch (result)
+  switch (pseudo_register(&spec))
   {
-    case COMMAND_SUCCESS:
+    case PSEUDO_CONFIG_SUCCESS:
+    case PSEUDO_CONFIG_INCOMPLETE:
       break;
-    case COMMAND_INVALID_NAME:
-      snprintf(message, sizeof(message), "Invalid pseudo::command: %s", block_state.command.buf);
+    case PSEUDO_CONFIG_INVALID_COMMAND:
+      snprintf(message, sizeof(message), "Invalid pseudo::command: %s", spec.command);
       conf_report_error(message);
       break;
-    case COMMAND_ALREADY_REGISTERED:
-      snprintf(message, sizeof(message), "Pseudo command %s is already registered", block_state.command.buf);
+    case PSEUDO_CONFIG_INVALID_TARGET:
+      conf_report_error("Invalid pseudo::target");
+      break;
+    case PSEUDO_CONFIG_INVALID_TEXT:
+      conf_report_error("Pseudo name and prepend text cannot contain line breaks");
+      break;
+    case PSEUDO_CONFIG_ALREADY_REGISTERED:
+      snprintf(message, sizeof(message), "Pseudo command %s is already registered", spec.command);
       conf_report_error(message);
       break;
   }
@@ -1009,18 +1032,10 @@ pseudo_target: T_TARGET '=' QSTRING ';'
 {
   if (conf_parser_ctx.pass == 2)
   {
-    struct nuh_split nuh =
-    {
-      .nuhmask = yylval.string,
-      .nickptr = NULL,
-      .userptr = block_state.nick.buf,
-      .hostptr = block_state.host.buf,
-      .nicksize = 0,
-      .usersize = sizeof(block_state.nick.buf),
-      .hostsize = sizeof(block_state.host.buf)
-    };
-
-    nuh_split(&nuh);
+    if (strlen(yylval.string) >= sizeof(block_state.target.buf))
+      conf_report_error("Invalid pseudo::target");
+    else
+      strlcpy(block_state.target.buf, yylval.string, sizeof(block_state.target.buf));
   }
 };
 
@@ -1046,7 +1061,7 @@ logging_use_logging: USE_LOGGING '=' TBOOL ';'
 logging_file_entry:
 {
   if (conf_parser_ctx.pass == 2)
-    reset_block_state();
+    conf_parser_reset();
 } T_FILE  '{' logging_file_items '}' ';'
 {
   if (conf_parser_ctx.pass != 2)
@@ -1128,21 +1143,22 @@ oper_entry: OPERATOR
   if (conf_parser_ctx.pass != 2)
     break;
 
-  reset_block_state();
-  block_state.flags.value |= OPER_CONF_FLAG_ENCRYPTED_PASSWORD;
+  conf_parser_reset();
+  block_state.oper_spec = oper_spec_defaults();
 } '{' oper_items '}' ';'
 {
-  list_node_t *node;
-
   if (conf_parser_ctx.pass != 2)
     break;
 
-  if (!block_state.name.buf[0])
-    break;
+  struct oper_spec *const spec = &block_state.oper_spec;
+  spec->name = block_state.name.buf;
+  spec->password = block_state.rpass.buf;
+  spec->tls_cert_fingerprint = block_state.cert.buf;
+  spec->whois_text = block_state.whois.buf;
+  spec->modes = block_state.modes.buf;
+  spec->class_name = block_state.klass.buf;
 
-  if (!block_state.rpass.buf[0])
-    break;
-
+  list_node_t *node;
   LIST_FOREACH(node, block_state.mask.list.head)
   {
     char *s = node->data;
@@ -1163,25 +1179,9 @@ oper_entry: OPERATOR
 
     nuh_split(&nuh);
 
-    struct OperItem *const oper = oper_create();
-    oper->name = io_strdup(block_state.name.buf);
-    oper->user = io_strdup(block_state.user.buf);
-    oper->host = io_strdup(block_state.host.buf);
-
-    if (block_state.cert.buf[0])
-      oper->tls_cert_fingerprint = io_strdup(block_state.cert.buf);
-    if (block_state.rpass.buf[0])
-      oper->password = io_strdup(block_state.rpass.buf);
-    if (block_state.whois.buf[0])
-      oper->whois_text = io_strdup(block_state.whois.buf);
-    if (block_state.modes.buf[0])
-      oper->modes = io_strdup(block_state.modes.buf);
-
-    oper->flags = block_state.flags.value;
-    oper->oper_privs = block_state.port.value;
-    address_parse_prefix(oper->host, &oper->addr, &oper->bits);
-
-    oper_assign_class(oper, block_state.klass.buf);
+    spec->user = block_state.user.buf;
+    spec->host = block_state.host.buf;
+    oper_add(spec);
   }
 };
 
@@ -1228,9 +1228,9 @@ oper_encrypted: ENCRYPTED '=' TBOOL ';'
     break;
 
   if ($3)
-    block_state.flags.value |= OPER_CONF_FLAG_ENCRYPTED_PASSWORD;
+    block_state.oper_spec.flags |= OPER_CONF_FLAG_ENCRYPTED_PASSWORD;
   else
-    block_state.flags.value &= ~OPER_CONF_FLAG_ENCRYPTED_PASSWORD;
+    block_state.oper_spec.flags &= ~OPER_CONF_FLAG_ENCRYPTED_PASSWORD;
 };
 
 oper_tls_certificate_fingerprint: TLS_CERTIFICATE_FINGERPRINT '=' QSTRING ';'
@@ -1245,9 +1245,9 @@ oper_tls_connection_required: TLS_CONNECTION_REQUIRED '=' TBOOL ';'
     break;
 
   if ($3)
-    block_state.flags.value |= OPER_CONF_FLAG_REQUIRE_TLS;
+    block_state.oper_spec.flags |= OPER_CONF_FLAG_REQUIRE_TLS;
   else
-    block_state.flags.value &= ~OPER_CONF_FLAG_REQUIRE_TLS;
+    block_state.oper_spec.flags &= ~OPER_CONF_FLAG_REQUIRE_TLS;
 };
 
 oper_class: CLASS '=' QSTRING ';'
@@ -1265,122 +1265,122 @@ oper_umodes: T_UMODES '=' QSTRING ';'
 oper_flags: IRCD_FLAGS
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value = 0;
+    block_state.oper_spec.oper_privs = 0;
 } '=' oper_flags_items ';';
 
 oper_flags_items: oper_flags_items ',' oper_flags_item | oper_flags_item;
 oper_flags_item: KILL ':' REMOTE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_KILL_REMOTE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_KILL_REMOTE;
 } | KILL
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_KILL;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_KILL;
 } | CONNECT ':' REMOTE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_CONNECT_REMOTE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_CONNECT_REMOTE;
 } | CONNECT
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_CONNECT;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_CONNECT;
 } | SQUIT ':' REMOTE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_SQUIT_REMOTE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_SQUIT_REMOTE;
 } | SQUIT
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_SQUIT;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_SQUIT;
 } | KLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_KLINE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_KLINE;
 } | UNKLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_UNKLINE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_UNKLINE;
 } | T_DLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_DLINE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_DLINE;
 } | T_UNDLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_UNDLINE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_UNDLINE;
 } | XLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_XLINE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_XLINE;
 } | T_UNXLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_UNXLINE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_UNXLINE;
 } | DIE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_DIE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_DIE;
 } | T_RESTART
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_RESTART;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_RESTART;
 } | REHASH ':' REMOTE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_REHASH_REMOTE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_REHASH_REMOTE;
 } | REHASH
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_REHASH;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_REHASH;
 } | ADMIN
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_ADMIN;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_ADMIN;
 } | T_GLOBOPS
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_GLOBOPS;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_GLOBOPS;
 } | T_LOCOPS
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_LOCOPS;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_LOCOPS;
 } | REMOTEBAN
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_REMOTEBAN;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_REMOTEBAN;
 } | MODULE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_MODULE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_MODULE;
 } | NICK ':' RESV
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_NICK_RESV;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_NICK_RESV;
 } | JOIN ':' RESV
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_JOIN_RESV;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_JOIN_RESV;
 } | RESV
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_RESV;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_RESV;
 } | T_UNRESV
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_UNRESV;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_UNRESV;
 } | CLOSE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_CLOSE;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_CLOSE;
 } | MESSAGE ':' MASS
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_MESSAGE_MASS;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_MESSAGE_MASS;
 } | BYPASS ':' INPUT_FLOOD
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value |= OPER_FLAG_BYPASS_INPUT_FLOOD;
+    block_state.oper_spec.oper_privs |= OPER_FLAG_BYPASS_INPUT_FLOOD;
 };
 
 
@@ -1392,42 +1392,16 @@ class_entry: CLASS
   if (conf_parser_ctx.pass != 1)
     break;
 
-  reset_block_state();
+  conf_parser_reset();
 
-  block_state.ping_freq.value = CLASS_DEFAULT_PING_FREQ;
-  block_state.max_sendq.value = CLASS_DEFAULT_MAX_SENDQ;
-  block_state.max_recvq.value = CLASS_DEFAULT_MAX_RECVQ;
+  block_state.class_spec = class_spec_defaults();
 } '{' class_items '}' ';'
 {
   if (conf_parser_ctx.pass != 1)
     break;
 
-  if (!block_state.klass.buf[0])
-    break;
-
-  struct ClassItem *klass = class_find(block_state.klass.buf, false);
-  if (klass == NULL)
-    klass = class_create();
-
-  klass->active = true;
-  io_free(klass->name);
-  klass->name = io_strdup(block_state.klass.buf);
-  klass->ping_freq = block_state.ping_freq.value;
-  klass->max_perip_local = block_state.max_perip_local.value;
-  klass->max_perip_global = block_state.max_perip_global.value;
-  klass->max_total = block_state.max_total.value;
-  klass->max_sendq = block_state.max_sendq.value;
-  klass->max_recvq = block_state.max_recvq.value;
-  klass->max_channels = block_state.max_channels.value;
-
-  bool diff = (klass->cidr_bitlen_ipv4 != block_state.cidr_bitlen_ipv4.value ||
-               klass->cidr_bitlen_ipv6 != block_state.cidr_bitlen_ipv6.value);
-  klass->cidr_bitlen_ipv4 = block_state.cidr_bitlen_ipv4.value;
-  klass->cidr_bitlen_ipv6 = block_state.cidr_bitlen_ipv6.value;
-  klass->number_per_cidr = block_state.number_per_cidr.value;
-
-  if (diff)
-    class_ip_limit_rebuild(klass);
+  block_state.class_spec.name = block_state.klass.buf;
+  class_configure(&block_state.class_spec);
 };
 
 class_items:    class_items class_item | class_item;
@@ -1453,62 +1427,63 @@ class_name: NAME '=' QSTRING ';'
 class_ping_time: PING_TIME '=' unsigned_timespec ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.ping_freq.value = $3;
+    block_state.class_spec.ping_freq = $3;
 };
 
 class_number_per_ip_local: NUMBER_PER_IP_LOCAL '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.max_perip_local.value = $3;
+    block_state.class_spec.max_perip_local = $3;
 };
 
 class_number_per_ip_global: NUMBER_PER_IP_GLOBAL '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.max_perip_global.value = $3;
+    block_state.class_spec.max_perip_global = $3;
 };
 
 class_max_channels: MAX_CHANNELS '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.max_channels.value = $3;
+    block_state.class_spec.max_channels = $3;
 };
 
 class_max_number: MAX_NUMBER '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.max_total.value = $3;
+    block_state.class_spec.max_total = $3;
 };
 
 class_sendq: SENDQ '=' unsigned_sizespec ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.max_sendq.value = $3;
+    block_state.class_spec.max_sendq = $3;
 };
 
 class_recvq: T_RECVQ '=' unsigned_sizespec ';'
 {
+  /* Keep the last accepted value when the directive is repeated. */
   if (conf_parser_ctx.pass == 1)
     if ($3 >= CLIENT_FLOOD_MIN)
-      block_state.max_recvq.value = $3;
+      block_state.class_spec.max_recvq = $3;
 };
 
 class_cidr_bitlen_ipv4: CIDR_BITLEN_IPV4 '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.cidr_bitlen_ipv4.value = $3 > 32 ? 32 : $3;
+    block_state.class_spec.cidr_bitlen_ipv4 = $3;
 };
 
 class_cidr_bitlen_ipv6: CIDR_BITLEN_IPV6 '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.cidr_bitlen_ipv6.value = $3 > 128 ? 128 : $3;
+    block_state.class_spec.cidr_bitlen_ipv6 = $3;
 };
 
 class_number_per_cidr: NUMBER_PER_CIDR '=' unsigned_number ';'
 {
   if (conf_parser_ctx.pass == 1)
-    block_state.number_per_cidr.value = $3;
+    block_state.class_spec.number_per_cidr = $3;
 };
 
 /***************************************************************************
@@ -1517,7 +1492,7 @@ class_number_per_cidr: NUMBER_PER_CIDR '=' unsigned_number ';'
 listen_entry: LISTEN
 {
   if (conf_parser_ctx.pass == 2)
-    reset_block_state();
+    conf_parser_reset();
 } '{' listen_items '}' ';';
 
 listen_flags: IRCD_FLAGS
@@ -1547,7 +1522,7 @@ listen_flags_item: T_TLS
 listen_items:   listen_items listen_item | listen_item;
 listen_item:    listen_port | listen_flags | listen_address | listen_host | error ';';
 
-listen_port: PORT '=' port_items { reset_block_state(); } ';';
+listen_port: PORT '=' port_items { conf_parser_reset(); } ';';
 
 port_items: port_items ',' port_item | port_item;
 
@@ -1580,7 +1555,7 @@ listen_host: HOST '=' QSTRING ';'
 auth_entry: IRCD_AUTH
 {
   if (conf_parser_ctx.pass == 2)
-    reset_block_state();
+    conf_parser_reset();
 } '{' auth_items '}' ';'
 {
   struct conf_auth *auth = NULL;
@@ -1736,7 +1711,7 @@ resv_entry: RESV
   if (conf_parser_ctx.pass != 2)
     break;
 
-  reset_block_state();
+  conf_parser_reset();
   strlcpy(block_state.rpass.buf, IRCD_DEFAULT_REASON, sizeof(block_state.rpass.buf));
 } '{' resv_items '}' ';'
 {
@@ -1789,11 +1764,7 @@ service_name: NAME '=' QSTRING ';'
   if (conf_parser_ctx.pass != 2)
     break;
 
-  if (server_is_valid_name(yylval.string))
-  {
-    struct ServiceItem *service = service_make();
-    service->name = io_strdup(yylval.string);
-  }
+  service_add(yylval.string);
 };
 
 
@@ -1805,22 +1776,16 @@ shared_entry: T_SHARED
   if (conf_parser_ctx.pass != 2)
     break;
 
-  reset_block_state();
+  conf_parser_reset();
 
-  strlcpy(block_state.name.buf, "*", sizeof(block_state.name.buf));
-  strlcpy(block_state.user.buf, "*", sizeof(block_state.user.buf));
-  strlcpy(block_state.host.buf, "*", sizeof(block_state.host.buf));
-  block_state.flags.value = SHARED_ALL;
+  block_state.shared_spec = shared_spec_defaults();
 } '{' shared_items '}' ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
 
-  struct SharedItem *shared = shared_make();
-  shared->type = block_state.flags.value;
-  shared->server = io_strdup(block_state.name.buf);
-  shared->user = io_strdup(block_state.user.buf);
-  shared->host = io_strdup(block_state.host.buf);
+  if (!shared_add(&block_state.shared_spec))
+    conf_report_error("Invalid shared block");
 };
 
 shared_items: shared_items shared_item | shared_item;
@@ -1829,7 +1794,10 @@ shared_item:  shared_name | shared_user | shared_type | error ';' ;
 shared_name: NAME '=' QSTRING ';'
 {
   if (conf_parser_ctx.pass == 2)
+  {
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
+    block_state.shared_spec.server = block_state.name.buf;
+  }
 };
 
 shared_user: USER '=' QSTRING ';'
@@ -1848,60 +1816,62 @@ shared_user: USER '=' QSTRING ';'
     };
 
     nuh_split(&nuh);
+    block_state.shared_spec.user = block_state.user.buf;
+    block_state.shared_spec.host = block_state.host.buf;
   }
 };
 
 shared_type: TYPE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value = 0;
+    block_state.shared_spec.type = 0;
 } '=' shared_types ';' ;
 
 shared_types: shared_types ',' shared_type_item | shared_type_item;
 shared_type_item: KLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_KLINE;
+    block_state.shared_spec.type |= SHARED_KLINE;
 } | UNKLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_UNKLINE;
+    block_state.shared_spec.type |= SHARED_UNKLINE;
 } | T_DLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_DLINE;
+    block_state.shared_spec.type |= SHARED_DLINE;
 } | T_UNDLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_UNDLINE;
+    block_state.shared_spec.type |= SHARED_UNDLINE;
 } | XLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_XLINE;
+    block_state.shared_spec.type |= SHARED_XLINE;
 } | T_UNXLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_UNXLINE;
+    block_state.shared_spec.type |= SHARED_UNXLINE;
 } | REHASH
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_REHASH;
+    block_state.shared_spec.type |= SHARED_REHASH;
 } | RESV
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_RESV;
+    block_state.shared_spec.type |= SHARED_RESV;
 } | T_UNRESV
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_UNRESV;
+    block_state.shared_spec.type |= SHARED_UNRESV;
 } | T_LOCOPS
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= SHARED_LOCOPS;
+    block_state.shared_spec.type |= SHARED_LOCOPS;
 } | T_ALL
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value = SHARED_ALL;
+    block_state.shared_spec.type = SHARED_ALL;
 };
 
 
@@ -1913,18 +1883,16 @@ cluster_entry: T_CLUSTER
   if (conf_parser_ctx.pass != 2)
     break;
 
-  reset_block_state();
+  conf_parser_reset();
 
-  strlcpy(block_state.name.buf, "*", sizeof(block_state.name.buf));
-  block_state.flags.value = CLUSTER_ALL;
+  block_state.cluster_spec = cluster_spec_defaults();
 } '{' cluster_items '}' ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
 
-  struct ClusterItem *cluster = cluster_make();
-  cluster->type = block_state.flags.value;
-  cluster->server = io_strdup(block_state.name.buf);
+  if (!cluster_add(&block_state.cluster_spec))
+    conf_report_error("Invalid cluster block");
 };
 
 cluster_items:  cluster_items cluster_item | cluster_item;
@@ -1933,56 +1901,59 @@ cluster_item:   cluster_name | cluster_type | error ';' ;
 cluster_name: NAME '=' QSTRING ';'
 {
   if (conf_parser_ctx.pass == 2)
+  {
     strlcpy(block_state.name.buf, yylval.string, sizeof(block_state.name.buf));
+    block_state.cluster_spec.server = block_state.name.buf;
+  }
 };
 
 cluster_type: TYPE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value = 0;
+    block_state.cluster_spec.type = 0;
 } '=' cluster_types ';' ;
 
 cluster_types:  cluster_types ',' cluster_type_item | cluster_type_item;
 cluster_type_item: KLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_KLINE;
+    block_state.cluster_spec.type |= CLUSTER_KLINE;
 } | UNKLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_UNKLINE;
+    block_state.cluster_spec.type |= CLUSTER_UNKLINE;
 } | T_DLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_DLINE;
+    block_state.cluster_spec.type |= CLUSTER_DLINE;
 } | T_UNDLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_UNDLINE;
+    block_state.cluster_spec.type |= CLUSTER_UNDLINE;
 } | XLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_XLINE;
+    block_state.cluster_spec.type |= CLUSTER_XLINE;
 } | T_UNXLINE
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_UNXLINE;
+    block_state.cluster_spec.type |= CLUSTER_UNXLINE;
 } | RESV
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_RESV;
+    block_state.cluster_spec.type |= CLUSTER_RESV;
 } | T_UNRESV
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_UNRESV;
+    block_state.cluster_spec.type |= CLUSTER_UNRESV;
 } | T_LOCOPS
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CLUSTER_LOCOPS;
+    block_state.cluster_spec.type |= CLUSTER_LOCOPS;
 } | T_ALL
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value = CLUSTER_ALL;
+    block_state.cluster_spec.type = CLUSTER_ALL;
 };
 
 
@@ -1991,58 +1962,50 @@ cluster_type_item: KLINE
  ***************************************************************************/
 connect_entry: CONNECT
 {
-
   if (conf_parser_ctx.pass != 2)
     break;
 
-  reset_block_state();
-  block_state.aftype.value = AF_INET;
-  block_state.timeout.value = CONNECT_DEFAULT_TIMEOUT_SEC;
-  block_state.retry_delay_sec.value = CONNECT_DEFAULT_RETRY_DELAY_SEC;
+  conf_parser_reset();
+  block_state.connect_spec = connect_spec_defaults();
 } '{' connect_items '}' ';'
 {
   if (conf_parser_ctx.pass != 2)
     break;
 
-  if (!block_state.name.buf[0] ||
-      !block_state.host.buf[0])
-    break;
+  struct connect_spec *const spec = &block_state.connect_spec;
+  spec->name = block_state.name.buf;
+  spec->host = block_state.host.buf;
+  spec->accept_password = block_state.connect_accept_password;
+  spec->send_password = block_state.connect_send_password;
+  spec->tls_cert_fingerprint = block_state.cert.buf;
+  spec->bind_address = block_state.bind.buf;
+  spec->class_name = block_state.klass.buf;
+  spec->hub_masks = &block_state.hub.list;
+  spec->leaf_masks = &block_state.leaf.list;
 
-  if (!block_state.rpass.buf[0] ||
-      !block_state.spass.buf[0])
-    break;
-
-  if (!server_is_valid_name(block_state.name.buf))
-    break;
-
-  if (has_wildcards(block_state.name.buf) ||
-      has_wildcards(block_state.host.buf))
-    break;
-
-  struct ConnectItem *connect = connect_create();
-  connect->name = io_strdup(block_state.name.buf);
-  connect->host = io_strdup(block_state.host.buf);
-  connect->accept_password = io_strdup(block_state.rpass.buf);
-  connect->send_password = io_strdup(block_state.spass.buf);
-
-  connect->port = (uint16_t)block_state.port.value;
-  connect->timeout = block_state.timeout.value;
-  connect->retry_delay_sec = block_state.retry_delay_sec.value;
-  connect->address_family = block_state.aftype.value;
-  connect->flags = block_state.flags.value;
-
-  if (block_state.cert.buf[0])
-    connect->tls_cert_fingerprint = io_strdup(block_state.cert.buf);
-
-  list_concat(&connect->hub_masks, &block_state.hub.list);
-  list_concat(&connect->leaf_masks, &block_state.leaf.list);
-
-  if (block_state.bind.buf[0])
-    if (!address_from_string(block_state.bind.buf, &connect->bind_addr))
-      conf_report_error("Invalid IP address for bind address");
-
-  connect_assign_class(connect, block_state.klass.buf);
-  connect_dns_lookup(connect);
+  const connect_config_result_t result = connect_add(spec);
+  switch (result)
+  {
+    case CONNECT_CONFIG_SUCCESS:
+    case CONNECT_CONFIG_INCOMPLETE:
+      break;
+    case CONNECT_CONFIG_INVALID_NAME:
+    case CONNECT_CONFIG_INVALID_HOST:
+      conf_report_warning(connect_config_result_to_string(result));
+      break;
+    case CONNECT_CONFIG_PASSWORD_LEADING_COLON:
+    case CONNECT_CONFIG_PASSWORD_SPACE:
+    case CONNECT_CONFIG_PASSWORD_LINE_BREAK:
+    case CONNECT_CONFIG_PASSWORD_TOO_LONG:
+    case CONNECT_CONFIG_INVALID_ADDRESS_FAMILY:
+    case CONNECT_CONFIG_INVALID_TIMEOUT:
+    case CONNECT_CONFIG_INVALID_BIND_ADDRESS:
+    case CONNECT_CONFIG_BIND_FAMILY_MISMATCH:
+    case CONNECT_CONFIG_INVALID_FLAGS:
+    case CONNECT_CONFIG_INVALID_MASK:
+      conf_report_error(connect_config_result_to_string(result));
+      break;
+  }
 };
 
 connect_items:  connect_items connect_item | connect_item;
@@ -2075,16 +2038,16 @@ connect_host: HOST '=' QSTRING ';'
     strlcpy(block_state.host.buf, yylval.string, sizeof(block_state.host.buf));
 };
 
-connect_timeout: TIMEOUT '=' unsigned_timespec ';'
+connect_timeout: TIMEOUT '=' uint32_timespec ';'
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.timeout.value = $3;
+    block_state.connect_spec.timeout = $3;
 };
 
-connect_retry_delay: RETRY_DELAY '=' unsigned_timespec ';'
+connect_retry_delay: RETRY_DELAY '=' uintmax_timespec ';'
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.retry_delay_sec.value = $3;
+    block_state.connect_spec.retry_delay_sec = $3;
 };
 
 connect_bind: T_BIND '=' QSTRING ';'
@@ -2098,12 +2061,7 @@ connect_send_password: SEND_PASSWORD '=' QSTRING ';'
   if (conf_parser_ctx.pass != 2)
     break;
 
-  if (*yylval.string == ':')
-    conf_report_error("Server passwords cannot begin with a colon");
-  else if (strchr(yylval.string, ' '))
-    conf_report_error("Server passwords cannot contain spaces");
-  else
-    strlcpy(block_state.spass.buf, yylval.string, sizeof(block_state.spass.buf));
+  _conf_parser_set_connect_password(&block_state.connect_send_password, yylval.string);
 };
 
 connect_accept_password: ACCEPT_PASSWORD '=' QSTRING ';'
@@ -2111,12 +2069,7 @@ connect_accept_password: ACCEPT_PASSWORD '=' QSTRING ';'
   if (conf_parser_ctx.pass != 2)
     break;
 
-  if (*yylval.string == ':')
-    conf_report_error("Server passwords cannot begin with a colon");
-  else if (strchr(yylval.string, ' '))
-    conf_report_error("Server passwords cannot contain spaces");
-  else
-    strlcpy(block_state.rpass.buf, yylval.string, sizeof(block_state.rpass.buf));
+  _conf_parser_set_connect_password(&block_state.connect_accept_password, yylval.string);
 };
 
 connect_tls_certificate_fingerprint: TLS_CERTIFICATE_FINGERPRINT '=' QSTRING ';'
@@ -2128,33 +2081,34 @@ connect_tls_certificate_fingerprint: TLS_CERTIFICATE_FINGERPRINT '=' QSTRING ';'
 connect_port: PORT '=' port_number ';'
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.port.value = $3;
+    block_state.connect_spec.port = (uint16_t)$3;
 };
 
 connect_aftype: AFTYPE '=' T_IPV4 ';'
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.aftype.value = AF_INET;
+    block_state.connect_spec.address_family = AF_INET;
 } | AFTYPE '=' T_IPV6 ';'
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.aftype.value = AF_INET6;
+    block_state.connect_spec.address_family = AF_INET6;
 };
 
 connect_flags: IRCD_FLAGS
 {
-  block_state.flags.value &= CONNECT_FLAG_ENCRYPTED_PASSWORD;
+  if (conf_parser_ctx.pass == 2)
+    block_state.connect_spec.flags &= CONNECT_FLAG_ENCRYPTED_PASSWORD;
 } '=' connect_flags_items ';';
 
 connect_flags_items: connect_flags_items ',' connect_flags_item | connect_flags_item;
 connect_flags_item: AUTOCONN
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CONNECT_FLAG_ALLOW_AUTO_CONN;
+    block_state.connect_spec.flags |= CONNECT_FLAG_ALLOW_AUTO_CONN;
 } | T_TLS
 {
   if (conf_parser_ctx.pass == 2)
-    block_state.flags.value |= CONNECT_FLAG_USE_TLS;
+    block_state.connect_spec.flags |= CONNECT_FLAG_USE_TLS;
 };
 
 connect_encrypted: ENCRYPTED '=' TBOOL ';'
@@ -2162,9 +2116,9 @@ connect_encrypted: ENCRYPTED '=' TBOOL ';'
   if (conf_parser_ctx.pass == 2)
   {
     if ($3)
-      block_state.flags.value |= CONNECT_FLAG_ENCRYPTED_PASSWORD;
+      block_state.connect_spec.flags |= CONNECT_FLAG_ENCRYPTED_PASSWORD;
     else
-      block_state.flags.value &= ~CONNECT_FLAG_ENCRYPTED_PASSWORD;
+      block_state.connect_spec.flags &= ~CONNECT_FLAG_ENCRYPTED_PASSWORD;
   }
 };
 
@@ -2193,7 +2147,7 @@ connect_class: CLASS '=' QSTRING ';'
 kill_entry: KILL
 {
   if (conf_parser_ctx.pass == 2)
-    reset_block_state();
+    conf_parser_reset();
 } '{' kill_items '}' ';'
 {
   if (conf_parser_ctx.pass != 2)
@@ -2251,7 +2205,7 @@ kill_reason: REASON '=' QSTRING ';'
 deny_entry: DENY
 {
   if (conf_parser_ctx.pass == 2)
-    reset_block_state();
+    conf_parser_reset();
 } '{' deny_items '}' ';'
 {
   if (conf_parser_ctx.pass != 2)
@@ -2311,7 +2265,7 @@ exempt_ip: IP '=' QSTRING ';'
 gecos_entry: GECOS
 {
   if (conf_parser_ctx.pass == 2)
-    reset_block_state();
+    conf_parser_reset();
 } '{' gecos_items '}' ';'
 {
   if (conf_parser_ctx.pass != 2)

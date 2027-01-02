@@ -14,10 +14,13 @@
 #ifndef INCLUDED_conf_class_h
 #define INCLUDED_conf_class_h
 
+#include <stdbool.h>
+
 #include "list.h"
 #include "patricia.h"
 
 struct Client;
+struct class_config;
 
 #define CLASS_DEFAULT_NAME "default"
 
@@ -34,6 +37,21 @@ enum class_ip_limit_mode
   CLASS_IP_LIMIT_ACCOUNT_ONLY,
 };
 
+struct class_spec
+{
+  const char *name;
+  unsigned int max_sendq;
+  unsigned int max_recvq;
+  unsigned int ping_freq;
+  unsigned int max_total;
+  unsigned int max_perip_local;
+  unsigned int max_perip_global;
+  unsigned int max_channels;
+  unsigned int cidr_bitlen_ipv4;
+  unsigned int cidr_bitlen_ipv6;
+  unsigned int number_per_cidr;
+};
+
 /**
  * @struct ClassItem
  * @brief Structure representing a class configuration.
@@ -48,7 +66,8 @@ struct ClassItem
   bool active;  /**< Indicates if the class is active. */
   patricia_tree_t *ip_tree_v6;  /**< Pointer to IPv6 patricia_tree_t item. */
   patricia_tree_t *ip_tree_v4;  /**< Pointer to IPv4 patricia_tree_t item. */
-  unsigned int ref_count;  /**< Reference count for the class. */
+  unsigned int ref_count;  /**< Client class references, used for admission limits. */
+  unsigned int config_ref_count;  /**< Lifetime references from configuration items. */
   unsigned int max_sendq;  /**< Maximum send queue size for clients in this class. */
   unsigned int max_recvq;  /**< Maximum receive queue size for clients in this class. */
   unsigned int ping_freq;  /**< Ping frequency for clients in this class. */
@@ -66,17 +85,22 @@ struct ClassItem
  */
 extern struct ClassItem *class_default;
 
+extern void class_config_decref(struct ClassItem *);
+extern void class_config_incref(struct ClassItem *);
 extern void class_decref(struct ClassItem *);
-extern void class_destroy(struct ClassItem *const);
+extern void class_discard(struct class_config *);
+extern void class_ensure_default(void);
 extern void class_incref(struct ClassItem *);
 extern void class_init(void);
-extern void class_ip_limit_rebuild(struct ClassItem *);
 extern void class_ip_limit_release(struct Client *);
 extern void class_mark_all_inactive(void);
 extern void class_sweep_inactive(void);
+extern bool class_configure(const struct class_spec *);
 extern bool class_ip_limit_acquire(struct ClassItem *, struct Client *, enum class_ip_limit_mode);
-extern struct ClassItem *class_create(void);
+extern struct ClassItem *class_activate(struct class_config *);
 extern struct ClassItem *class_find(const char *, bool);
+extern struct class_config *class_prepare(const struct class_spec *);
+extern struct class_spec class_spec_defaults(void);
 extern const list_t *class_get_list(void);
 
 static inline unsigned int

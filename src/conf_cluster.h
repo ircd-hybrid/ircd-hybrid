@@ -10,6 +10,7 @@
 
 #ifndef INCLUDED_conf_cluster_h
 #define INCLUDED_conf_cluster_h
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "io.h"
@@ -37,6 +38,12 @@ enum
   CLUSTER_ALL     = UINT32_MAX  /**< Share all supported commands (default). */
 };
 
+struct cluster_spec
+{
+  const char *server;
+  uint32_t type;
+};
+
 /**
  * @struct ClusterItem
  * @brief Structure representing a cluster item.
@@ -51,8 +58,12 @@ struct ClusterItem
   uint32_t type;  /**< Type of IRC command to share (using CLUSTER_* constants). */
 };
 
+extern void cluster_activate(struct ClusterItem *);
 extern void cluster_clear(void);
+extern void cluster_discard(struct ClusterItem *);
 extern void cluster_distribute(const void *, const char *, uint32_t, uint32_t, const char *, ...) IO_AFP(5,6);
-extern struct ClusterItem *cluster_make(void);
+extern bool cluster_add(const struct cluster_spec *);
+extern struct cluster_spec cluster_spec_defaults(void);
+extern struct ClusterItem *cluster_prepare(const struct cluster_spec *);
 extern const list_t *cluster_get_list(void);
 #endif  /* INCLUDED_conf_cluster_h */
